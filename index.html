@@ -73,7 +73,6 @@ input[type=range]{width:100%;accent-color:var(--ink)}
 .tpl div{aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;padding:8px;font-size:17px;font-weight:800;text-align:center}
 .tpl span{display:block;padding:6px 8px;font-size:12px;color:var(--muted)}
 .addtxt{width:100%;text-align:right;border:1px solid #E4E7EB;border-radius:10px;background:var(--soft);padding:10px 14px;margin-bottom:8px}
-.shape{height:90px;border:1px solid #E4E7EB;border-radius:12px;background:var(--soft);display:flex;align-items:center;justify-content:center}
 .drop{width:100%;min-height:140px;border:2px dashed #9AA5B1;border-radius:14px;background:var(--soft);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font-weight:700}
 .drop.over{border-color:var(--blue);background:#DCE7FB}
 .thumbs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:12px}
@@ -301,6 +300,22 @@ dialog h2{margin:0 0 6px;font-family:Rubik,"Segoe UI",sans-serif;font-size:20px}
 #upd b{font-weight:700}
 #hrail .ver{font-size:11px;color:var(--muted);margin-top:4px}
 #menu .ver{font-size:12px;color:var(--muted);padding:6px 10px 4px}
+.libgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.libb{aspect-ratio:1/1;border:1px solid #E4E7EB;border-radius:10px;background:var(--soft);display:flex;align-items:center;justify-content:center;padding:4px;min-width:0}
+.libb:hover{background:#fff;border-color:#9AA5B1}
+.libb svg{width:100%;height:100%;max-width:46px;max-height:46px}
+.libb .stk{border-radius:999px;color:#fff;font-weight:800;font-size:11px;padding:6px 4px;line-height:1.1;text-align:center;width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.libb .gridpv{position:relative;width:44px;height:44px;display:block}
+.libb .gridpv i{position:absolute;box-sizing:border-box;border:1.5px solid var(--soft);background:#9AA5B1;border-radius:3px}
+.el .fph{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#52606D;pointer-events:none;font-weight:600}
+.el .fph svg.i{width:2em;height:2em}
+.el.frame.dropover{outline:3px solid var(--blue)}
+.el .gin{position:absolute;left:0;top:0;transform-origin:0 0}
+.segs{display:flex;gap:4px;flex-wrap:wrap}.segs .btn{flex:1}
+.fshapes{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.fshapes button{aspect-ratio:1/1;border:1px solid #E4E7EB;border-radius:8px;background:var(--soft);padding:3px}
+.fshapes button[aria-pressed=true]{outline:2px solid var(--blue)}
+.fshapes svg{width:100%;height:100%}
 </style>
 <style id="print-style"></style>
 </head>
@@ -493,11 +508,12 @@ const ICONS = {
   uploads: 'M12 16V4M7 9l5-5 5 5M4 20h16',
   bg: 'M3 4h18v16H3zM3 16l5-5 5 5 3-3 5 5',
   fonts: 'M4 20L10 4h1l6 16M6.5 14h8M17 20v-6a2.5 2.5 0 0 1 5 0v6M17 17h5',
-  layers: 'M12 3l9 5-9 5-9-5zM3 13l9 5 9-5'
+  layers: 'M12 3l9 5-9 5-9-5zM3 13l9 5 9-5',
+  elements: 'M4 13h7v7H4zM16.5 4l4 7h-8zM17 13.5a3.5 3.5 0 1 0 0 7a3.5 3.5 0 1 0 0-7'
 };
-const TABS = [['ai', 'AI'], ['templates', 'תבניות'], ['text', 'טקסט'], ['shapes', 'צורות'], ['uploads', 'העלאות'], ['bg', 'רקע'], ['fonts', 'גופנים'], ['layers', 'שכבות']];
+const TABS = [['ai', 'AI'], ['templates', 'תבניות'], ['text', 'טקסט'], ['elements', 'אלמנטים'], ['uploads', 'העלאות'], ['bg', 'רקע'], ['fonts', 'גופנים'], ['layers', 'שכבות']];
 const svg = (d) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
-const KIND = { text: 'טקסט', rect: 'מלבן', circle: 'עיגול', image: 'תמונה', flat: 'תמונה שטוחה (הדגמה)' };
+const KIND = { text: 'טקסט', rect: 'מלבן', circle: 'עיגול', image: 'תמונה', flat: 'תמונה שטוחה (הדגמה)' , shape: 'צורה', line: 'קו', icon: 'אייקון', ill: 'איור', frame: 'מסגרת', group: 'קבוצה'};
 const isRtlChar = /[֐-ࣿיִ-﷿ﹰ-﻿]/;
 const isLtrChar = /[A-Za-zÀ-ɏͰ-ϿЀ-ӿ]/;
 function paraDir(s) { for (const ch of s) { if (isRtlChar.test(ch)) return 'rtl'; if (isLtrChar.test(ch)) return 'ltr'; } return 'rtl'; }
@@ -635,6 +651,7 @@ function scaleEl(o, k, dx = 0, dy = 0) {
   const e = mk(o);
   e.x = r1(e.x * k + dx); e.y = r1(e.y * k + dy); e.w = r1(e.w * k); e.h = r1(e.h * k); e.size = r1(e.size * k); e.r = r1((e.r || 0) * k);
   if (o.parts) e.parts = o.parts.map((p) => scaleEl(p, k));
+  if (e.sw) e.sw = r1(e.sw * k);
   return e;
 }
 function fitOffsets() { const k = K(); return [k, (S.doc.w - 440 * k) / 2, (S.doc.h - 440 * k) / 2]; }
@@ -892,6 +909,9 @@ async function drawEl(ctx, e) {
     const s = Math.max(e.w / img.naturalWidth, e.h / img.naturalHeight); const sw = e.w / s, sh = e.h / s;
     ctx.drawImage(img, (img.naturalWidth - sw) / 2, (img.naturalHeight - sh) / 2, sw, sh, e.x, e.y, e.w, e.h);
   } else if (e.t === 'flat') { ctx.translate(e.x, e.y); ctx.beginPath(); ctx.rect(0, 0, e.w, e.h); ctx.clip(); for (const p of e.parts) await drawEl(ctx, p); }
+  else if (PRIM[e.t]) { ctx.translate(e.x, e.y); drawPrims(ctx, PRIM[e.t](e)); }
+  else if (e.t === 'frame') await drawFrame(ctx, e);
+  else if (e.t === 'group') { ctx.translate(e.x, e.y); for (const p of e.parts) await drawEl(ctx, p); }
   ctx.restore();
 }
 async function ensureFonts(pg) {
@@ -928,6 +948,9 @@ function elNode(e, forPrint) {
   else if (e.t === 'circle') { s.background = e.fill; s.borderRadius = '50%'; }
   else if (e.t === 'image') { s.borderRadius = (e.r || 0) + 'px'; s.overflow = 'hidden'; if (e.src) { const im = new Image(); im.alt = ''; im.src = e.src; im.draggable = false; d.appendChild(im); } else d.innerHTML = '<div class="ph">תמונה</div>'; }
   else if (e.t === 'flat') { s.overflow = 'hidden'; e.parts.forEach((p) => { const n = elNode(p, true); n.style.pointerEvents = 'none'; d.appendChild(n); }); if (!forPrint) { const b = document.createElement('div'); b.className = 'badge'; b.textContent = 'תמונה שטוחה · PNG'; b.style.fontSize = Math.round(11 * K()) + 'px'; d.appendChild(b); } }
+  else if (PRIM[e.t]) d.innerHTML = primSvg(PRIM[e.t](e), e.w, e.h);
+  else if (e.t === 'frame') d.innerHTML = frameSvg(e, forPrint);
+  else if (e.t === 'group') { const g = document.createElement('div'); g.className = 'gin'; g.style.width = e.w + 'px'; g.style.height = e.h + 'px'; e.parts.forEach((p) => { const n = elNode(p, true); n.style.pointerEvents = 'none'; g.appendChild(n); }); d.appendChild(g); }
   return d;
 }
 const textH = {};
@@ -960,11 +983,11 @@ function renderOverlay(guides) {
   }
 }
 function ftoolHtml(e) {
-  const col = e.t === 'text' ? e.color : e.fill;
-  const hasCol = e.t === 'text' || e.t === 'rect' || e.t === 'circle';
+  const col = e[colorKey(e)];
+  const hasCol = !['image', 'flat', 'group'].includes(e.t);
   return `<button data-act="tab" data-arg="ai" title="כלי AI">${svg(ICONS.ai)}כלי AI</button><span class="sep"></span>
     <button data-act="openProps" title="חלונית המאפיינים">עריכה</button>
-    ${e.t === 'image' ? '<button data-act="replaceImg">החלפה</button>' : ''}
+    ${e.t === 'image' ? '<button data-act="replaceImg">החלפה</button>' : ''}${e.t === 'frame' ? `<button data-act="replaceImg">${e.src ? 'החלפת תמונה' : 'תמונה'}</button>` : ''}${e.t === 'group' ? '<button data-act="ungroup">פירוק</button>' : ''}
     ${e.t === 'text' ? '<button data-act="editText">עריכת טקסט</button>' : ''}
     ${hasCol ? `<label class="dot" style="background:${esc(col)}" title="צבע"><input type="color" value="${/^#[0-9a-f]{6}$/i.test(col) ? col : '#000000'}" data-chg="colorPick" aria-label="צבע"></label>` : ''}
     <span class="sep"></span>
@@ -1087,12 +1110,7 @@ function sideHtml() {
     <button class="addtxt" data-act="addText" data-arg="mixed" style="background:#fff;border-style:dashed">דוגמה לעברית ואנגלית: מבצע Black Friday עד 50%</button>
     <button class="addtxt" data-act="addText" data-arg="niqqud" style="background:#fff;border-style:dashed;font-family:'Frank Ruhl Libre',David,serif;font-size:17px">דוגמה לניקוד: שָׁנָה טוֹבָה וּמְתוּקָה</button>
     <p class="note">גופן לטקסט חדש: <b>${esc(S.defaultFont)}</b>. אפשר לשנות בלשונית "גופנים".</p>`;
-  if (t === 'shapes') return `<h2>צורות</h2><div class="grid2">
-    <button class="shape" data-act="addShape" data-arg="rect" aria-label="מלבן"><span style="width:64px;height:44px;background:#1F2933"></span></button>
-    <button class="shape" data-act="addShape" data-arg="round" aria-label="מלבן מעוגל"><span style="width:64px;height:44px;background:#F2A541;border-radius:14px"></span></button>
-    <button class="shape" data-act="addShape" data-arg="circle" aria-label="עיגול"><span style="width:52px;height:52px;background:#2563EB;border-radius:50%"></span></button>
-    <button class="shape" data-act="addShape" data-arg="line" aria-label="קו"><span style="width:70px;height:4px;background:#1F2933;border-radius:2px"></span></button>
-    <button class="shape" data-act="addShape" data-arg="frame" aria-label="מקום לתמונה"><span style="width:60px;height:46px;border:3px dashed #52606D;background:#CBD2D9"></span></button></div>`;
+  if (t === 'elements') return elementsHtml();
   if (t === 'uploads') {
     const srcs = [...new Set(S.doc.pages.flatMap((p) => p.els.filter((x) => x.t === 'image' && x.src).map((x) => x.src)))];
     return `<h2>העלאות</h2>
@@ -1109,7 +1127,7 @@ function sideHtml() {
     const els = page().els.slice().reverse();
     if (!els.length) return '<h2>שכבות</h2><p class="note">העמוד ריק.</p>';
     return `<h2>שכבות</h2><p class="note">השכבה העליונה מופיעה ראשונה.</p>${els.map((x) => {
-      const chip = x.t === 'text' ? x.color : x.t === 'image' ? '#E4E7EB' : x.t === 'flat' ? '#F4E3C8' : x.fill;
+      const chip = x.t === 'image' || x.t === 'group' ? '#E4E7EB' : x.t === 'flat' ? '#F4E3C8' : x[colorKey(x)] || '#E4E7EB';
       const nm = x.t === 'text' ? x.text.split('\n')[0] : (x.nm || KIND[x.t]);
       return `<div class="layer" aria-current="${x.id === S.sel}"><span class="chip" style="background:${esc(chip)}${x.t === 'image' && x.src ? `;background-image:url(${x.src})` : ''}"></span>
         <button class="mini" style="flex:1;width:auto;justify-content:flex-start;color:var(--ink);gap:6px;overflow:hidden" data-act="selLayer" data-arg="${x.id}"><span class="nm" style="${x.hidden ? 'opacity:.45' : ''}">${esc(nm)}</span><span class="k">${KIND[x.t]}</span></button>
@@ -1136,6 +1154,32 @@ function fontsHtml() {
     ${group('גופני רשת', WEBFONTS)}${group('תומכים בעברית', S.fonts.he)}${group('ללא עברית', S.fonts.other)}`;
 }
 
+function typeProps(e) {
+  const rng = (id, label, act, min, max, step, val, unit) => `<label class="lbl" for="${id}">${label}: <span>${Math.round(val * 100) / 100}${unit || ''}</span></label><input id="${id}" type="range" min="${min}" max="${max}" step="${step}" value="${val}" data-in="${act}">`;
+  const hex = (c) => (/^#[0-9a-f]{6}$/i.test(c || '') ? c : '#000000');
+  const K0 = K();
+  if (e.t === 'shape') return `<h3>קו מתאר</h3><div class="row"><input type="color" class="field" style="padding:2px;flex:0 0 52px" value="${hex(e.stroke || '#1F2933')}" data-in="pcolor" data-arg="stroke" aria-label="צבע קו המתאר">${rng('psw', 'עובי', 'psw', 0, Math.round(30 * K0), 0.5, e.sw || 0)}</div>`;
+  if (e.t === 'line') return `<h3>קו</h3>${rng('psw', 'עובי', 'psw', 1, Math.round(30 * K0), 0.5, e.sw || 4)}
+    <label class="lbl">סגנון</label><div class="segs">${[['', 'רציף'], ['dash', 'מקווקו'], ['dot', 'מנוקד']].map(([v, l]) => `<button class="btn sm" data-act="lineSet" data-arg="dash:${v}" aria-pressed="${(e.dash || '') === v}">${l}</button>`).join('')}</div>
+    ${[['ar', 'קצה ימני'], ['al', 'קצה שמאלי']].map(([k, l]) => `<label class="lbl">${l}</label><div class="segs">${[['', 'ללא'], ['arrow', 'חץ'], ['dot', 'עיגול']].map(([v, t]) => `<button class="btn sm" data-act="lineSet" data-arg="${k}:${v}" aria-pressed="${(e[k] || '') === v}">${t}</button>`).join('')}</div>`).join('')}`;
+  if (e.t === 'icon') return rng('pisw', 'עובי הקו', 'pisw', 0.75, 3.5, 0.25, e.isw || 2);
+  if (e.t === 'frame') {
+    let h = `<h3>צורת המסגרת</h3><div class="fshapes">${FRAME_SHAPES.map((k) => `<button data-act="frameShape" data-arg="${k}" aria-pressed="${e.sh === k}" title="${SHAPES[k][0]}" aria-label="${SHAPES[k][0]}">${primSvg([{ d: SHAPES[k][1], m: [0.3, 0, 0, 0.3, 0, 0], fill: '#9AA5B1', fr: SHAPES[k][3] ? 'evenodd' : null }], 30, 30)}</button>`).join('')}</div>
+      <div class="row" style="margin-top:10px"><button class="btn sm amber" data-act="replaceImg">${e.src ? 'החלפת תמונה' : 'הוספת תמונה'}</button>${e.src ? '<button class="btn sm" data-act="frameClear">הסרת התמונה</button>' : ''}</div>`;
+    if (e.src) h += `<h3>מיקום התמונה במסגרת</h3>${rng('pfz', 'הגדלה', 'pframe', 100, 300, 1, e.fz || 100, '%')}${rng('pfx', 'אופקי', 'pframe', 0, 100, 1, e.fx ?? 50, '%')}${rng('pfy', 'אנכי', 'pframe', 0, 100, 1, e.fy ?? 50, '%')}`;
+    return h;
+  }
+  if (e.t === 'group') {
+    let h = `<p class="note">כמה אלמנטים שמחוברים יחד. אפשר לשנות כאן את הטקסטים והצבעים, או לפרק כדי לערוך כל חלק בנפרד.</p>`;
+    e.parts.forEach((p, i) => {
+      if (p.t === 'text') h += `<label class="lbl" for="gt${i}">טקסט ${i + 1}</label><div class="row"><input id="gt${i}" class="field" dir="auto" value="${esc(p.text)}" data-in="gtext" data-arg="${i}" style="flex:4"><input type="color" class="field" style="padding:2px" value="${hex(p.color)}" data-in="gcol" data-arg="${i}" aria-label="צבע טקסט ${i + 1}"></div>`;
+      else if (p.fill && p.t !== 'image') h += `<label class="lbl">${KIND[p.t] || 'צורה'} ${i + 1}</label><input type="color" class="field" style="padding:2px" value="${hex(p.fill)}" data-in="gcol" data-arg="${i}" aria-label="צבע ${KIND[p.t] || 'צורה'} ${i + 1}">`;
+    });
+    return h + `<button class="btn wide" style="margin-top:12px" data-act="ungroup">פירוק הקבוצה</button>`;
+  }
+  return '';
+}
+
 function propsHtml() {
   const e = selEl();
   if (!e) {
@@ -1146,7 +1190,7 @@ function propsHtml() {
       <h3>מידות העיצוב</h3><p class="note">${S.doc.w} × ${S.doc.h} פיקסלים${S.doc.mm ? '<br>להדפסה: ' + S.doc.mm[0] + '×' + S.doc.mm[1] + ' מ"מ' : ''}</p>`;
   }
   const isT = e.t === 'text';
-  const col = isT ? e.color : e.fill;
+  const col = e[colorKey(e)];
   let h = `<h2>${KIND[e.t]}</h2>`;
   if (e.locked) h += `<p class="note">האלמנט נעול. <button class="btn sm" data-act="toggleLock" data-arg="${e.id}">ביטול נעילה</button></p>`;
   if (isT) h += `<label class="lbl" for="pt">תוכן</label><textarea id="pt" class="field" dir="auto" rows="3" data-in="text">${esc(e.text)}</textarea>
@@ -1158,10 +1202,11 @@ function propsHtml() {
       <button class="btn sm" data-act="italic" aria-pressed="${!!e.italic}" aria-label="נטוי" style="font-style:italic">נ</button>
       ${[['right', 'ימין'], ['center', 'מרכז'], ['left', 'שמאל']].map(([v, l]) => `<button class="btn sm" data-act="align" data-arg="${v}" aria-pressed="${e.align === v}">${l}</button>`).join('')}
     </div>`;
-  if (e.t !== 'flat') h += `<h3>צבע</h3><div class="grid5">${SW.map((c) => `<button class="sw" style="background:${c}" data-act="color" data-arg="${c}" aria-label="צבע ${c}" aria-pressed="${col === c}"></button>`).join('')}</div>
+  if (e.t !== 'flat' && e.t !== 'group') h += `<h3>${e.t === 'frame' ? 'צבע רקע (כשאין תמונה)' : 'צבע'}</h3><div class="grid5">${SW.map((c) => `<button class="sw" style="background:${c}" data-act="color" data-arg="${c}" aria-label="צבע ${c}" aria-pressed="${col === c}"></button>`).join('')}</div>
     <label class="lbl" for="pcol">צבע אחר</label><input id="pcol" type="color" class="field" style="padding:2px" value="${/^#[0-9a-f]{6}$/i.test(col) ? col : '#000000'}" data-in="colorPick">`;
   if (e.t === 'image') h += `<div class="row" style="margin-top:10px"><button class="btn sm" data-act="replaceImg">החלפת תמונה</button><button class="btn sm" data-act="tab" data-arg="ai">כלי AI</button></div>`;
   if (e.t === 'flat') h += `<button class="btn amber wide" data-act="tab" data-arg="ai">פירוק לשכבות</button>`;
+  h += typeProps(e);
   h += `<h3>מיקום וגודל</h3><div class="grid2">
     <div><label class="lbl" for="px">X</label><input id="px" type="number" class="field" value="${Math.round(e.x)}" data-in="num" data-arg="x"></div>
     <div><label class="lbl" for="py">Y</label><input id="py" type="number" class="field" value="${Math.round(e.y)}" data-in="num" data-arg="y"></div>
@@ -1236,7 +1281,7 @@ const A = {
   },
   pickImg: () => { S.replaceId = null; $('#fileImg').click(); },
   replaceImg: () => { S.replaceId = S.sel; $('#fileImg').click(); },
-  reuseImg: (i) => { const srcs = [...new Set(S.doc.pages.flatMap((p) => p.els.filter((x) => x.t === 'image' && x.src).map((x) => x.src)))]; const src = srcs[+i]; loadImg(src).then((img) => { const w = S.doc.w * 0.5, h = w * img.naturalHeight / img.naturalWidth; addEl({ t: 'image', src, x: r1((S.doc.w - w) / 2), y: r1((S.doc.h - h) / 2), w: r1(w), h: r1(h) }); }); },
+  reuseImg: (i) => { const srcs = [...new Set(S.doc.pages.flatMap((p) => p.els.filter((x) => x.t === 'image' && x.src).map((x) => x.src)))]; const src = srcs[+i]; const fe = selEl(); if (fe && fe.t === 'frame') { loadImg(src).then((img) => fillFrame(fe.id, src, img.naturalWidth, img.naturalHeight)); return; } loadImg(src).then((img) => { const w = S.doc.w * 0.5, h = w * img.naturalHeight / img.naturalWidth; addEl({ t: 'image', src, x: r1((S.doc.w - w) / 2), y: r1((S.doc.h - h) / 2), w: r1(w), h: r1(h) }); }); },
   bg: (c) => commit((pg) => { pg.bg = { c }; }),
   grad: (i) => commit((pg) => { pg.bg = { g: GRADS[+i] }; }),
   bgAll: () => { pushHist(snap()); const b = page().bg; S.doc.pages = S.doc.pages.map((p) => ({ ...p, bg: { ...b } })); changed(); toast('הרקע הוחל על כל העמודים.'); },
@@ -1248,10 +1293,18 @@ const A = {
   bold: () => { const e = selEl(); patchEl(e.id, { weight: e.weight >= 700 ? 400 : 800 }); },
   italic: () => { const e = selEl(); patchEl(e.id, { italic: !e.italic }); },
   align: (v) => patchEl(S.sel, { align: v }),
-  color: (c) => { const e = selEl(); patchEl(e.id, e.t === 'text' ? { color: c } : { fill: c }); },
+  color: (c) => { const e = selEl(); patchEl(e.id, { [colorKey(e)]: c }); },
   order: (d) => { const id = S.sel; commit((pg) => { const i = pg.els.findIndex((x) => x.id === id); if (i < 0) return; const [x] = pg.els.splice(i, 1); const j = d === 'front' ? pg.els.length : d === 'back' ? 0 : clamp(i + +d, 0, pg.els.length); pg.els.splice(j, 0, x); }); },
   alignPage: (ax) => { const e = selEl(); patchEl(e.id, ax === 'h' ? { x: r1((S.doc.w - e.w) / 2) } : { y: r1((S.doc.h - elH(e)) / 2) }); },
   dup, del,
+  addShapeX: (k) => addLib({ t: 'shape', sh: k, x: 140, y: 140, w: 160, h: 160, fill: '#52606D', stroke: '#1F2933', sw: 0 }, SHAPES[k][0]),
+  addLine: (i) => { const [n, o] = LINES[+i]; addLib({ t: 'line', x: 110, y: 210, w: 220, h: 20, stroke: '#1F2933', ...o }, n); },
+  addIcon: (k) => addLib({ t: 'icon', ic: k, x: 170, y: 170, w: 100, h: 100, stroke: '#1F2933', isw: 2 }, ICONS2[k][0]),
+  addIll: (k) => addLib({ t: 'ill', ill: k, x: 130, y: 130, w: 180, h: 180, fill: ILLS[k][1] }, ILLS[k][0]),
+  addSticker: (i) => addSticker(i), addFrame: (k) => addFrame(k), addGrid: (i) => addGrid(i), ungroup: () => ungroup(),
+  frameShape: (k) => patchEl(S.sel, { sh: k }),
+  frameClear: () => patchEl(S.sel, { src: null }),
+  lineSet: (a) => { const [k, v] = a.split(':'); patchEl(S.sel, { [k]: v || null }); },
   addFlat: () => { addEl(flatEl()); S.ai.step = -1; render(); },
   decompose: () => decomposeDemo(),
   colorLayers: () => colorLayers(),
@@ -1280,10 +1333,17 @@ const IN = {
   text: (v) => patchEl(S.sel, { text: v }, 'text'),
   size: (v) => { patchEl(S.sel, { size: +v }, 'size'); const l = $('#props label[for=psz]'); if (l) l.textContent = 'גודל: ' + v; },
   sizeN: (v) => { if (+v >= 4) patchEl(S.sel, { size: +v }, 'size'); },
-  colorPick: (v) => { const e = selEl(); patchEl(e.id, e.t === 'text' ? { color: v } : { fill: v }, 'col'); },
-  num: (v, el) => { const k = el.dataset.arg; const n = +v; if (!isFinite(n) || ((k === 'w' || k === 'h') && n < 2)) return; patchEl(S.sel, { [k]: n }, 'num' + k); },
+  colorPick: (v) => { const e = selEl(); patchEl(e.id, { [colorKey(e)]: v }, 'col'); },
+  num: (v, el) => { const k = el.dataset.arg; const n = +v; if (!isFinite(n) || ((k === 'w' || k === 'h') && n < 2)) return; const e = selEl(); if (e.t === 'group' && (k === 'w' || k === 'h')) { const f = n / e[k]; patchEl(S.sel, { w: r1(e.w * f), h: r1(e.h * f), parts: scaleParts(e.parts, f) }, 'num' + k); return; } patchEl(S.sel, { [k]: n }, 'num' + k); },
   radius: (v) => { patchEl(S.sel, { r: +v }, 'r'); const l = $('#props label[for=prr]'); if (l) l.textContent = 'עיגול פינות: ' + v; },
   opacity: (v) => { patchEl(S.sel, { op: +v / 100 }, 'op'); const l = $('#props label[for=pop]'); if (l) l.textContent = 'שקיפות: ' + v + '%'; },
+  elQ: (v) => { S.elQ = v; const side = $('#side'); const pos = side.querySelector('#elq').selectionStart; side.innerHTML = elementsHtml(); const f = side.querySelector('#elq'); f.focus(); f.setSelectionRange(pos, pos); },
+  pcolor: (v, el) => patchEl(S.sel, { [el.dataset.arg]: v }, 'pc' + el.dataset.arg),
+  psw: (v, el) => { const e = selEl(); const o = { sw: +v }; if (e.t === 'line') { o.h = r1(Math.max(e.h, +v * 6)); } patchEl(S.sel, o, 'sw'); el.previousElementSibling.querySelector('span').textContent = v; },
+  pisw: (v, el) => { patchEl(S.sel, { isw: +v }, 'isw'); el.previousElementSibling.querySelector('span').textContent = v; },
+  pframe: (v, el) => { const k = { pfz: 'fz', pfx: 'fx', pfy: 'fy' }[el.id]; patchEl(S.sel, { [k]: +v }, 'fr' + k); el.previousElementSibling.querySelector('span').textContent = v + '%'; },
+  gtext: (v, el) => { const e = selEl(); const i = +el.dataset.arg; patchEl(e.id, { parts: e.parts.map((p, j) => (j === i ? { ...p, text: v } : p)) }, 'gt' + i); },
+  gcol: (v, el) => { const e = selEl(); const i = +el.dataset.arg; patchEl(e.id, { parts: e.parts.map((p, j) => (j === i ? { ...p, [p.t === 'text' ? 'color' : 'fill']: v } : p)) }, 'gc' + i); },
   rot: (v) => { patchEl(S.sel, { rot: +v }, 'rot'); const l = $('#props label[for=prot]'); if (l) l.textContent = 'סיבוב: ' + v + '°'; }
 };
 document.addEventListener('click', (ev) => { const b = ev.target.closest('[data-act]'); if (!b || b.disabled) return; const f = A[b.dataset.act]; if (b.closest('#menu')) closeMenu(); if (f) { ev.preventDefault(); f(b.dataset.arg, b, ev); } });
@@ -1358,7 +1418,7 @@ document.addEventListener('input', (ev) => { const n = ev.target.closest('[data-
 $('#dname').addEventListener('change', (ev) => { S.doc.name = ev.target.value.trim() || 'עיצוב ללא שם'; saveSoon(); });
 $('#fileImg').addEventListener('change', async (ev) => {
   const files = [...ev.target.files]; ev.target.value = '';
-  if (S.replaceId && files[0]) { const id = S.replaceId; S.replaceId = null; const r = await readImage(files[0]); if (r) patchEl(id, { src: r.src, nm: r.nm, nobg: false }); return; }
+  if (S.replaceId && files[0]) { const id = S.replaceId; S.replaceId = null; const r = await readImage(files[0]); const tg = page().els.find((x) => x.id === id); if (r && tg && tg.t === 'frame') fillFrame(id, r.src, r.w, r.h, r.nm); else if (r) patchEl(id, { src: r.src, nm: r.nm, nobg: false }); return; }
   for (const f of files) await importImage(f);
 });
 $('#fileDoc').addEventListener('change', (ev) => { const f = ev.target.files[0]; ev.target.value = ''; if (f) readDocFile(f); });
@@ -1402,8 +1462,10 @@ $('#pagewrap').addEventListener('pointermove', (ev) => {
     let { x, y, w, h } = o; const c = drag.c;
     if (c.includes('e')) w = o.w + dx; if (c.includes('w')) { w = o.w - dx; x = o.x + dx; }
     if (c.includes('s')) h = o.h + dy; if (c.includes('n')) { h = o.h - dy; y = o.y + dy; }
-    if ((ev.shiftKey || o.t === 'image' || o.t === 'flat') && o.t !== 'text') { const ratio = o.w / o.h; if (Math.abs(w / o.w) > Math.abs(h / o.h)) h = w / ratio; else w = h * ratio; if (c.includes('w')) x = o.x + o.w - w; if (c.includes('n')) y = o.y + o.h - h; }
+    if ((ev.shiftKey || KEEP_RATIO.has(o.t)) && o.t !== 'text' && o.t !== 'line') { const ratio = o.w / o.h; if (Math.abs(w / o.w) > Math.abs(h / o.h)) h = w / ratio; else w = h * ratio; if (c.includes('w')) x = o.x + o.w - w; if (c.includes('n')) y = o.y + o.h - h; }
     w = Math.max(8, w); h = Math.max(2, h);
+    if (o.t === 'line') { h = o.h; y = o.y; }
+    if (o.t === 'group' && n.firstChild) n.firstChild.style.transform = `scale(${w / o.w},${h / o.h})`;
     drag.cur = o.t === 'text' ? { x: r1(x), w: r1(w) } : { x: r1(x), y: r1(y), w: r1(w), h: r1(h) };
     n.style.left = drag.cur.x + 'px'; n.style.width = drag.cur.w + 'px';
     if (o.t !== 'text') { n.style.top = drag.cur.y + 'px'; n.style.height = drag.cur.h + 'px'; } else textH[o.id] = n.offsetHeight;
@@ -1411,7 +1473,7 @@ $('#pagewrap').addEventListener('pointermove', (ev) => {
   const tmp = { ...page().els.find((x) => x.id === drag.id), ...drag.cur };
   const pg = page(); const idx = pg.els.findIndex((x) => x.id === drag.id); const save = pg.els[idx]; pg.els[idx] = tmp; renderOverlay(guides); pg.els[idx] = save;
 });
-function endDrag() { if (!drag) return; const d = drag; drag = null; if (d.moved && d.cur) patchEl(d.id, d.cur); else renderOverlay(); }
+function endDrag() { if (!drag) return; const d = drag; drag = null; if (d.moved && d.cur) { const el = page().els.find((x) => x.id === d.id); if (el && el.t === 'group' && d.mode === 'resize') d.cur.parts = scaleParts(el.parts, d.cur.w / el.w); patchEl(d.id, d.cur); } else renderOverlay(); }
 $('#pagewrap').addEventListener('pointerup', endDrag);
 $('#pagewrap').addEventListener('pointercancel', endDrag);
 $('#pagewrap').addEventListener('dblclick', (ev) => {
@@ -1466,11 +1528,12 @@ document.addEventListener('paste', async (ev) => {
   const text = ev.clipboardData?.getData('text/plain'); if (text) { ev.preventDefault(); addEl({ text, ...centerText({ y: 200, size: 22 }) }); }
 });
 const vp = $('#viewport');
-['dragover', 'dragenter'].forEach((t) => document.addEventListener(t, (ev) => { if ([...ev.dataTransfer.types].includes('Files')) { ev.preventDefault(); const d = $('#drop'); if (d) d.classList.add('over'); } }));
+['dragover', 'dragenter'].forEach((t) => document.addEventListener(t, (ev) => { if ([...ev.dataTransfer.types].includes('Files')) { ev.preventDefault(); const d = $('#drop'); if (d) d.classList.add('over'); document.querySelectorAll('.el.frame.dropover').forEach((x) => x.classList.remove('dropover')); const fr = ev.target.closest && ev.target.closest('.el.frame[data-id]'); if (fr) fr.classList.add('dropover'); } }));
 document.addEventListener('dragleave', () => { const d = $('#drop'); if (d) d.classList.remove('over'); });
 document.addEventListener('drop', async (ev) => {
   const files = [...ev.dataTransfer.files]; if (!files.length) return; ev.preventDefault();
   const d = $('#drop'); if (d) d.classList.remove('over');
+  const fr = ev.target.closest && ev.target.closest('.el.frame[data-id]'); if (fr && files[0].type.startsWith('image/')) { fr.classList.remove('dropover'); const r = await readImage(files[0]); if (r) { fillFrame(fr.dataset.id, r.src, r.w, r.h, r.nm); S.sel = fr.dataset.id; render(); } return; }
   for (const f of files) { if (f.name.endsWith('.json')) await readDocFile(f); else await importImage(f); }
 });
 void vp;
@@ -1616,7 +1679,7 @@ async function createDoc(w, h, mm, kind) {
 }
 async function resizeDoc(w, h, mm, kind) {
   const W = S.doc.w, H = S.doc.h, k = Math.min(w / W, h / H), dx = (w - W * k) / 2, dy = (h - H * k) / 2, copy = !!S.resizeCopy;
-  const sc = (e, x0, y0) => { const o = { ...e, x: r1(e.x * k + x0), y: r1(e.y * k + y0), w: r1(e.w * k), h: r1(e.h * k), size: r1((e.size || 18) * k), r: r1((e.r || 0) * k) }; if (copy) o.id = uid(); if (e.parts) o.parts = e.parts.map((p) => sc(p, 0, 0)); return o; };
+  const sc = (e, x0, y0) => { const o = { ...e, x: r1(e.x * k + x0), y: r1(e.y * k + y0), w: r1(e.w * k), h: r1(e.h * k), size: r1((e.size || 18) * k), r: r1((e.r || 0) * k) }; if (e.sw) o.sw = r1(e.sw * k); if (copy) o.id = uid(); if (e.parts) o.parts = e.parts.map((p) => sc(p, 0, 0)); return o; };
   const pages = S.doc.pages.map((p) => ({ ...p, id: copy ? uid() : p.id, els: p.els.map((e) => sc(e, dx, dy)) }));
   if (copy) { await saveNow(); S.folderFile = null; S.folderFor = null; S.diskMtime = 0; S.baseUpdated = 0; S.doc = { ...S.doc, id: uid(), name: S.doc.name + ' - ' + kind, w, h, mm: mm || null, kind, pages }; S.past = []; S.future = []; S.fileHandle = null; S.cur = 0; toast('נוצר עותק במידה ' + w + '×' + h + '. המקור נשמר ב"העיצובים שלי".'); }
   else { pushHist(snap()); Object.assign(S.doc, { w, h, mm: mm || null, kind, pages }); toast('הגודל שונה ל־' + w + '×' + h + '. Ctrl+Z מבטל.'); }
@@ -1804,6 +1867,192 @@ Object.assign(A, {
 IN.hSearch = (v) => { H.q = v; renderSearch(); renderHomeLists(); };
 $('#hmain').addEventListener('scroll', () => { const ids = ['hTop', 'hContSec', 'hCatSec', 'hProjSec']; const top = $('#hmain').scrollTop + 120; let cur = 'hTop'; ids.forEach((id) => { if ($('#' + id).offsetTop <= top) cur = id; }); document.querySelectorAll('#hrail [data-act=hGo]').forEach((b) => b.setAttribute('aria-current', String(b.dataset.arg === cur))); }, { passive: true });
 
+/* ---------- ספריית אלמנטים: צורות, קווים, אייקונים, איורים, מסגרות ---------- */
+function regPoly(n, ro, ri, rot = -90) {
+  const m = ri ? n * 2 : n, pts = [];
+  for (let i = 0; i < m; i++) { const r = ri && i % 2 ? ri : ro; const a = (rot + i * 360 / m) * Math.PI / 180; pts.push((50 + r * Math.cos(a)).toFixed(1) + ' ' + (50 + r * Math.sin(a)).toFixed(1)); }
+  return 'M' + pts.join(' L') + 'Z';
+}
+const CIRC = (cx, cy, r) => `M${cx - r} ${cy}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`;
+const SHAPES = {
+  rect: ['מלבן', 'M0 0H100V100H0Z', 1], round: ['מלבן מעוגל', 'M14 0H86Q100 0 100 14V86Q100 100 86 100H14Q0 100 0 86V14Q0 0 14 0Z', 1], circle: ['עיגול', CIRC(50, 50, 50), 1],
+  tri: ['משולש', 'M50 3L97 95H3Z'], rtri: ['משולש ישר זווית', 'M3 3V97H97Z'], diamond: ['מעוין', 'M50 2L98 50L50 98L2 50Z'],
+  pent: ['מחומש', regPoly(5, 49)], hex: ['משושה', regPoly(6, 49, 0, 0)], oct: ['מתומן', regPoly(8, 49, 0, -67.5)],
+  star5: ['כוכב', regPoly(5, 49, 20)], star6: ['כוכב שישה קצוות', regPoly(6, 49, 27)], burst: ['פיצוץ', regPoly(12, 49, 38)],
+  heart: ['לב', 'M50 93C20 71 2 53 2 31C2 14 14 4 28 4C38 4 46 10 50 18C54 10 62 4 72 4C86 4 98 14 98 31C98 53 80 71 50 93Z'],
+  arrowL: ['חץ שמאלה', 'M98 35H38V12L2 50L38 88V65H98Z'], arrowR: ['חץ ימינה', 'M2 35H62V12L98 50L62 88V65H2Z'],
+  chevron: ['חץ סוגר', 'M2 4H70L98 50L70 96H2L30 50Z'], cross: ['פלוס', 'M36 2H64V36H98V64H64V98H36V64H2V36H36Z'],
+  bubble: ['בועת דיבור', 'M10 3H90Q98 3 98 11V62Q98 70 90 70H42L22 95L27 70H10Q2 70 2 62V11Q2 3 10 3Z'],
+  cloud: ['ענן', 'M25 82C11 82 2 72 2 60C2 47 12 39 24 40C26 23 40 13 55 15C68 16 77 25 79 37C91 37 98 47 98 59C98 71 89 82 77 82Z'],
+  drop: ['טיפה', 'M50 2C50 2 86 44 86 64C86 84 70 98 50 98C30 98 14 84 14 64C14 44 50 2 50 2Z'],
+  leaf: ['עלה', 'M6 94C6 40 40 6 94 6C94 60 60 94 6 94Z'], para: ['מקבילית', 'M26 3H98L74 97H2Z'],
+  arch: ['קשת', 'M2 98V50C2 24 24 2 50 2C76 2 98 24 98 50V98Z'], semi: ['חצי עיגול', 'M2 75A48 48 0 0 1 98 75Z'],
+  blob: ['צורה אורגנית', 'M52 4C74 3 95 18 96 42C98 66 84 92 58 96C34 99 8 86 4 60C1 36 26 5 52 4Z'],
+  ribbon: ['סרט', 'M2 15H98L86 50L98 85H2L14 50Z'], tagS: ['תווית', 'M30 3H97V97H30L3 50Z'],
+  ring: ['טבעת', CIRC(50, 50, 49) + CIRC(50, 50, 30), 0, 1], ringThin: ['טבעת דקה', CIRC(50, 50, 49) + CIRC(50, 50, 43), 0, 1]
+};
+const LIB_SHAPES = ['tri', 'rtri', 'diamond', 'pent', 'hex', 'oct', 'star5', 'star6', 'burst', 'heart', 'arrowL', 'arrowR', 'chevron', 'cross', 'bubble', 'cloud', 'drop', 'leaf', 'para', 'arch', 'semi', 'blob', 'ribbon', 'tagS', 'ring'];
+const FRAME_SHAPES = ['rect', 'round', 'circle', 'arch', 'blob', 'heart', 'star5', 'hex', 'diamond', 'drop', 'leaf', 'tri', 'cloud', 'burst'];
+const ICONS2 = {
+  home: ['בית', 'M3 11l9-7 9 7M5 10v10h5v-6h4v6h5V10'], heart: ['לב', 'M12 20s-7-4.4-7-9.6A3.9 3.9 0 0 1 12 8a3.9 3.9 0 0 1 7 2.4C19 15.6 12 20 12 20z'],
+  star: ['כוכב', 'M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z'], check: ['וי', 'M4 12.5l5 5L20 6.5'],
+  checkc: ['וי בעיגול', 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M8 12.5l3 3 5-6'], x: ['איקס', 'M6 6l12 12M18 6L6 18'],
+  phone: ['טלפון', 'M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2'], mail: ['מייל', 'M3 6h18v12H3zM3 7l9 6 9-6'],
+  pin: ['מיקום', 'M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21zM12 7a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5'], clock: ['שעון', 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M12 7v5l3 2'],
+  cal: ['לוח שנה', 'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5'], user: ['אדם', 'M12 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8M4 21a8 8 0 0 1 16 0'],
+  leaf: ['עלה', 'M5 19C5 10 10 5 20 4c0 9-5 15-15 15zM5 19l8-8'], plant: ['צמח', 'M12 21v-9M12 12c0-4 3-7 7-7 0 4-3 7-7 7zM12 14c0-3-2.5-5.5-6-5.5 0 3 2.5 5.5 6 5.5zM7 21h10'],
+  flower: ['פרח', 'M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6M12 9c-1.5-3 0-6 0-6s1.5 3 0 6M15 12c3-1.5 6 0 6 0s-3 1.5-6 0M12 15c1.5 3 0 6 0 6s-1.5-3 0-6M9 12c-3 1.5-6 0-6 0s3-1.5 6 0'],
+  apple: ['תפוח', 'M12 7c-1-2.5-4.5-3-6.5-.5S4 14 7 18c1.5 2 3 2.5 5 1.5 2 1 3.5.5 5-1.5 3-4 3-9 .5-11.5S13 4.5 12 7zM12 7c0-2 1-3.5 3-4'],
+  sun: ['שמש', 'M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4'],
+  moon: ['ירח', 'M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z'], cloud: ['ענן', 'M7 18a4 4 0 0 1-.5-8A6 6 0 0 1 18 9a4.5 4.5 0 0 1-.5 9z'],
+  drop: ['טיפה', 'M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z'], flame: ['להבה', 'M12 3c1 4 5 5.5 5 10a5 5 0 0 1-10 0c0-2.5 1.5-4 2.5-5 0 2 1 3 2 3 0-3-1-5.5.5-8z'],
+  cup: ['כוס', 'M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM16 10h2a2.5 2.5 0 0 1 0 5h-2M8 3v3M12 3v3'],
+  pulse: ['דופק', 'M3 12h4l2-5 4 10 2-5h6'], bulb: ['רעיון', 'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z'],
+  bolt: ['ברק', 'M13 2L4 14h7l-1 8 9-12h-7z'], gift: ['מתנה', 'M3 9h18v4H3zM5 13h14v8H5zM12 9v12M12 9c-2-4-6-4-6-1.5S9 9 12 9zM12 9c2-4 6-4 6-1.5S15 9 12 9z'],
+  cart: ['עגלה', 'M3 4h2l2.5 11h11L21 7H6.5M9 20h.01M18 20h.01'], tag: ['תג מחיר', 'M3 12V4h8l10 10-8 8zM7.5 7.5h.01'],
+  camera: ['מצלמה', 'M4 8h4l2-3h4l2 3h4v11H4zM12 10a3.5 3.5 0 1 0 0 7a3.5 3.5 0 1 0 0-7'], music: ['מוזיקה', 'M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0a3 3 0 1 1 6 0M20 16a3 3 0 1 1-6 0a3 3 0 1 1 6 0'],
+  play: ['ניגון', 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M10 8.5l5.5 3.5-5.5 3.5z'], search: ['חיפוש', 'M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14M20 20l-4-4'],
+  globe: ['אתר', 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M3 12h18M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.5-3.5 9c-2.5-2.5-3.5-5.5-3.5-9s1-6.5 3.5-9z'],
+  chat: ['הודעה', 'M4 5h16v11H9l-5 4z'], smile: ['חיוך', 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M8 14c1 1.5 2.4 2.2 4 2.2s3-.7 4-2.2M9 9.5h.01M15 9.5h.01'],
+  thumb: ['לייק', 'M7 10v10H4V10zM7 10l4-7c1.5 0 2.5 1 2.5 2.5V9H19a2 2 0 0 1 2 2.3l-1.2 6.8a2 2 0 0 1-2 1.9H7'], lock: ['מנעול', 'M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3'],
+  shield: ['מגן', 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z'], book: ['ספר', 'M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 19V5M19 19v2H6'],
+  info: ['מידע', 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M12 11v6M12 7.5h.01'], link: ['קישור', 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1'],
+  arrowL: ['חץ שמאלה', 'M20 12H4M10 6l-6 6 6 6'], arrowR: ['חץ ימינה', 'M4 12h16M14 6l6 6-6 6'], sparkle: ['ניצוץ', 'M12 3l1.8 4.6L18 9.5l-4.2 1.9L12 16l-1.8-4.6L6 9.5l4.2-1.9zM19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z']
+};
+/* איור: [שם, צבע ראשי, [[d, מילוי, קו, עובי, סיבוב]]]. 'A' = הצבע הראשי של האיור */
+const ILLS = {
+  sun: ['שמש', '#F2A541', [['M50 4v12M50 84v12M4 50h12M84 50h12M17.5 17.5l8.5 8.5M74 74l8.5 8.5M17.5 82.5l8.5-8.5M74 26l8.5-8.5', null, 'A', 6], [CIRC(50, 50, 23), 'A']]],
+  branch: ['ענף', '#2E7D63', [['M50 96C50 66 52 36 58 6', null, 'A', 4], ['M50 78C36 78 24 70 20 58C34 56 46 64 50 78Z', 'A'], ['M51 62C64 60 76 50 78 38C64 38 54 48 51 62Z', 'A'], ['M52 44C40 42 30 34 28 22C40 22 50 30 52 44Z', 'A'], ['M55 28C64 24 72 16 72 6C62 8 56 16 55 28Z', 'A']]],
+  pot: ['עציץ', '#2E7D63', [['M50 60C50 40 40 26 24 22C26 40 36 54 50 60Z', 'A'], ['M50 60C50 40 60 26 76 22C74 40 64 54 50 60Z', 'A'], ['M50 60C46 42 48 24 50 10C52 24 54 42 50 60Z', '#58A984'], ['M30 66H70L64 96H36Z', '#C8693A'], ['M26 58H74V68H26Z', '#B4581F']]],
+  tea: ['כוס תה', '#F2A541', [['M32 36C26 28 38 22 32 12M48 36C42 28 54 22 48 12', null, '#9AA5B1', 4], ['M16 44H68V58C68 74 56 86 42 86C28 86 16 74 16 58Z', 'A'], ['M68 50C84 50 84 70 66 72', null, 'A', 6], ['M8 93H76', null, '#1F2933', 4]]],
+  apple: ['תפוח', '#E4572E', [['M50 30C38 20 14 22 14 50C14 76 32 94 44 94C48 94 50 92 50 92C50 92 52 94 56 94C68 94 86 76 86 50C86 22 62 20 50 30Z', 'A'], ['M50 30C50 20 54 12 60 8', null, '#7A4A26', 4], ['M54 20C60 8 74 8 80 12C74 22 62 24 54 20Z', '#2E7D63']]],
+  flower: ['פרח', '#E86A92', [0, 72, 144, 216, 288].map((r) => ['M50 50C40 38 40 16 50 6C60 16 60 38 50 50Z', 'A', null, 0, r]).concat([[CIRC(50, 50, 10), '#F2A541']])],
+  mount: ['הרים', '#2E7D63', [[CIRC(78, 24, 9), '#F2A541'], ['M30 92L62 36L98 92Z', '#58A984'], ['M2 92L34 44L66 92Z', 'A'], ['M34 44L42 56L36 53L30 57L27 54Z', '#FFFFFF']]],
+  waves: ['גלים', '#2563EB', [['M2 44C18 32 34 32 50 44C66 56 82 56 98 44V58C82 70 66 70 50 58C34 46 18 46 2 58Z', '#7FA6F5'], ['M2 58C18 46 34 46 50 58C66 70 82 70 98 58V96H2Z', 'A']]],
+  sparks: ['ניצוצות', '#F2A541', [['M44 14C47 38 56 47 80 50C56 53 47 62 44 86C41 62 32 53 8 50C32 47 41 38 44 14Z', 'A'], ['M80 8C81 17 84 20 92 21C84 22 81 25 80 34C79 25 76 22 68 21C76 20 79 17 80 8Z', 'A'], ['M78 66C79 73 81 75 88 76C81 77 79 79 78 86C77 79 75 77 68 76C75 75 77 73 78 66Z', 'A']]],
+  lemon: ['לימון', '#F2C641', [[CIRC(50, 50, 46), 'A'], [CIRC(50, 50, 39), '#FBE38A'], ['M50 50L50 12M50 50L83 31M50 50L83 69M50 50L50 88M50 50L17 69M50 50L17 31', null, '#FFFFFF', 3]]]
+};
+const LINES = [['קו', { sw: 4 }], ['קו עבה', { sw: 10 }], ['קו מקווקו', { sw: 4, dash: 'dash' }], ['קו מנוקד', { sw: 6, dash: 'dot' }], ['חץ שמאלה', { sw: 4, al: 'arrow' }], ['חץ ימינה', { sw: 4, ar: 'arrow' }], ['חץ דו־כיווני', { sw: 4, al: 'arrow', ar: 'arrow' }], ['קו עם נקודות', { sw: 4, al: 'dot', ar: 'dot' }]];
+/* רשת תמונות: תאים כחלק מהשטח (x, y, רוחב, גובה), מימין לשמאל */
+const GRIDS = [['שתיים זו לצד זו', [[0.5, 0, 0.5, 1], [0, 0, 0.5, 1]]], ['שתיים זו מעל זו', [[0, 0, 1, 0.5], [0, 0.5, 1, 0.5]]], ['שלוש עמודות', [[2 / 3, 0, 1 / 3, 1], [1 / 3, 0, 1 / 3, 1], [0, 0, 1 / 3, 1]]],
+  ['ארבע (2×2)', [[0.5, 0, 0.5, 0.5], [0, 0, 0.5, 0.5], [0.5, 0.5, 0.5, 0.5], [0, 0.5, 0.5, 0.5]]], ['גדולה ושתיים', [[0.4, 0, 0.6, 1], [0, 0, 0.4, 0.5], [0, 0.5, 0.4, 0.5]]],
+  ['גדולה ושלוש', [[0, 0, 1, 0.6], [2 / 3, 0.6, 1 / 3, 0.4], [1 / 3, 0.6, 1 / 3, 0.4], [0, 0.6, 1 / 3, 0.4]]], ['תשע (3×3)', [0, 1, 2].flatMap((r) => [2, 1, 0].map((c) => [c / 3, r / 3, 1 / 3, 1 / 3]))]];
+/* מדבקות: קבוצה של צורה וטקסט, בגודל ביחס לעמוד של 440 */
+const STICKERS = [
+  ['חדש!', 160, 160, [{ t: 'shape', sh: 'burst', x: 0, y: 0, w: 160, h: 160, fill: '#E4572E' }, { x: 10, y: 57, w: 140, text: 'חדש!', size: 36, weight: 800, color: '#FFFFFF', font: 'Secular One' }]],
+  ['מבצע', 160, 160, [{ t: 'circle', x: 0, y: 0, w: 160, h: 160, fill: '#1F2933' }, { x: 10, y: 38, w: 140, text: 'מבצע', size: 36, weight: 800, color: '#F2A541', font: 'Rubik' }, { x: 10, y: 88, w: 140, text: 'עד 50%', size: 22, weight: 700, color: '#FFFFFF', font: 'Rubik' }]],
+  ['100% טבעי', 160, 160, [{ t: 'circle', x: 0, y: 0, w: 160, h: 160, fill: '#2E7D63' }, { t: 'shape', sh: 'ringThin', x: 8, y: 8, w: 144, h: 144, fill: '#FFFFFF' }, { x: 10, y: 38, w: 140, text: '100%', size: 34, weight: 800, color: '#FFFFFF', font: 'Rubik' }, { x: 10, y: 84, w: 140, text: 'טבעי', size: 26, weight: 700, color: '#FFFFFF', font: 'Rubik' }]],
+  ['מומלץ', 200, 80, [{ t: 'shape', sh: 'ribbon', x: 0, y: 0, w: 200, h: 80, fill: '#F2A541' }, { x: 20, y: 21, w: 160, text: 'מומלץ', size: 30, weight: 800, color: '#1F2933', font: 'Rubik' }]],
+  ['הנחה', 190, 90, [{ t: 'shape', sh: 'tagS', x: 0, y: 0, w: 190, h: 90, fill: '#2563EB' }, { x: 40, y: 28, w: 140, text: '20% הנחה', size: 26, weight: 800, color: '#FFFFFF', font: 'Rubik' }]],
+  ['היי!', 170, 130, [{ t: 'shape', sh: 'bubble', x: 0, y: 0, w: 170, h: 130, fill: '#FFFFFF', stroke: '#1F2933', sw: 3 }, { x: 10, y: 24, w: 150, text: 'היי!', size: 34, weight: 800, color: '#1F2933', font: 'Secular One' }]],
+  ['תודה', 160, 150, [{ t: 'shape', sh: 'heart', x: 0, y: 0, w: 160, h: 150, fill: '#E4572E' }, { x: 15, y: 48, w: 130, text: 'תודה', size: 30, weight: 800, color: '#FFFFFF', font: 'Rubik' }]]
+];
+
+/* ---------- מנוע ציור משותף: אותו תיאור משמש לעורך ולייצוא ---------- */
+const mmul = (a, b) => [a[0] * b[0] + a[2] * b[1], a[1] * b[0] + a[3] * b[1], a[0] * b[2] + a[2] * b[3], a[1] * b[2] + a[3] * b[3], a[0] * b[4] + a[2] * b[5] + a[4], a[1] * b[4] + a[3] * b[5] + a[5]];
+function rotAbout(deg, cx, cy) { const r = deg * Math.PI / 180, c = Math.cos(r), s = Math.sin(r); return [c, s, -s, c, cx - c * cx + s * cy, cy - s * cx - c * cy]; }
+const fitBox = (w, h, vb) => { const s = Math.min(w, h) / vb; return [s, 0, 0, s, (w - vb * s) / 2, (h - vb * s) / 2]; };
+const PRIM = {
+  shape: (e) => { const s = SHAPES[e.sh] || SHAPES.rect; return [{ d: s[1], m: [e.w / 100, 0, 0, e.h / 100, 0, 0], fill: e.fill, stroke: e.sw > 0 ? e.stroke || '#1F2933' : null, sw: e.sw || 0, fr: s[3] ? 'evenodd' : null }]; },
+  icon: (e) => { const m = fitBox(e.w, e.h, 24); return [{ d: (ICONS2[e.ic] || ICONS2.star)[1], m, fill: 'none', stroke: e.stroke, sw: (e.isw || 2) * m[0] }]; },
+  ill: (e) => { const it = ILLS[e.ill] || ILLS.sun; const m = fitBox(e.w, e.h, 100); return it[2].map(([d, f, s, sw, r]) => ({ d, m: r ? mmul(m, rotAbout(r, 50, 50)) : m, fill: f === 'A' ? e.fill : f || 'none', stroke: s ? (s === 'A' ? e.fill : s) : null, sw: (sw || 0) * m[0] })); },
+  line: (e) => {
+    const y = e.h / 2, sw = e.sw || 4, a = sw * 2.6, out = [];
+    let x1 = 0, x2 = e.w;
+    const head = (x, dir, kind) => { if (kind === 'arrow') out.push({ d: `M${x} ${y}L${x - dir * a * 1.5} ${y - a}L${x - dir * a * 1.5} ${y + a}Z`, fill: e.stroke }); else if (kind === 'dot') out.push({ d: CIRC(x - dir * a * 0.7, y, a * 0.7), fill: e.stroke }); };
+    if (e.al === 'arrow') x1 = a * 1.2; else if (e.al === 'dot') x1 = a * 0.7;
+    if (e.ar === 'arrow') x2 = e.w - a * 1.2; else if (e.ar === 'dot') x2 = e.w - a * 0.7;
+    const dash = e.dash === 'dash' ? [sw * 3, sw * 2] : e.dash === 'dot' ? [0.01, sw * 2] : null;
+    out.unshift({ d: `M${x1} ${y}L${x2} ${y}`, fill: 'none', stroke: e.stroke, sw, dash, cap: e.dash === 'dash' ? 'butt' : 'round' });
+    head(0, -1, e.al); head(e.w, 1, e.ar); return out;
+  }
+};
+const p2cache = new Map();
+const p2d = (d) => { let p = p2cache.get(d); if (!p) { p = new Path2D(d); p2cache.set(d, p); } return p; };
+const mScale = (m) => Math.sqrt(Math.abs(m[0] * m[3] - m[1] * m[2])) || 1;
+function primSvg(list, w, h) {
+  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="display:block;overflow:visible" aria-hidden="true">` + list.map((p) => {
+    const m = p.m || [1, 0, 0, 1, 0, 0], sc = mScale(m);
+    return `<path d="${p.d}" transform="matrix(${m.join(' ')})" fill="${p.fill || 'none'}"${p.fr ? ` fill-rule="${p.fr}"` : ''}${p.stroke ? ` stroke="${p.stroke}" stroke-width="${p.sw / sc}" stroke-linecap="${p.cap || 'round'}" stroke-linejoin="round"${p.dash ? ` stroke-dasharray="${p.dash.map((v) => v / sc).join(' ')}"` : ''}` : ''}/>`;
+  }).join('') + '</svg>';
+}
+function drawPrims(ctx, list) {
+  for (const p of list) {
+    const m = p.m || [1, 0, 0, 1, 0, 0], sc = mScale(m), path = p2d(p.d);
+    ctx.save(); ctx.transform(...m);
+    if (p.fill && p.fill !== 'none') { ctx.fillStyle = p.fill; ctx.fill(path, p.fr || 'nonzero'); }
+    if (p.stroke && p.sw > 0) { ctx.strokeStyle = p.stroke; ctx.lineWidth = p.sw / sc; ctx.lineCap = p.cap || 'round'; ctx.lineJoin = 'round'; ctx.setLineDash(p.dash ? p.dash.map((v) => v / sc) : []); ctx.stroke(path); }
+    ctx.restore();
+  }
+}
+/* מסגרת: תמונה בתוך צורה. fx, fy = מיקום התמונה (0-100), fz = זום (100 ומעלה) */
+function frameImgRect(e) {
+  const ir = e.ir || 1, fz = (e.fz || 100) / 100;
+  let w = e.w, h = e.w * ir; if (h < e.h) { h = e.h; w = h / ir; }
+  w *= fz; h *= fz;
+  return { x: (e.w - w) * ((e.fx ?? 50) / 100), y: (e.h - h) * ((e.fy ?? 50) / 100), w, h };
+}
+function frameSvg(e, forPrint) {
+  const s = SHAPES[e.sh] || SHAPES.rect, id = 'cp' + uid();
+  const r = e.src ? frameImgRect(e) : null;
+  return `<svg width="${e.w}" height="${e.h}" viewBox="0 0 ${e.w} ${e.h}" style="display:block;overflow:visible" aria-hidden="true"><defs><clipPath id="${id}"><path d="${s[1]}" transform="matrix(${e.w / 100} 0 0 ${e.h / 100} 0 0)"${s[3] ? ' clip-rule="evenodd"' : ''}/></clipPath></defs><g clip-path="url(#${id})"><rect width="${e.w}" height="${e.h}" fill="${e.fill || '#D9E2EC'}"/>${r ? `<image href="${e.src}" x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" preserveAspectRatio="none"/>` : ''}</g></svg>`
+    + (!e.src && !forPrint ? `<div class="fph" style="font-size:${Math.max(10, Math.min(e.w, e.h) / 9)}px">${svg(ICONS.uploads)}<span>תמונה</span></div>` : '');
+}
+async function drawFrame(ctx, e) {
+  const s = SHAPES[e.sh] || SHAPES.rect;
+  ctx.translate(e.x, e.y);
+  const clip = new Path2D(); clip.addPath(p2d(s[1]), new DOMMatrix([e.w / 100, 0, 0, e.h / 100, 0, 0])); ctx.clip(clip, s[3] ? 'evenodd' : 'nonzero');
+  ctx.fillStyle = e.fill || '#D9E2EC'; ctx.fillRect(0, 0, e.w, e.h);
+  if (e.src) { const img = await loadImg(e.src); const r = frameImgRect(e); ctx.drawImage(img, r.x, r.y, r.w, r.h); }
+}
+function scaleParts(parts, k) {
+  return parts.map((p) => { const o = { ...p, x: r1(p.x * k), y: r1(p.y * k), w: r1(p.w * k), h: r1(p.h * k) }; if (p.size) o.size = r1(p.size * k); if (p.r) o.r = r1(p.r * k); if (p.sw) o.sw = r1(p.sw * k); if (p.parts) o.parts = scaleParts(p.parts, k); return o; });
+}
+const KEEP_RATIO = new Set(['image', 'flat', 'icon', 'ill', 'group']);
+const colorKey = (e) => (e.t === 'text' ? 'color' : e.t === 'line' || e.t === 'icon' ? 'stroke' : 'fill');
+
+/* ---------- הוספה מהספרייה ---------- */
+function addLib(o, nm) { const [k, dx, dy] = fitOffsets(); addEl({ ...scaleEl(o, k, dx, dy), nm }); }
+function addFrame(sh, src, ir) { const isW = sh === 'rect' || sh === 'round'; addLib({ t: 'frame', sh, x: isW ? 100 : 120, y: 120, w: isW ? 240 : 200, h: 200, fill: '#D9E2EC', src: src || null, ir: ir || 1 }, 'מסגרת: ' + SHAPES[sh][0]); }
+function addGrid(i) {
+  const W = S.doc.w, H = S.doc.h, m = Math.min(W, H) * 0.05, g = Math.min(W, H) * 0.02, iw = W - 2 * m, ih = H - 2 * m;
+  const els = GRIDS[+i][1].map(([x, y, w, h], j) => mk({ t: 'frame', sh: 'rect', x: r1(m + x * iw + g / 2), y: r1(m + y * ih + g / 2), w: r1(w * iw - g), h: r1(h * ih - g), fill: '#D9E2EC', src: null, ir: 1, nm: 'תא ' + (j + 1) }));
+  commit((pg) => pg.els.push(...els)); S.sel = els[0].id; render();
+  toast('נוספה רשת של ' + els.length + ' מסגרות. בחרו מסגרת ולחצו "תמונה", או גררו תמונה מהמחשב אל המסגרת.');
+}
+function addSticker(i) {
+  const [nm, w, h, parts] = STICKERS[+i];
+  addLib({ t: 'group', x: (440 - w) / 2, y: (440 - h) / 2, w, h, parts: parts.map((p) => mk({ font: 'Heebo', align: 'center', ...p })) }, 'מדבקה: ' + nm);
+}
+function ungroup() {
+  const e = selEl(); if (!e || e.t !== 'group') return;
+  const parts = e.parts.map((p) => ({ ...p, id: uid(), x: r1(p.x + e.x), y: r1(p.y + e.y) }));
+  commit((pg) => { const i = pg.els.findIndex((x) => x.id === e.id); pg.els.splice(i, 1, ...parts); });
+  S.sel = null; render(); toast('הקבוצה פורקה ל־' + parts.length + ' אלמנטים נפרדים. Ctrl+Z מחזיר.');
+}
+function fillFrame(id, src, w, h, nm) { patchEl(id, { src, ir: h / w, fx: 50, fy: 50, fz: 100, nm }); }
+
+/* ---------- לשונית האלמנטים ---------- */
+function libPreview(list) { return primSvg(list, 56, 56); }
+function elementsHtml() {
+  const q = (S.elQ || '').trim();
+  const hit = (n) => !q || n.includes(q);
+  const sec = (title, items) => { const l = items.filter((x) => hit(x[0] + ' ' + title)); return l.length ? `<h3>${title}</h3><div class="libgrid">${l.map((x) => x[1]).join('')}</div>` : ''; };
+  const b = (act, arg, label, inner, cls) => [label, `<button class="libb${cls ? ' ' + cls : ''}" data-act="${act}" data-arg="${arg}" title="${esc(label)}" aria-label="${esc(label)}">${inner}</button>`];
+  const basic = [b('addShape', 'rect', 'ריבוע', '<span style="width:44px;height:44px;background:#1F2933;display:block"></span>'), b('addShape', 'round', 'מלבן מעוגל', '<span style="width:44px;height:44px;background:#F2A541;border-radius:12px;display:block"></span>'), b('addShape', 'circle', 'עיגול', '<span style="width:44px;height:44px;background:#2563EB;border-radius:50%;display:block"></span>')];
+  const shapes = basic.concat(LIB_SHAPES.map((k) => b('addShapeX', k, SHAPES[k][0], libPreview(PRIM.shape({ sh: k, w: 56, h: 56, fill: '#52606D' })))));
+  const lines = LINES.map(([n, o], i) => b('addLine', i, n, libPreview(PRIM.line({ w: 56, h: 56, stroke: '#1F2933', ...o, sw: Math.min(o.sw, 6) })), 'wide'));
+  const icons = Object.entries(ICONS2).map(([k, v]) => b('addIcon', k, v[0], libPreview(PRIM.icon({ ic: k, w: 56, h: 56, stroke: '#1F2933', isw: 2 }))));
+  const ills = Object.entries(ILLS).map(([k, v]) => b('addIll', k, v[0], libPreview(PRIM.ill({ ill: k, w: 56, h: 56, fill: v[1] }))));
+  const stick = STICKERS.map((s, i) => b('addSticker', i, 'מדבקה ' + s[0], `<span class="stk" style="background:${s[3][0].fill};${s[3][0].fill === '#FFFFFF' ? 'color:#1F2933;box-shadow:inset 0 0 0 2px #1F2933' : ''}">${esc(s[0])}</span>`));
+  const frames = FRAME_SHAPES.map((k) => b('addFrame', k, 'מסגרת ' + SHAPES[k][0], libPreview([{ d: SHAPES[k][1], m: [0.56, 0, 0, 0.56, 0, 0], fill: '#CBD2D9', fr: SHAPES[k][3] ? 'evenodd' : null }])));
+  const grids = GRIDS.map(([n, cells], i) => b('addGrid', i, 'רשת: ' + n, `<span class="gridpv">${cells.map(([x, y, w, h]) => `<i style="left:${x * 100}%;top:${y * 100}%;width:${w * 100}%;height:${h * 100}%"></i>`).join('')}</span>`));
+  const html = sec('צורות', shapes) + sec('קווים וחיצים', lines) + sec('אייקונים', icons) + sec('איורים', ills) + sec('מדבקות', stick) + sec('מסגרות לתמונות', frames) + sec('רשתות לתמונות', grids);
+  return `<h2>אלמנטים</h2><label class="lbl sr" for="elq">חיפוש אלמנט</label><input id="elq" class="field" placeholder="חיפוש: לב, חץ, עלה, מסגרת…" value="${esc(S.elQ || '')}" data-in="elQ">
+    ${html || '<p class="note">לא נמצאו אלמנטים.</p>'}
+    <p class="note">לחיצה מוסיפה לעמוד. במסגרת: בחרו אותה ולחצו "תמונה", או גררו תמונה מהמחשב אל המסגרת.</p>`;
+}
+
 /* ---------- אפליקציה מותקנת (PWA) ---------- */
 const IS_HTTP = /^https?:$/.test(location.protocol);
 const IS_APP = matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: window-controls-overlay)').matches;
@@ -1822,7 +2071,7 @@ A.installApp = async () => {
 };
 
 /* ---------- גרסה ועדכונים ---------- */
-const APP_VERSION = '1.2.0';
+const APP_VERSION = '1.3.0';
 const verNum = (v) => String(v).split('.').map((x) => +x || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 const UPD = { ver: null, files: null, dismissed: null, last: 0 };
