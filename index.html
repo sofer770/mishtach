@@ -117,6 +117,19 @@ input[type=range]{width:100%;accent-color:var(--ink)}
 .dcolors .sw[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:2px}
 .dcustom{position:relative;cursor:pointer;display:block}.dcustom input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
 .dprev{margin-top:10px}
+.marg{position:absolute;border:1px dashed rgba(124,58,237,.75);pointer-events:none}
+.uguide{position:absolute;pointer-events:auto;z-index:2}.uguide.v{top:0;bottom:0;width:9px;cursor:col-resize}.uguide.h{left:0;right:0;height:9px;cursor:row-resize}
+.uguide::after{content:"";position:absolute;background:#0EA5E9}.uguide.v::after{left:4px;top:0;bottom:0;width:1px}.uguide.h::after{top:4px;left:0;right:0;height:1px}
+.gtip{position:absolute;background:#0EA5E9;color:#fff;font-size:11px;padding:1px 6px;border-radius:4px;transform:translate(6px,0);white-space:nowrap}
+.marq{position:absolute;border:1px solid var(--blue);background:rgba(37,99,235,.08)}
+.obox{position:absolute;outline:1px dashed var(--blue);outline-offset:0}
+.box.multi{border-style:solid}
+.el.mhit{outline:1px solid var(--blue);outline-offset:1px}
+.ruler{position:absolute;z-index:4;background:#E9ECEF;touch-action:none}#rulerH{cursor:row-resize}#rulerV{cursor:col-resize}#rulerC{cursor:pointer;border-bottom:1px solid #CBD2D9;border-right:1px solid #CBD2D9}
+.fcount{font-size:12px;font-weight:700;padding:0 6px;white-space:nowrap}
+.algrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.ibtn{justify-content:center}
+.mchk{display:inline-block;width:16px;color:var(--blue);font-weight:800}
+.layer .grip{cursor:grab;color:#9AA5B1;font-size:12px;letter-spacing:-2px;user-select:none}.layer.dragging{opacity:.45}.layer.dropbefore{box-shadow:0 -3px 0 var(--blue)}.layer.dropafter{box-shadow:0 3px 0 var(--blue)}
 .dgrid{display:grid;gap:2px;overflow-x:auto;max-height:260px;overflow-y:auto}.dcell{height:30px;padding:0 4px;font-size:12px;min-width:0;width:100%}.dcell.dh{font-weight:700;background:var(--soft,#F0F4F8)}
 .chtypes,.tstyles{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}.chtypes button,.tstyles button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 2px;border:1px solid #CBD2D9;border-radius:8px;background:#fff;font:inherit;font-size:11px;cursor:pointer;color:inherit}.chtypes button[aria-pressed=true],.tstyles button[aria-pressed=true]{border-color:#F2A541;box-shadow:0 0 0 2px #F2A541}
 .pals{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}.pals button{display:flex;height:26px;border:1px solid #CBD2D9;border-radius:6px;overflow:hidden;padding:0;cursor:pointer}.pals button i{flex:1}.pals button[aria-pressed=true]{box-shadow:0 0 0 2px #F2A541}
@@ -466,6 +479,11 @@ dialog h2{margin:0 0 6px;font-family:Rubik,"Segoe UI",sans-serif;font-size:20px}
     <tr><td>Ctrl+C / Ctrl+V</td><td>העתקה והדבקה (גם תמונות מהלוח)</td></tr>
     <tr><td>Ctrl+D</td><td>שכפול</td></tr>
     <tr><td>Delete</td><td>מחיקה</td></tr>
+    <tr><td>Shift + לחיצה, או גרירה על אזור ריק</td><td>בחירת כמה אלמנטים</td></tr>
+    <tr><td>Ctrl+A</td><td>בחירת כל האלמנטים בדף</td></tr>
+    <tr><td>Ctrl+G / Ctrl+Shift+G</td><td>קיבוץ ופירוק קבוצה</td></tr>
+    <tr><td>Shift+R</td><td>סרגלים וקווי עזר</td></tr>
+    <tr><td>Alt בזמן גרירה</td><td>גרירה בלי הצמדה</td></tr>
     <tr><td>חצים (עם Shift: קפיצה גדולה)</td><td>הזזת האלמנט הנבחר</td></tr>
     <tr><td>Enter או לחיצה כפולה</td><td>עריכת טקסט</td></tr>
     <tr><td>Esc</td><td>ביטול בחירה, סגירת תפריט</td></tr>
@@ -682,7 +700,7 @@ const HE_NAMES = { Aharoni: 'אהרוני', David: 'דוד', FrankRuehl: 'פרנ
 
 /* ---------- מצב ---------- */
 const S = {
-  doc: null, cur: 0, sel: null, past: [], future: [], zoom: 1, fit: true, tab: 'ai',
+  doc: null, cur: 0, sel: null, ms: [], past: [], future: [], zoom: 1, fit: true, tab: 'ai',
   clip: null, fileHandle: null, defaultFont: 'Heebo', fontQuery: '',
   fonts: { he: [], other: [], source: '' },
   ai: { running: false, step: -1, k: 4, tol: 40, wPrompt: 'מבצע בוקר לבית קפה', sugs: [], bPrompt: 'שקיעה חמה בים' },
@@ -1009,27 +1027,11 @@ function renderPage() {
   pe.style.transform = `scale(${S.zoom})`;
   const wrap = $('#pagewrap'); wrap.style.width = S.doc.w * S.zoom + 'px'; wrap.style.height = S.doc.h * S.zoom + 'px';
   const nodes = pg.els.map((e) => { let n = nodeCache.get(e); if (!n) { n = elNode(e); nodeCache.set(e, n); } return n; });
-  pe.replaceChildren(...nodes);
+  if (pe.children.length !== nodes.length || nodes.some((x, i) => pe.children[i] !== x)) pe.replaceChildren(...nodes);
   pg.els.forEach((e, i) => { if (e.t === 'text') textH[e.id] = nodes[i].offsetHeight; });
   if (S.ai.running) { const f = pg.els.find((e) => e.t === 'flat'); const n = f && nodeCache.get(f); if (n) n.classList.add('scan'); }
 }
 function elH(e) { return e.t === 'text' ? (textH[e.id] || e.size * LH) : e.h; }
-function renderOverlay(guides) {
-  const ov = $('#overlay'); ov.innerHTML = ''; const e = selEl(); const z = S.zoom;
-  (guides || []).forEach((g) => { const d = document.createElement('div'); d.className = 'guide'; if (g.v != null) Object.assign(d.style, { left: g.v * z - 1 + 'px', top: 0, width: '2px', height: '100%' }); else Object.assign(d.style, { top: g.h * z - 1 + 'px', left: 0, height: '2px', width: '100%' }); ov.appendChild(d); });
-  if (!e || e.hidden) return;
-  const b = document.createElement('div'); b.className = 'box';
-  Object.assign(b.style, { left: e.x * z - 2 + 'px', top: e.y * z - 2 + 'px', width: e.w * z + 4 + 'px', height: elH(e) * z + 4 + 'px', transform: e.rot ? `rotate(${e.rot}deg)` : '' });
-  if (!e.locked) ['nw', 'ne', 'sw', 'se'].forEach((c) => { const h = document.createElement('div'); h.className = 'hdl ' + c; h.dataset.h = c; b.appendChild(h); });
-  const dm = document.createElement('div'); dm.className = 'dims'; dm.textContent = Math.round(e.w) + ' × ' + Math.round(elH(e)); b.appendChild(dm);
-  ov.appendChild(b);
-  if (!drag) {
-    const ft = document.createElement('div'); ft.id = 'ftool'; ft.innerHTML = ftoolHtml(e);
-    const top = e.y * z - 60;
-    ft.style.left = (e.x + e.w / 2) * z + 'px'; ft.style.top = (top < -36 ? (e.y + elH(e)) * z + 34 : top) + 'px';
-    ov.appendChild(ft);
-  }
-}
 function ftoolHtml(e) {
   const col = e[colorKey(e)];
   const hasCol = !['image', 'flat', 'group'].includes(e.t);
@@ -1094,6 +1096,7 @@ function renderBottom() {
   updZoomUi(); scheduleThumbs();
 }
 function render() {
+  syncSel();
   $('#dname').value === S.doc.name || document.activeElement === $('#dname') || ($('#dname').value = S.doc.name);
   $('#bUndo').disabled = !S.past.length; $('#bRedo').disabled = !S.future.length;
   $('#rail').innerHTML = TABS.map(([k, l]) => `<button data-act="tab" data-arg="${k}" aria-pressed="${S.tab === k}">${svg(ICONS[k])}${l}</button>`).join('');
@@ -1106,7 +1109,7 @@ function render() {
   keepFocus(side, sideHtml);
   const props = $('#props');
   props.classList.toggle('off', !S.propsOpen);
-  props._nextKey = (e ? e.id : 'page') + S.cur;
+  props._nextKey = (e ? e.id : S.ms.length > 1 ? 'm' + S.ms.join() : 'page') + S.cur;
   if (S.propsOpen) keepFocus(props, () => `<button class="xclose" data-act="closeProps" aria-label="סגירת חלונית המאפיינים" title="סגירה">${svg('M6 6l12 12M18 6L6 18')}</button>` + propsHtml());
 }
 
@@ -1178,10 +1181,10 @@ function sideHtml() {
   if (t === 'layers') {
     const els = page().els.slice().reverse();
     if (!els.length) return '<h2>שכבות</h2><p class="note">העמוד ריק.</p>';
-    return `<h2>שכבות</h2><p class="note">השכבה העליונה מופיעה ראשונה.</p>${els.map((x) => {
+    const sids = selIds(); return `<h2>שכבות</h2><p class="note">השכבה העליונה מופיעה ראשונה. גררו שורה כדי לשנות את הסדר. Shift + לחיצה בוחר כמה שכבות.</p>${sids.length > 1 ? `<button class="btn amber wide" style="margin-bottom:8px" data-act="groupSel">קיבוץ ${sids.length} השכבות שנבחרו</button>` : ''}${els.map((x) => {
       const chip = x.t === 'image' || x.t === 'group' ? '#E4E7EB' : x.t === 'flat' ? '#F4E3C8' : x[colorKey(x)] || '#E4E7EB';
       const nm = x.t === 'text' ? x.text.split('\n')[0] : (x.nm || KIND[x.t]);
-      return `<div class="layer" aria-current="${x.id === S.sel}"><span class="chip" style="background:${esc(chip)}${x.t === 'image' && x.src ? `;background-image:url(${x.src})` : ''}"></span>
+      return `<div class="layer" draggable="true" data-lid="${x.id}" aria-current="${sids.includes(x.id)}"><span class="grip" aria-hidden="true">⋮⋮</span><span class="chip" style="background:${esc(chip)}${x.t === 'image' && x.src ? `;background-image:url(${x.src})` : ''}"></span>
         <button class="mini" style="flex:1;width:auto;justify-content:flex-start;color:var(--ink);gap:6px;overflow:hidden" data-act="selLayer" data-arg="${x.id}"><span class="nm" style="${x.hidden ? 'opacity:.45' : ''}">${esc(nm)}</span><span class="k">${KIND[x.t]}</span></button>
         <button class="mini" data-act="toggleHide" data-arg="${x.id}" aria-label="${x.hidden ? 'הצגה' : 'הסתרה'}" title="${x.hidden ? 'הצגה' : 'הסתרה'}">${svg(x.hidden ? 'M3 3l18 18M10.6 6.1A9.7 9.7 0 0 1 12 6c5 0 9 6 9 6a17 17 0 0 1-3 3.5M6.6 6.6C4.2 8.2 3 12 3 12s4 6 9 6a9 9 0 0 0 4.4-1.2' : 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6')}</button>
         <button class="mini" data-act="toggleLock" data-arg="${x.id}" aria-label="${x.locked ? 'ביטול נעילה' : 'נעילה'}" title="${x.locked ? 'ביטול נעילה' : 'נעילה'}">${svg(x.locked ? 'M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3' : 'M6 11h12v9H6zM8 11V8a4 4 0 0 1 7.5-2')}</button></div>`;
@@ -1236,6 +1239,7 @@ function typeProps(e) {
 }
 
 function propsHtml() {
+  if (S.ms.length > 1) return multiPropsHtml();
   const e = selEl();
   if (!e) {
     const pg = page();
@@ -1285,8 +1289,9 @@ function propsHtml() {
 /* ---------- פעולות ---------- */
 function toast(m) { const t = $('#toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => (t.style.display = 'none'), 4200); }
 function addEl(o) { const e = mk({ font: S.defaultFont, ...o }); commit((pg) => pg.els.push(e)); S.sel = e.id; render(); }
-function dup() { const e = selEl(); if (!e) return; const o = 24 * K() / 2.45; const c = { ...e, id: uid(), x: r1(e.x + o), y: r1(e.y + o), locked: false }; commit((pg) => pg.els.push(c)); S.sel = c.id; render(); }
-function del() { const id = S.sel; if (!id) return; commit((pg) => { pg.els = pg.els.filter((x) => x.id !== id); }); S.sel = null; render(); }
+function pasteClip() { if (!S.clip) return; const o = 24 * K() / 2.45, list = [].concat(S.clip), cs = list.map((c) => ({ ...c, id: uid(), x: r1(c.x + o), y: r1(c.y + o) })); S.clip = Array.isArray(S.clip) ? cs : cs[0]; commit((pg) => pg.els.push(...cs)); setSel(cs.map((c) => c.id)); render(); }
+function dup() { const els = selEls(); if (!els.length) return; const o = 24 * K() / 2.45; const cs = els.map((e) => ({ ...e, id: uid(), x: r1(e.x + o), y: r1(e.y + o), locked: false })); commit((pg) => pg.els.push(...cs)); setSel(cs.map((c) => c.id)); render(); }
+function del() { const multi = S.ms.length > 1, ids = selEls().filter((e) => !multi || !e.locked).map((e) => e.id); if (!ids.length) { if (multi) toast('כל האלמנטים שנבחרו נעולים.'); return; } commit((pg) => { pg.els = pg.els.filter((x) => !ids.includes(x.id)); }); setSel([]); render(); }
 function centerText(o) { const k = K(); return { x: r1((S.doc.w - 360 * k) / 2), w: r1(360 * k), size: r1(o.size * k), y: r1(o.y * k + (S.doc.h - 440 * k) / 2) }; }
 
 const A = {
@@ -1308,9 +1313,15 @@ const A = {
   durAll: () => { const d = page().dur || 0; pushHist(snap()); S.doc.pages = S.doc.pages.map((p) => ({ ...p, dur: d })); changed(); toast(d ? 'לכל הדפים נקבע משך של ' + d + ' שניות.' : 'כל הדפים במעבר ידני.'); },
   editText: () => { const e = selEl(); const nd = e && nodeCache.get(e); if (nd) nd.dispatchEvent(new MouseEvent('dblclick', { bubbles: true })); },
   alignTo: (a) => { const e = selEl(); if (!e) return; const W = S.doc.w, H = S.doc.h, h = elH(e); const m = { r: { x: W - e.w }, c: { x: (W - e.w) / 2 }, l: { x: 0 }, t: { y: 0 }, m: { y: (H - h) / 2 }, b: { y: H - h } }[a]; for (const k in m) m[k] = r1(m[k]); patchEl(e.id, m); },
-  toggleSelLock: () => { const e = selEl(); if (e) patchEl(e.id, { locked: !e.locked }); },
-  copySel: () => { const e = selEl(); if (e) { S.clip = { ...e }; toast('האלמנט הועתק.'); } },
-  pasteClip: () => { if (!S.clip) return; const o = 24 * K() / 2.45; const c = { ...S.clip, id: uid(), x: r1(S.clip.x + o), y: r1(S.clip.y + o) }; S.clip = c; commit((pg) => pg.els.push(c)); S.sel = c.id; render(); },
+  toggleSelLock: () => { const els = selEls(); if (!els.length) return; const v = !els.every((e) => e.locked), ids = els.map((e) => e.id); commit((pg) => { pg.els = pg.els.map((e) => (ids.includes(e.id) ? { ...e, locked: v } : e)); }); },
+  groupSel: () => groupSel(), alignSel: (a) => alignSel(a), distSel: (a) => distSel(a), selNone: () => { setSel([]); render(); }, selectAll: () => selectAll(),
+  toggleRulers: () => { S.rulers = !S.rulers; localStorage.setItem('mishtach:rulers', S.rulers ? '1' : '0'); renderOverlay(); toast(S.rulers ? 'סרגלים מוצגים. גררו מהסרגל אל הדף כדי ליצור קו עזר.' : 'הסרגלים וקווי העזר הוסתרו.'); },
+  toggleMargins: () => { S.margins = !S.margins; localStorage.setItem('mishtach:margins', S.margins ? '1' : '0'); renderOverlay(); },
+  toggleSnap: () => { S.snap = !S.snap; localStorage.setItem('mishtach:snap', S.snap ? '1' : '0'); toast(S.snap ? 'הצמדה חכמה פועלת (Alt בזמן גרירה מבטל זמנית).' : 'ההצמדה כובתה.'); },
+  clearGuides: () => { S.doc.guides = { v: [], h: [] }; saveSoon(); renderOverlay(); },
+  centerGuides: () => { const g = guidesOf(); if (!g.v.includes(S.doc.w / 2)) g.v.push(S.doc.w / 2); if (!g.h.includes(S.doc.h / 2)) g.h.push(S.doc.h / 2); saveSoon(); renderOverlay(); },
+  copySel: () => { const els = selEls(); if (!els.length) return; S.clip = els.length > 1 ? els.map((e) => ({ ...e })) : { ...els[0] }; toast(els.length > 1 ? els.length + ' אלמנטים הועתקו.' : 'האלמנט הועתק.'); },
+  pasteClip: () => pasteClip(),
   closeProps: () => { S.propsOpen = false; localStorage.setItem('mishtach:props', '0'); S.fit && (S.fit = true); render(); $('#viewport').focus({ preventScroll: true }); },
   openProps: () => { S.propsOpen = true; localStorage.setItem('mishtach:props', '1'); render(); const x = $('#props .xclose'); if (x) x.focus(); },
   undo, redo,
@@ -1344,7 +1355,7 @@ const A = {
   bg: (c) => commit((pg) => { pg.bg = { c }; }),
   grad: (i) => commit((pg) => { pg.bg = { g: GRADS[+i] }; }),
   bgAll: () => { pushHist(snap()); const b = page().bg; S.doc.pages = S.doc.pages.map((p) => ({ ...p, bg: { ...b } })); changed(); toast('הרקע הוחל על כל העמודים.'); },
-  selLayer: (id) => { S.sel = id; render(); },
+  selLayer: (id, b, ev) => { if (ev && (ev.shiftKey || ev.ctrlKey || ev.metaKey)) { const cur = selIds(); setSel(cur.includes(id) ? cur.filter((x) => x !== id) : cur.concat(id)); } else setSel([id]); render(); },
   toggleHide: (id) => { const e = page().els.find((x) => x.id === id); patchEl(id, { hidden: !e.hidden }); },
   toggleLock: (id) => { const e = page().els.find((x) => x.id === id); patchEl(id, { locked: !e.locked }); },
   font: (f) => { const e = selEl(); if (e && e.t === 'text') patchEl(e.id, { font: f }); else if (e && e.t === 'chart') patchEl(e.id, { font: f }); else if (e && e.t === 'table') patchTable(e, { font: f }); else { S.defaultFont = f; localStorage.setItem('mishtach:defFont', f); render(); toast('הגופן ' + f + ' ישמש לטקסט חדש.'); } },
@@ -1357,7 +1368,7 @@ const A = {
   addCombo: (i) => addCombo(i),
   align: (v) => patchEl(S.sel, { align: v }),
   color: (c) => { const e = selEl(); patchEl(e.id, { [colorKey(e)]: c }); },
-  order: (d) => { const id = S.sel; commit((pg) => { const i = pg.els.findIndex((x) => x.id === id); if (i < 0) return; const [x] = pg.els.splice(i, 1); const j = d === 'front' ? pg.els.length : d === 'back' ? 0 : clamp(i + +d, 0, pg.els.length); pg.els.splice(j, 0, x); }); },
+  order: (d) => orderSel(d),
   alignPage: (ax) => { const e = selEl(); patchEl(e.id, ax === 'h' ? { x: r1((S.doc.w - e.w) / 2) } : { y: r1((S.doc.h - elH(e)) / 2) }); },
   dup, del,
   addShapeX: (k) => addLib({ t: 'shape', sh: k, x: 140, y: 140, w: 160, h: 160, fill: '#52606D', stroke: '#1F2933', sw: 0 }, SHAPES[k][0]),
@@ -1482,10 +1493,11 @@ function menuHtml(k) {
   const L = (t) => `<div class="mlabel">${t}</div>`;
   const e = selEl(), dis = e ? '' : 'disabled';
   if (k === 'file') return mi('showHome', 'דף הבית') + (installEvt && !IS_APP ? mi('installApp', 'התקנה כאפליקציה במחשב') : '') + mi('newDesign', 'עיצוב חדש…') + mi('openFile', 'פתיחת קובץ עיצוב…') + mi('designs', 'העיצובים שלי') + '<hr>' + L('תיקיית עבודה') + (FS.dir ? (FS.ok ? `<p class="note" style="padding:0 10px;margin:2px 0 4px">שומר אוטומטית ל: <b>${esc(FS.name)}</b></p>` : mi('connectFolder', 'חיבור לתיקייה "' + esc(FS.name) + '"')) + mi('pickFolder', 'החלפת תיקיית העבודה…') + mi('disconnectFolder', 'ניתוק תיקיית העבודה') : mi('pickFolder', 'בחירת תיקיית עבודה…')) + '<hr>' + mi('saveFile', 'שמירה לקובץ', null, 'Ctrl+S') + mi('saveAs', 'שמירה בשם…') + '<hr>' + mi('openExport', 'הורדה (PNG, JPEG, PDF)…') + mi('printAll', 'הדפסה…') + '<hr>' + mi('openResize', 'שינוי גודל…') + `<hr><div class="ver">משטח · גרסה ${APP_VERSION}</div>`;
-  if (k === 'edit') return mi('undo', 'ביטול', null, 'Ctrl+Z', S.past.length ? '' : 'disabled') + mi('redo', 'חידוש', null, 'Ctrl+Shift+Z', S.future.length ? '' : 'disabled') + '<hr>' + mi('copySel', 'העתקה', null, 'Ctrl+C', dis) + mi('pasteClip', 'הדבקה', null, 'Ctrl+V', S.clip ? '' : 'disabled') + mi('dup', 'שכפול', null, 'Ctrl+D', dis) + mi('del', 'מחיקה', null, 'Delete', dis) + '<hr>' + mi(S.propsOpen ? 'closeProps' : 'openProps', S.propsOpen ? 'הסתרת חלונית המאפיינים' : 'הצגת חלונית המאפיינים') + mi('help', 'קיצורי מקלדת');
+  if (k === 'edit') return mi('undo', 'ביטול', null, 'Ctrl+Z', S.past.length ? '' : 'disabled') + mi('redo', 'חידוש', null, 'Ctrl+Shift+Z', S.future.length ? '' : 'disabled') + '<hr>' + mi('copySel', 'העתקה', null, 'Ctrl+C', dis) + mi('pasteClip', 'הדבקה', null, 'Ctrl+V', S.clip ? '' : 'disabled') + mi('dup', 'שכפול', null, 'Ctrl+D', selIds().length ? '' : 'disabled') + mi('del', 'מחיקה', null, 'Delete', selIds().length ? '' : 'disabled') + '<hr>' + mi('selectAll', 'בחירת הכול', null, 'Ctrl+A') + mi('groupSel', 'קיבוץ', null, 'Ctrl+G', S.ms.length > 1 ? '' : 'disabled') + mi('ungroup', 'פירוק קבוצה', null, 'Ctrl+Shift+G', e && e.t === 'group' ? '' : 'disabled') + '<hr>' + viewMenuHtml(L) + '<hr>' + mi(S.propsOpen ? 'closeProps' : 'openProps', S.propsOpen ? 'הסתרת חלונית המאפיינים' : 'הצגת חלונית המאפיינים') + mi('help', 'קיצורי מקלדת');
   if (k === 'present') return L('הצגה במסך מלא') + mi('present', 'מהדף הנוכחי', 'cur') + mi('present', 'מההתחלה', 'start') + mi('present', 'עם הערות לדובר', 'notes') + mi('present', 'הצגה אוטומטית', 'auto') + `<p class="note" style="padding:0 10px;margin:4px 0">את זמן ההצגה של כל דף קובעים ב"משך זמן" שבתחתית.</p>`;
   if (k === 'share') return L('הכול נשאר במחשב שלך') + mi('openExport', 'הורדה (PNG, JPEG, PDF)…') + mi('saveFile', 'שמירה לקובץ עיצוב', null, 'Ctrl+S') + mi('printAll', 'הדפסה…') + '<hr>' + mi('present', 'הצגה במסך מלא', 'start');
   if (k === 'addpage') return mi('addPage', 'דף ריק') + mi('dupPage', 'שכפול הדף הנוכחי') + mi('delPage', 'מחיקת הדף הנוכחי', null, null, S.doc.pages.length < 2 ? 'disabled' : '') + '<hr>' + L('דף חדש מפריסה') + LAYOUTS.map((l, i) => mi('layout', l.name, i)).join('');
+  if (k === 'pos' && S.ms.length > 1) { const n3 = S.ms.length < 3 ? 'disabled' : ''; return L('יישור זה לזה') + mi('alignSel', 'ימין', 'r') + mi('alignSel', 'מרכז (אופקי)', 'c') + mi('alignSel', 'שמאל', 'l') + mi('alignSel', 'למעלה', 't') + mi('alignSel', 'אמצע (אנכי)', 'm') + mi('alignSel', 'למטה', 'b') + '<hr>' + L('פיזור שווה') + mi('distSel', 'אופקי', 'h', null, n3) + mi('distSel', 'אנכי', 'v', null, n3) + '<hr>' + L('סדר') + mi('order', 'הבאה לחזית', 'front') + mi('order', 'קדימה', '1') + mi('order', 'אחורה', '-1') + mi('order', 'שליחה לרקע', 'back') + '<hr>' + mi('groupSel', 'קיבוץ', null, 'Ctrl+G') + mi('toggleSelLock', selEls().every((x) => x.locked) ? 'ביטול נעילה' : 'נעילה'); }
   if (k === 'pos') { if (!e) return ''; return L('יישור לדף') + mi('alignTo', 'ימין', 'r') + mi('alignTo', 'מרכז (אופקי)', 'c') + mi('alignTo', 'שמאל', 'l') + mi('alignTo', 'למעלה', 't') + mi('alignTo', 'אמצע (אנכי)', 'm') + mi('alignTo', 'למטה', 'b') + '<hr>' + L('סדר') + mi('order', 'הבאה לחזית', 'front') + mi('order', 'קדימה', '1') + mi('order', 'אחורה', '-1') + mi('order', 'שליחה לרקע', 'back') + '<hr>' + mi('toggleSelLock', e.locked ? 'ביטול נעילה' : 'נעילה'); }
   if (k === 'dur') { const pg = page(); return `<div style="padding:6px 10px;width:260px"><label class="lbl" for="durIn" style="margin-top:0">משך ההצגה של דף ${S.cur + 1} (שניות)</label><input id="durIn" type="number" min="0" max="600" class="field" value="${pg.dur || 0}" data-in="dur"><p class="note">0 = מעבר ידני. בהצגה אוטומטית, דף בלי משך מוצג 5 שניות.</p></div>` + mi('durAll', 'החלה על כל הדפים'); }
   return '';
@@ -1544,58 +1556,307 @@ $('#fileDoc').addEventListener('change', (ev) => { const f = ev.target.files[0];
 /* ---------- גרירה, שינוי גודל ועריכת טקסט ---------- */
 let drag = null;
 function pt(ev) { const r = $('#page').getBoundingClientRect(); return { x: (ev.clientX - r.left) / S.zoom, y: (ev.clientY - r.top) / S.zoom }; }
+/* ---------- בחירה מרובה, הצמדה חכמה, סרגלים, קווי עזר ושוליים ---------- */
+S.ms = [];
+S.rulers = localStorage.getItem('mishtach:rulers') === '1';
+S.margins = localStorage.getItem('mishtach:margins') === '1';
+S.snap = localStorage.getItem('mishtach:snap') !== '0';
+const selIds = () => (S.ms.length > 1 ? S.ms : S.sel ? [S.sel] : []);
+const selEls = () => { const ids = selIds(); return page().els.filter((e) => ids.includes(e.id)); };
+const elById = (id) => page().els.find((x) => x.id === id);
+function setSel(ids) { ids = [...new Set(ids)]; if (ids.length > 1) { S.sel = null; S.ms = ids; } else { S.sel = ids[0] || null; S.ms = []; } }
+function syncSel() { if (S.sel) { S.ms = []; return; } if (!S.ms.length || !S.doc) return; const ids = S.ms.filter((id) => elById(id)); if (ids.length < 2) { S.ms = []; S.sel = ids[0] || null; } else S.ms = ids; }
+function aabb(e) {
+  const h = elH(e); if (!e.rot) return { x: e.x, y: e.y, w: e.w, h };
+  const a = e.rot * Math.PI / 180, c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a)), W = e.w * c + h * s, H = e.w * s + h * c;
+  return { x: e.x + e.w / 2 - W / 2, y: e.y + h / 2 - H / 2, w: W, h: H };
+}
+function unionBox(list) {
+  if (!list.length) return null; let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  list.forEach((e) => { const b = aabb(e); x0 = Math.min(x0, b.x); y0 = Math.min(y0, b.y); x1 = Math.max(x1, b.x + b.w); y1 = Math.max(y1, b.y + b.h); });
+  return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+}
+const hitBox = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+const marginSize = () => Math.round(Math.min(S.doc.w, S.doc.h) * 0.05);
+function guidesOf() { if (!S.doc.guides) S.doc.guides = { v: [], h: [] }; return S.doc.guides; }
+function snapLines(skip) {
+  const W = S.doc.w, H = S.doc.h, v = [0, W / 2, W], h = [0, H / 2, H];
+  if (S.margins) { const m = marginSize(); v.push(m, W - m); h.push(m, H - m); }
+  if (S.rulers) { const g = guidesOf(); v.push(...g.v); h.push(...g.h); }
+  page().els.forEach((e) => { if (skip.includes(e.id) || e.hidden) return; const b = aabb(e); v.push(b.x, b.x + b.w / 2, b.x + b.w); h.push(b.y, b.y + b.h / 2, b.y + b.h); });
+  return { v, h };
+}
+function snap1(vals, lines, th) { let best = null; vals.forEach((a) => lines.forEach((l) => { const d = l - a; if (Math.abs(d) <= th && (!best || Math.abs(d) < Math.abs(best.d))) best = { d }; })); return best; }
+function hitLines(vals, lines, ax) { const out = new Set(); vals.forEach((a) => lines.forEach((l) => { if (Math.abs(l - a) < 0.6) out.add(Math.round(l * 10) / 10); })); return [...out].map((x) => ({ [ax]: x })); }
+
+/* שכבת העזר: מסגרות בחירה, קווי עזר, שוליים, מלבן בחירה */
+function renderOverlay(guides, tmp) {
+  const ov = $('#overlay'); ov.innerHTML = ''; const z = S.zoom; if (!S.doc) return;
+  const add = (cls, st, extra) => { const d = document.createElement('div'); d.className = cls; Object.assign(d.style, st); if (extra) Object.assign(d.dataset, extra); ov.appendChild(d); return d; };
+  if (S.margins) { const m = marginSize() * z; add('marg', { left: m + 'px', top: m + 'px', right: m + 'px', bottom: m + 'px' }); }
+  if (S.rulers) { const g = guidesOf(); g.v.forEach((x, i) => add('uguide v', { left: x * z - 4 + 'px' }, { ax: 'v', i })); g.h.forEach((y, i) => add('uguide h', { top: y * z - 4 + 'px' }, { ax: 'h', i })); }
+  (guides || []).forEach((g) => { if (g.v != null) add('guide', { left: g.v * z - 1 + 'px', top: 0, width: '2px', height: '100%' }); else add('guide', { top: g.h * z - 1 + 'px', left: 0, height: '2px', width: '100%' }); });
+  if (drag && drag.mode === 'marq' && drag.rect) { const r = drag.rect; add('marq', { left: r.x * z + 'px', top: r.y * z + 'px', width: r.w * z + 'px', height: r.h * z + 'px' }); }
+  if (drag && drag.mode === 'guide' && drag.val != null) { const t = add('gtip', drag.ax === 'v' ? { left: drag.val * z + 'px', top: '6px' } : { top: drag.val * z + 'px', left: '6px' }); t.textContent = drag.out ? 'הסרה' : Math.round(drag.val); }
+  drawRulers();
+  let els = selEls().filter((e) => !e.hidden).map((e) => (tmp && tmp.el && tmp.el.id === e.id ? tmp.el : e));
+  if (!els.length || (drag && drag.mode === 'marq')) return;
+  const dx = (tmp && tmp.dx) || 0, dy = (tmp && tmp.dy) || 0;
+  if (els.length === 1) {
+    const e = els[0], b = add('box', { left: (e.x + dx) * z - 2 + 'px', top: (e.y + dy) * z - 2 + 'px', width: e.w * z + 4 + 'px', height: elH(e) * z + 4 + 'px', transform: e.rot ? `rotate(${e.rot}deg)` : '' });
+    if (!e.locked) ['nw', 'ne', 'sw', 'se'].forEach((c) => { const h = document.createElement('div'); h.className = 'hdl ' + c; h.dataset.h = c; b.appendChild(h); });
+    const dm = document.createElement('div'); dm.className = 'dims'; dm.textContent = Math.round(e.w) + ' × ' + Math.round(elH(e)); b.appendChild(dm);
+    if (!drag) { const ft = add('', {}); ft.id = 'ftool'; ft.innerHTML = ftoolHtml(e); const top = e.y * z - 60; ft.style.left = (e.x + e.w / 2) * z + 'px'; ft.style.top = (top < -36 ? (e.y + elH(e)) * z + 34 : top) + 'px'; }
+    return;
+  }
+  els.forEach((e) => { const bb = aabb(e); add('obox', { left: (bb.x + dx) * z + 'px', top: (bb.y + dy) * z + 'px', width: bb.w * z + 'px', height: bb.h * z + 'px' }); });
+  const u = (tmp && tmp.box) || unionBox(els), b = add('box multi', { left: (u.x + dx) * z - 2 + 'px', top: (u.y + dy) * z - 2 + 'px', width: u.w * z + 4 + 'px', height: u.h * z + 4 + 'px' });
+  if (!els.some((e) => e.locked)) ['nw', 'ne', 'sw', 'se'].forEach((c) => { const h = document.createElement('div'); h.className = 'hdl ' + c; h.dataset.h = c; b.appendChild(h); });
+  const dm = document.createElement('div'); dm.className = 'dims'; dm.textContent = els.length + ' אלמנטים · ' + Math.round(u.w) + ' × ' + Math.round(u.h); b.appendChild(dm);
+  if (!drag) { const ft = add('', {}); ft.id = 'ftool'; ft.innerHTML = ftoolMulti(); const top = u.y * z - 60; ft.style.left = (u.x + u.w / 2) * z + 'px'; ft.style.top = (top < -36 ? (u.y + u.h) * z + 34 : top) + 'px'; }
+}
+function ftoolMulti() {
+  return `<span class="fcount">${selIds().length} נבחרו</span><span class="sep"></span><button data-act="groupSel" title="קיבוץ (Ctrl+G)">קיבוץ</button>
+    <button data-act="menu" data-arg="pos" aria-haspopup="menu" aria-expanded="false">מיקום${svg('M6 9l6 6 6-6')}</button><span class="sep"></span>
+    <button data-act="dup" aria-label="שכפול" title="שכפול (Ctrl+D)">${svg('M8 8h12v12H8zM4 16V4h12')}</button>
+    <button data-act="del" aria-label="מחיקה" title="מחיקה (Delete)">${svg('M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13')}</button>`;
+}
+
+/* סרגלים */
+function drawRulers() {
+  const st = document.querySelector('.stage'), vp = $('#viewport'); if (!st || !vp) return;
+  let rh = $('#rulerH'), rv = $('#rulerV'), rc = $('#rulerC');
+  if (!rh) {
+    st.style.position = 'relative';
+    rh = document.createElement('canvas'); rh.id = 'rulerH'; rh.className = 'ruler'; rh.title = 'גררו מכאן כדי ליצור קו עזר אופקי';
+    rv = document.createElement('canvas'); rv.id = 'rulerV'; rv.className = 'ruler'; rv.title = 'גררו מכאן כדי ליצור קו עזר אנכי';
+    rc = document.createElement('div'); rc.id = 'rulerC'; rc.className = 'ruler'; rc.title = 'הסתרת הסרגלים (Shift+R)'; rc.dataset.act = 'toggleRulers';
+    st.append(rh, rv, rc);
+    rh.addEventListener('pointerdown', (ev) => rulerDown(ev, 'h')); rv.addEventListener('pointerdown', (ev) => rulerDown(ev, 'v'));
+  }
+  const show = S.rulers && S.doc && !S.home && !S.grid && vp.offsetParent;
+  [rh, rv, rc].forEach((x) => (x.style.display = show ? '' : 'none')); if (!show) return;
+  const T = 20, sbw = vp.offsetWidth - vp.clientWidth, sbh = vp.offsetHeight - vp.clientHeight, rtl = getComputedStyle(vp).direction === 'rtl';
+  const L = vp.offsetLeft + (rtl ? sbw : 0), Tp = vp.offsetTop, W = vp.clientWidth, H = vp.clientHeight;
+  Object.assign(rc.style, { left: L + 'px', top: Tp + 'px', width: T + 'px', height: T + 'px' });
+  const dpr = window.devicePixelRatio || 1, pr = $('#page').getBoundingClientRect(), sr = st.getBoundingClientRect(), z = S.zoom;
+  const bb = unionBox(selEls());
+  const paint = (c, horiz) => {
+    const cw = horiz ? W - T : T, ch = horiz ? T : H - T;
+    Object.assign(c.style, { left: (horiz ? L + T : L) + 'px', top: (horiz ? Tp : Tp + T) + 'px', width: cw + 'px', height: ch + 'px' });
+    if (c.width !== Math.round(cw * dpr) || c.height !== Math.round(ch * dpr)) { c.width = Math.round(cw * dpr); c.height = Math.round(ch * dpr); }
+    const x = c.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, cw, ch);
+    const o = horiz ? pr.left - (sr.left + L + T) : pr.top - (sr.top + Tp + T), len = horiz ? S.doc.w : S.doc.h, span = horiz ? cw : ch;
+    x.fillStyle = '#E9ECEF'; x.fillRect(0, 0, cw, ch);
+    x.fillStyle = '#FFFFFF'; if (horiz) x.fillRect(o, 0, len * z, ch); else x.fillRect(0, o, cw, len * z);
+    if (bb) { x.fillStyle = 'rgba(37,99,235,.18)'; const a = o + (horiz ? bb.x : bb.y) * z, w = (horiz ? bb.w : bb.h) * z; if (horiz) x.fillRect(a, 0, w, ch); else x.fillRect(0, a, cw, w); }
+    let step = 1; for (const m of [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 5000]) { step = m; if (m * z >= 64) break; }
+    const minor = step / (step % 5 === 0 || step === 1 ? 5 : 4);
+    x.strokeStyle = '#7B8794'; x.fillStyle = '#3E4C59'; x.lineWidth = 1; x.font = '10px Heebo, "Segoe UI", sans-serif'; x.textBaseline = 'top'; x.direction = 'ltr';
+    const v0 = Math.floor(-o / z / minor) * minor, v1 = (span - o) / z;
+    x.beginPath();
+    for (let v = v0; v <= v1; v += minor) {
+      const p = Math.round(o + v * z) + 0.5, major = Math.abs(v / step - Math.round(v / step)) < 1e-6, l = major ? T : T * 0.3;
+      if (horiz) { x.moveTo(p, T); x.lineTo(p, T - l); } else { x.moveTo(T, p); x.lineTo(T - l, p); }
+      if (major) { const s = String(Math.round(v)); if (horiz) x.fillText(s, p + 3, 2); else { x.save(); x.translate(2, p + 3); x.rotate(Math.PI / 2); x.translate(0, -T + 4); x.fillText(s, 0, 0); x.restore(); } }
+    }
+    x.stroke(); x.fillStyle = '#CBD2D9'; if (horiz) x.fillRect(0, ch - 1, cw, 1); else x.fillRect(cw - 1, 0, 1, ch);
+  };
+  paint(rh, true); paint(rv, false);
+}
+function rulerDown(ev, ax) {
+  if (ev.button !== 0 || !S.doc) return; ev.preventDefault();
+  const g = guidesOf(), p = pt(ev); g[ax].push(r1(ax === 'v' ? p.x : p.y));
+  drag = { mode: 'guide', ax, i: g[ax].length - 1, moved: true, isNew: true }; ev.target.setPointerCapture(ev.pointerId); guideMove(ev);
+}
+function guideMove(ev) {
+  const p = pt(ev), g = guidesOf(), W = S.doc.w, H = S.doc.h, lim = drag.ax === 'v' ? W : H; let v = drag.ax === 'v' ? p.x : p.y;
+  const th = 6 / S.zoom; for (const c of [0, lim / 2, lim]) if (Math.abs(v - c) < th) v = c;
+  drag.out = v < -2 || v > lim + 2; drag.val = r1(v); g[drag.ax][drag.i] = drag.val; renderOverlay();
+}
+function guideEnd(d) { const g = guidesOf(); if (d.out) g[d.ax].splice(d.i, 1); saveSoon(); renderOverlay(); if (d.isNew && !d.out) toast('נוסף קו עזר. גררו אותו אל מחוץ לדף כדי להסיר.'); }
+window.addEventListener('pointermove', (ev) => { if (drag && drag.mode === 'guide') guideMove(ev); });
+window.addEventListener('pointerup', () => { if (drag && drag.mode === 'guide') { const d = drag; drag = null; guideEnd(d); } });
+$('#viewport').addEventListener('scroll', () => drawRulers());
+window.addEventListener('resize', () => drawRulers());
+
+/* גרירה, שינוי גודל, מלבן בחירה */
 $('#pagewrap').addEventListener('pointerdown', (ev) => {
   if (ev.button !== 0) return;
-  if (ev.target.closest('#ftool')) return;
-  const h = ev.target.closest('.hdl');
-  const e = selEl();
-  if (h && e) { ev.preventDefault(); drag = { mode: 'resize', c: h.dataset.h, id: e.id, p0: pt(ev), o: { ...e, h: elH(e) }, moved: false }; $('#pagewrap').setPointerCapture(ev.pointerId); return; }
+  if (ev.target.closest('#ftool')) { ev.stopPropagation(); return; }
+  const ug = ev.target.closest('.uguide');
+  if (ug) { ev.preventDefault(); ev.stopPropagation(); drag = { mode: 'guide', ax: ug.dataset.ax, i: +ug.dataset.i, moved: true }; ug.setPointerCapture(ev.pointerId); return; }
+  const h = ev.target.closest('.hdl'), ids = selIds();
+  if (h && ids.length) {
+    ev.preventDefault(); ev.stopPropagation();
+    if (ids.length > 1) drag = { mode: 'mresize', c: h.dataset.h, ids, p0: pt(ev), bb: unionBox(selEls()), moved: false };
+    else { const e = selEl(); drag = { mode: 'resize', c: h.dataset.h, id: e.id, p0: pt(ev), o: { ...e, h: elH(e) }, moved: false }; }
+    $('#pagewrap').setPointerCapture(ev.pointerId); return;
+  }
   const n = ev.target.closest('.el[data-id]');
-  if (n && n.isContentEditable) return;
-  if (!n) { if (S.sel) { S.sel = null; render(); } return; }
-  const el = page().els.find((x) => x.id === n.dataset.id);
-  if (!el) return;
+  if (n && n.isContentEditable) { ev.stopPropagation(); return; }
+  if (!n) return;
+  ev.stopPropagation();
+  const el = elById(n.dataset.id); if (!el) return;
   $('#viewport').focus({ preventScroll: true });
-  if (S.sel !== el.id) { S.sel = el.id; render(); }
-  if (el.locked) return;
+  if (ev.shiftKey || ev.ctrlKey || ev.metaKey) { const cur = selIds(); setSel(cur.includes(el.id) ? cur.filter((x) => x !== el.id) : cur.concat(el.id)); render(); return; }
+  if (!selIds().includes(el.id)) { setSel([el.id]); render(); }
+  const mv = selEls().filter((x) => !x.locked); if (!mv.length) return;
   ev.preventDefault();
-  drag = { mode: 'move', id: el.id, p0: pt(ev), o: { ...el, h: elH(el) }, moved: false };
+  drag = { mode: 'move', ids: mv.map((x) => x.id), os: mv.map((x) => ({ x: x.x, y: x.y })), p0: pt(ev), bb: unionBox(mv), moved: false };
   $('#pagewrap').setPointerCapture(ev.pointerId);
 });
-$('#pagewrap').addEventListener('pointermove', (ev) => {
-  if (!drag) return; const p = pt(ev); const dx = p.x - drag.p0.x, dy = p.y - drag.p0.y;
-  if (!drag.moved && Math.hypot(dx, dy) * S.zoom < 3) return; drag.moved = true;
-  const o = drag.o, n = nodeCache.get(page().els.find((x) => x.id === drag.id)); if (!n) return;
-  const th = 6 / S.zoom; const guides = [];
-  if (drag.mode === 'move') {
-    let x = o.x + dx, y = o.y + dy;
-    const W = S.doc.w, H = S.doc.h;
-    if (Math.abs(x + o.w / 2 - W / 2) < th) { x = W / 2 - o.w / 2; guides.push({ v: W / 2 }); }
-    else if (Math.abs(x) < th) { x = 0; guides.push({ v: 0 }); } else if (Math.abs(x + o.w - W) < th) { x = W - o.w; guides.push({ v: W }); }
-    if (Math.abs(y + o.h / 2 - H / 2) < th) { y = H / 2 - o.h / 2; guides.push({ h: H / 2 }); }
-    else if (Math.abs(y) < th) { y = 0; guides.push({ h: 0 }); } else if (Math.abs(y + o.h - H) < th) { y = H - o.h; guides.push({ h: H }); }
-    drag.cur = { x: r1(x), y: r1(y) };
-    n.style.left = drag.cur.x + 'px'; n.style.top = drag.cur.y + 'px';
-  } else {
-    let { x, y, w, h } = o; const c = drag.c;
-    if (c.includes('e')) w = o.w + dx; if (c.includes('w')) { w = o.w - dx; x = o.x + dx; }
-    if (c.includes('s')) h = o.h + dy; if (c.includes('n')) { h = o.h - dy; y = o.y + dy; }
-    if ((ev.shiftKey || KEEP_RATIO.has(o.t) || frameKeepRatio(o)) && o.t !== 'text' && o.t !== 'line') { const ratio = o.w / o.h; if (Math.abs(w / o.w) > Math.abs(h / o.h)) h = w / ratio; else w = h * ratio; if (c.includes('w')) x = o.x + o.w - w; if (c.includes('n')) y = o.y + o.h - h; }
-    w = Math.max(8, w); h = Math.max(2, h);
-    if (o.t === 'line') { h = o.h; y = o.y; }
-    if (o.t === 'group' && n.firstChild) n.firstChild.style.transform = `scale(${w / o.w},${h / o.h})`;
-    drag.cur = o.t === 'text' || o.t === 'table' ? { x: r1(x), w: r1(w) } : { x: r1(x), y: r1(y), w: r1(w), h: r1(h) };
-    n.style.left = drag.cur.x + 'px'; n.style.width = drag.cur.w + 'px';
-    if (o.t !== 'text') { n.style.top = drag.cur.y + 'px'; n.style.height = drag.cur.h + 'px'; } else textH[o.id] = n.offsetHeight;
-  }
-  const tmp = { ...page().els.find((x) => x.id === drag.id), ...drag.cur };
-  const pg = page(); const idx = pg.els.findIndex((x) => x.id === drag.id); const save = pg.els[idx]; pg.els[idx] = tmp; renderOverlay(guides); pg.els[idx] = save;
+$('#viewport').addEventListener('pointerdown', (ev) => {
+  if (ev.button !== 0 || drag || drawing() || S.home) return;
+  if (ev.target.closest('#ftool,.hdl,.uguide,.el[data-id],#drawlayer')) return;
+  const vp = $('#viewport'), r = vp.getBoundingClientRect(), sbw = vp.offsetWidth - vp.clientWidth, sbh = vp.offsetHeight - vp.clientHeight;
+  if (ev.clientX < r.left + sbw || ev.clientX > r.right - sbw || ev.clientY > r.bottom - sbh) return;
+  ev.preventDefault(); vp.focus({ preventScroll: true });
+  drag = { mode: 'marq', p0: pt(ev), add: ev.shiftKey || ev.ctrlKey || ev.metaKey ? selIds() : [], moved: false };
+  vp.setPointerCapture(ev.pointerId);
 });
-function endDrag() { if (!drag) return; const d = drag; drag = null; if (d.moved && d.cur) { const el = page().els.find((x) => x.id === d.id); if (el && el.t === 'group' && d.mode === 'resize') d.cur.parts = scaleParts(el.parts, d.cur.w / el.w); if (el && el.t === 'table' && d.mode === 'resize') d.cur.h = r1(tableH({ ...el, ...d.cur })); patchEl(d.id, d.cur); } else renderOverlay(); }
-$('#pagewrap').addEventListener('pointerup', endDrag);
-$('#pagewrap').addEventListener('pointercancel', endDrag);
+$('#viewport').addEventListener('pointermove', (ev) => {
+  if (!drag || drag.mode === 'guide') return; const p = pt(ev); const dx = p.x - drag.p0.x, dy = p.y - drag.p0.y;
+  if (!drag.moved && Math.hypot(dx, dy) * S.zoom < 3) return; drag.moved = true;
+  const th = 6 / S.zoom, useSnap = S.snap && !ev.altKey; let guides = [];
+  if (drag.mode === 'marq') {
+    drag.rect = { x: Math.min(p.x, drag.p0.x), y: Math.min(p.y, drag.p0.y), w: Math.abs(dx), h: Math.abs(dy) };
+    const hit = page().els.filter((e) => !e.hidden && hitBox(aabb(e), drag.rect)).map((e) => e.id);
+    page().els.forEach((e) => { const n = nodeCache.get(e); if (n) n.classList.toggle('mhit', hit.includes(e.id)); });
+    drag.hit = hit; renderOverlay(); return;
+  }
+  if (drag.mode === 'move') {
+    let ddx = dx, ddy = dy; const b = drag.bb;
+    if (useSnap) {
+      const Ls = drag.lines || (drag.lines = snapLines(drag.ids));
+      const sx = snap1([b.x + dx, b.x + b.w / 2 + dx, b.x + b.w + dx], Ls.v, th), sy = snap1([b.y + dy, b.y + b.h / 2 + dy, b.y + b.h + dy], Ls.h, th);
+      if (sx) ddx += sx.d; if (sy) ddy += sy.d;
+      guides = hitLines([b.x + ddx, b.x + b.w / 2 + ddx, b.x + b.w + ddx], Ls.v, 'v').concat(hitLines([b.y + ddy, b.y + b.h / 2 + ddy, b.y + b.h + ddy], Ls.h, 'h'));
+    }
+    ddx = r1(ddx); ddy = r1(ddy); drag.d = [ddx, ddy];
+    drag.ids.forEach((id, i) => { const n = nodeCache.get(elById(id)); if (n) { n.style.left = drag.os[i].x + ddx + 'px'; n.style.top = drag.os[i].y + ddy + 'px'; } });
+    renderOverlay(guides, { dx: ddx, dy: ddy }); return;
+  }
+  if (drag.mode === 'mresize') {
+    const b = drag.bb, c = drag.c, nw = b.w + (c.includes('e') ? dx : -dx), nh = b.h + (c.includes('s') ? dy : -dy);
+    const f = Math.max(0.05, Math.max(nw / b.w, nh / b.h)), w = b.w * f, h = b.h * f;
+    const nb = { x: c.includes('w') ? b.x + b.w - w : b.x, y: c.includes('n') ? b.y + b.h - h : b.y, w, h }; drag.f = f; drag.nb = nb;
+    drag.ids.forEach((id) => { const e = elById(id), n = nodeCache.get(e); if (!n) return; const eh = elH(e);
+      n.style.left = nb.x + (e.x - b.x) * f + 'px'; n.style.top = nb.y + (e.y - b.y) * f + 'px'; n.style.transformOrigin = '0 0';
+      n.style.transform = `scale(${f})` + (e.rot ? ` translate(${e.w / 2}px,${eh / 2}px) rotate(${e.rot}deg) translate(${-e.w / 2}px,${-eh / 2}px)` : ''); });
+    renderOverlay([], { box: nb }); return;
+  }
+  /* שינוי גודל של אלמנט יחיד */
+  const o = drag.o, n = nodeCache.get(elById(drag.id)); if (!n) return;
+  let { x, y, w, h } = o; const c = drag.c;
+  const ratio = (ev.shiftKey || KEEP_RATIO.has(o.t) || frameKeepRatio(o)) && o.t !== 'text' && o.t !== 'line' && o.t !== 'table';
+  let ex = c.includes('e') ? o.x + o.w + dx : o.x + dx, ey = c.includes('s') ? o.y + o.h + dy : o.y + dy;
+  if (useSnap && !o.rot) {
+    const Ls = drag.lines || (drag.lines = snapLines([o.id])), sx = snap1([ex], Ls.v, th), sy = snap1([ey], Ls.h, th);
+    if (sx && (!ratio || !sy || Math.abs(sx.d) <= Math.abs(sy.d))) { ex += sx.d; guides.push({ v: r1(ex) }); }
+    else if (sy) { ey += sy.d; guides.push({ h: r1(ey) }); }
+  }
+  if (c.includes('e')) w = ex - o.x; else { w = o.x + o.w - ex; x = ex; }
+  if (c.includes('s')) h = ey - o.y; else { h = o.y + o.h - ey; y = ey; }
+  if (ratio) { const rt = o.w / o.h; if (Math.abs(w / o.w) > Math.abs(h / o.h)) h = w / rt; else w = h * rt; if (c.includes('w')) x = o.x + o.w - w; if (c.includes('n')) y = o.y + o.h - h; if (guides.length) guides = guides.filter((g) => (g.v != null ? Math.abs(g.v - (c.includes('e') ? x + w : x)) < 1 : Math.abs(g.h - (c.includes('s') ? y + h : y)) < 1)); }
+  w = Math.max(8, w); h = Math.max(2, h);
+  if (o.t === 'line') { h = o.h; y = o.y; }
+  if (o.t === 'group' && n.firstChild) n.firstChild.style.transform = `scale(${w / o.w},${h / o.h})`;
+  drag.cur = o.t === 'text' || o.t === 'table' ? { x: r1(x), w: r1(w) } : { x: r1(x), y: r1(y), w: r1(w), h: r1(h) };
+  n.style.left = drag.cur.x + 'px'; n.style.width = drag.cur.w + 'px';
+  if (o.t !== 'text' && o.t !== 'table') { n.style.top = drag.cur.y + 'px'; n.style.height = drag.cur.h + 'px'; } else if (o.t === 'text') textH[o.id] = n.offsetHeight;
+  renderOverlay(guides, { el: { ...elById(drag.id), ...drag.cur } });
+});
+function scaleElBy(e, f, ox, oy, nx, ny) {
+  const s = scaleParts([{ ...e, x: e.x - ox, y: e.y - oy }], f)[0]; s.x = r1(s.x + nx); s.y = r1(s.y + ny);
+  if (e.t === 'table') { s.fs = r1((e.fs || 16) * f); s.h = r1(tableH(s)); }
+  if (e.t === 'deco' && e.dsw) s.dsw = r1(e.dsw * f);
+  if (e.t === 'draw' && e.bw) s.bw = r1(e.bw * f);
+  return s;
+}
+function endDrag() {
+  if (!drag || drag.mode === 'guide') return; const d = drag; drag = null;
+  if (d.mode === 'marq') {
+    page().els.forEach((e) => { const n = nodeCache.get(e); if (n) n.classList.remove('mhit'); });
+    if (!d.moved) { if (S.sel || S.ms.length) { setSel([]); render(); } else renderOverlay(); return; }
+    setSel(d.add.concat((d.hit || []).filter((id) => !d.add.includes(id)))); render(); return;
+  }
+  if (!d.moved) { renderOverlay(); return; }
+  if (d.mode === 'move') { const [dx, dy] = d.d || [0, 0]; if (!dx && !dy) { render(); return; } commit((pg) => { pg.els = pg.els.map((e) => (d.ids.includes(e.id) ? { ...e, x: r1(e.x + dx), y: r1(e.y + dy) } : e)); }); return; }
+  if (d.mode === 'mresize') { if (!d.nb) { render(); return; } commit((pg) => { pg.els = pg.els.map((e) => (d.ids.includes(e.id) ? scaleElBy(e, d.f, d.bb.x, d.bb.y, d.nb.x, d.nb.y) : e)); }); return; }
+  if (d.cur) { const el = elById(d.id); if (el && el.t === 'group') d.cur.parts = scaleParts(el.parts, d.cur.w / el.w); if (el && el.t === 'table') d.cur.h = r1(tableH({ ...el, ...d.cur })); patchEl(d.id, d.cur); }
+}
+$('#viewport').addEventListener('pointerup', endDrag);
+$('#viewport').addEventListener('pointercancel', endDrag);
+
+/* פעולות על הבחירה */
+function groupSel() {
+  const els = selEls(); if (els.length < 2) { toast('בחרו לפחות שני אלמנטים (Shift + לחיצה, או גרירת מלבן) כדי לקבץ.'); return; }
+  const b = unionBox(els), ids = els.map((e) => e.id);
+  const g = mk({ t: 'group', x: r1(b.x), y: r1(b.y), w: r1(b.w), h: r1(b.h), nm: 'קבוצה', parts: els.map((e) => ({ ...e, x: r1(e.x - b.x), y: r1(e.y - b.y), h: e.t === 'text' ? elH(e) : e.h, locked: false })) });
+  commit((pg) => { const top = Math.max(...ids.map((id) => pg.els.findIndex((x) => x.id === id))); pg.els.splice(top + 1, 0, g); pg.els = pg.els.filter((x) => !ids.includes(x.id)); });
+  setSel([g.id]); render(); toast('האלמנטים קובצו. Ctrl+Shift+G מפרק.');
+}
+function alignSel(a) {
+  const els = selEls().filter((e) => !e.locked); if (!els.length) return;
+  if (selIds().length < 2) { A.alignTo(a); return; }
+  const u = unionBox(els), mv = {};
+  els.forEach((e) => { const b = aabb(e); let dx = 0, dy = 0;
+    if (a === 'l') dx = u.x - b.x; if (a === 'c') dx = u.x + u.w / 2 - (b.x + b.w / 2); if (a === 'r') dx = u.x + u.w - (b.x + b.w);
+    if (a === 't') dy = u.y - b.y; if (a === 'm') dy = u.y + u.h / 2 - (b.y + b.h / 2); if (a === 'b') dy = u.y + u.h - (b.y + b.h);
+    mv[e.id] = [dx, dy]; });
+  commit((pg) => { pg.els = pg.els.map((e) => (mv[e.id] ? { ...e, x: r1(e.x + mv[e.id][0]), y: r1(e.y + mv[e.id][1]) } : e)); });
+}
+function distSel(ax) {
+  const els = selEls().filter((e) => !e.locked); if (els.length < 3) { toast('לפיזור שווה צריך לבחור לפחות שלושה אלמנטים.'); return; }
+  const H = ax === 'h', bx = els.map((e) => ({ e, b: aabb(e) })).sort((p, q) => (H ? p.b.x - q.b.x : p.b.y - q.b.y));
+  const first = bx[0].b, last = bx[bx.length - 1].b, start = H ? first.x : first.y, end = H ? last.x + last.w : last.y + last.h;
+  const total = bx.reduce((s, p) => s + (H ? p.b.w : p.b.h), 0), gap = (end - start - total) / (bx.length - 1), mv = {};
+  let pos = start; bx.forEach((p) => { const d = pos - (H ? p.b.x : p.b.y); mv[p.e.id] = d; pos += (H ? p.b.w : p.b.h) + gap; });
+  commit((pg) => { pg.els = pg.els.map((e) => (mv[e.id] != null ? { ...e, [H ? 'x' : 'y']: r1(e[H ? 'x' : 'y'] + mv[e.id]) } : e)); });
+}
+function orderSel(d) {
+  const ids = selIds(); if (!ids.length) return;
+  commit((pg) => {
+    let a = pg.els.slice();
+    if (d === 'front' || d === 'back') { const s = a.filter((x) => ids.includes(x.id)), r = a.filter((x) => !ids.includes(x.id)); a = d === 'front' ? r.concat(s) : s.concat(r); }
+    else if (+d > 0) { for (let i = a.length - 2; i >= 0; i--) if (ids.includes(a[i].id) && !ids.includes(a[i + 1].id)) [a[i], a[i + 1]] = [a[i + 1], a[i]]; }
+    else { for (let i = 1; i < a.length; i++) if (ids.includes(a[i].id) && !ids.includes(a[i - 1].id)) [a[i], a[i - 1]] = [a[i - 1], a[i]]; }
+    pg.els = a;
+  });
+}
+function selectAll() { const ids = page().els.filter((e) => !e.hidden).map((e) => e.id); setSel(ids); render(); }
+function multiPropsHtml() {
+  const els = selEls(), n = els.length, ib = (act, arg, label, d) => `<button class="btn sm ibtn" data-act="${act}" data-arg="${arg}" title="${label}" aria-label="${label}">${svg(d)}</button>`;
+  const allLocked = els.every((e) => e.locked);
+  return `<h2>${n} אלמנטים נבחרו</h2><p class="note">Shift + לחיצה מוסיף או מסיר אלמנט מהבחירה. גרירה על אזור ריק בדף בוחרת כמה אלמנטים יחד.</p>
+    <button class="btn amber wide" data-act="groupSel">קיבוץ לקבוצה אחת (Ctrl+G)</button>
+    <h3>יישור זה לזה</h3><div class="algrid">
+      ${ib('alignSel', 'r', 'יישור לימין', 'M20 4v16M6 7h10v4H6zM10 13h6v4h-6z')}${ib('alignSel', 'c', 'מרכוז אופקי', 'M12 3v18M6 7h12v4H6zM8 13h8v4H8z')}${ib('alignSel', 'l', 'יישור לשמאל', 'M4 4v16M8 7h10v4H8zM8 13h6v4H8z')}
+      ${ib('alignSel', 't', 'יישור למעלה', 'M4 4h16M7 8h4v10H7zM13 8h4v6h-4z')}${ib('alignSel', 'm', 'מרכוז אנכי', 'M3 12h18M7 6h4v12H7zM13 8h4v8h-4z')}${ib('alignSel', 'b', 'יישור למטה', 'M4 20h16M7 6h4v10H7zM13 10h4v6h-4z')}</div>
+    <h3>פיזור שווה</h3><div class="row" style="gap:6px"><button class="btn sm" data-act="distSel" data-arg="h" ${n < 3 ? 'disabled' : ''}>${svg('M4 4v16M20 4v16M9 8h6v8H9z')}אופקי</button><button class="btn sm" data-act="distSel" data-arg="v" ${n < 3 ? 'disabled' : ''}>${svg('M4 4h16M4 20h16M8 9h8v6H8z')}אנכי</button></div>
+    ${n < 3 ? '<p class="note">פיזור שווה פועל משלושה אלמנטים ומעלה.</p>' : ''}
+    <h3>סדר השכבות</h3><div class="grid2"><button class="btn sm" data-act="order" data-arg="front">הבאה לחזית</button><button class="btn sm" data-act="order" data-arg="back">שליחה לרקע</button><button class="btn sm" data-act="order" data-arg="1">קדימה</button><button class="btn sm" data-act="order" data-arg="-1">אחורה</button></div>
+    <h3>עוד</h3><div class="grid2"><button class="btn sm" data-act="dup">שכפול</button><button class="btn sm" data-act="toggleSelLock">${allLocked ? 'ביטול נעילה' : 'נעילה'}</button><button class="btn sm" data-act="del">מחיקה</button><button class="btn sm" data-act="selNone">ביטול הבחירה</button></div>`;
+}
+function viewMenuHtml(L) {
+  const chk = (on) => `<span class="mchk">${on ? '✓' : ''}</span>`;
+  return L('תצוגה') + mi('toggleRulers', chk(S.rulers) + 'סרגלים וקווי עזר', null, 'Shift+R') + mi('toggleMargins', chk(S.margins) + 'שוליים') + mi('toggleSnap', chk(S.snap) + 'הצמדה חכמה') + (S.rulers && (guidesOf().v.length || guidesOf().h.length) ? mi('clearGuides', 'מחיקת כל קווי העזר') : '') + (S.rulers ? mi('centerGuides', 'קווי עזר במרכז הדף') : '');
+}
+/* גרירת שכבות בחלונית השכבות */
+(function () {
+  const side = $('#side'); let from = null;
+  side.addEventListener('dragstart', (ev) => { const r = ev.target.closest('.layer[data-lid]'); if (!r) return; from = r.dataset.lid; ev.dataTransfer.effectAllowed = 'move'; ev.dataTransfer.setData('text/plain', 'layer'); r.classList.add('dragging'); });
+  side.addEventListener('dragover', (ev) => { if (!from) return; const r = ev.target.closest('.layer[data-lid]'); if (!r) return; ev.preventDefault(); side.querySelectorAll('.layer.dropbefore,.layer.dropafter').forEach((x) => x.classList.remove('dropbefore', 'dropafter')); const up = ev.clientY < r.getBoundingClientRect().top + r.offsetHeight / 2; r.classList.add(up ? 'dropbefore' : 'dropafter'); r.dataset.up = up ? '1' : ''; });
+  side.addEventListener('drop', (ev) => {
+    if (!from) return; ev.preventDefault(); const r = ev.target.closest('.layer[data-lid]'), id = from; from = null; if (!r || r.dataset.lid === id) { render(); return; }
+    const to = r.dataset.lid, up = r.dataset.up === '1';
+    commit((pg) => { const a = pg.els.slice(), i = a.findIndex((x) => x.id === id); if (i < 0) return; const [m] = a.splice(i, 1); const t = a.findIndex((x) => x.id === to); a.splice(up ? t + 1 : t, 0, m); pg.els = a; });
+  });
+  side.addEventListener('dragend', () => { from = null; side.querySelectorAll('.dragging,.dropbefore,.dropafter').forEach((x) => x.classList.remove('dragging', 'dropbefore', 'dropafter')); });
+})();
 $('#pagewrap').addEventListener('dblclick', (ev) => {
-  const n = ev.target.closest('.el.text[data-id]'); if (!n) return;
+  const hit = document.elementFromPoint(ev.clientX, ev.clientY), n = ev.target.closest('.el.text[data-id]') || (hit && hit.closest('.el.text[data-id]')); if (!n) return;
   const e = page().els.find((x) => x.id === n.dataset.id); if (!e || e.locked) return;
   if (e.curve) { S.propsOpen = true; render(); const t = $('#pt'); if (t) { t.focus(); t.select(); } return; }
   n.contentEditable = 'plaintext-only'; if (n.contentEditable !== 'plaintext-only') n.contentEditable = 'true';
@@ -1627,24 +1888,28 @@ document.addEventListener('keydown', (ev) => {
   if (typing) { if (t.isContentEditable && ev.key === 'Escape') t.blur(); return; }
   if (mod && ev.code === 'KeyZ') { ev.preventDefault(); ev.shiftKey ? redo() : undo(); return; }
   if (mod && ev.code === 'KeyY') { ev.preventDefault(); redo(); return; }
-  const e = selEl();
-  if (mod && ev.code === 'KeyC' && e) { S.clip = { ...e }; toast('האלמנט הועתק.'); return; }
-  if (mod && ev.code === 'KeyD' && e) { ev.preventDefault(); dup(); return; }
-  if (ev.key === 'PageDown' || ev.key === 'PageUp') { ev.preventDefault(); const i = clamp(S.cur + (ev.key === 'PageDown' ? 1 : -1), 0, S.doc.pages.length - 1); if (i !== S.cur) { S.cur = i; S.sel = null; render(); } return; }
-  if (!e) return;
-  if (ev.key === 'Delete' || ev.key === 'Backspace') { ev.preventDefault(); if (!e.locked) del(); return; }
-  if (ev.key === 'Escape') { S.sel = null; render(); return; }
-  if (ev.key === 'Enter' && e.t === 'text') { n = nodeCache.get(e); if (n) n.dispatchEvent(new MouseEvent('dblclick', { bubbles: true })); return; }
+  const e = selEl(), ids = selIds();
+  if (mod && ev.code === 'KeyA') { ev.preventDefault(); selectAll(); return; }
+  if (ev.shiftKey && !mod && !ev.altKey && ev.code === 'KeyR') { ev.preventDefault(); A.toggleRulers(); return; }
+  if (mod && ev.code === 'KeyG') { ev.preventDefault(); if (ev.shiftKey) { if (e && e.t === 'group') ungroup(); } else groupSel(); return; }
+  if (mod && ev.code === 'KeyC' && ids.length) { A.copySel(); return; }
+  if (mod && ev.code === 'KeyD' && ids.length) { ev.preventDefault(); dup(); return; }
+  if (ev.key === 'PageDown' || ev.key === 'PageUp') { ev.preventDefault(); const i = clamp(S.cur + (ev.key === 'PageDown' ? 1 : -1), 0, S.doc.pages.length - 1); if (i !== S.cur) { S.cur = i; setSel([]); render(); } return; }
+  if (!ids.length) return;
+  if (ev.key === 'Delete' || ev.key === 'Backspace') { ev.preventDefault(); if (!e || !e.locked) del(); return; }
+  if (ev.key === 'Escape') { setSel([]); render(); return; }
+  if (ev.key === 'Enter' && e && e.t === 'text') { n = nodeCache.get(e); if (n) n.dispatchEvent(new MouseEvent('dblclick', { bubbles: true })); return; }
   const st = (ev.shiftKey ? 10 : 1) * Math.max(1, K() / 2);
   const m = { ArrowLeft: [-st, 0], ArrowRight: [st, 0], ArrowUp: [0, -st], ArrowDown: [0, st] }[ev.key];
-  if (m && !e.locked) { ev.preventDefault(); patchEl(e.id, { x: r1(e.x + m[0]), y: r1(e.y + m[1]) }, 'nudge'); }
+  const mv = selEls().filter((x) => !x.locked).map((x) => x.id);
+  if (m && mv.length) { ev.preventDefault(); commit((pg) => { pg.els = pg.els.map((x) => (mv.includes(x.id) ? { ...x, x: r1(x.x + m[0]), y: r1(x.y + m[1]) } : x)); }, 'nudge' + mv.join()); }
 });
 let n = null;
 document.addEventListener('paste', async (ev) => {
   const t = ev.target; if (/INPUT|TEXTAREA/.test(t.tagName) || t.isContentEditable) return;
   const files = [...(ev.clipboardData?.files || [])].filter((f) => f.type.startsWith('image/'));
   if (files.length) { ev.preventDefault(); for (const f of files) await importImage(f); return; }
-  if (S.clip) { ev.preventDefault(); const o = 24 * K() / 2.45; const c = { ...S.clip, id: uid(), x: r1(S.clip.x + o), y: r1(S.clip.y + o) }; S.clip = c; commit((pg) => pg.els.push(c)); S.sel = c.id; render(); return; }
+  if (S.clip) { ev.preventDefault(); pasteClip(); return; }
   const text = ev.clipboardData?.getData('text/plain'); if (text) { ev.preventDefault(); addEl({ text, ...centerText({ y: 200, size: 22 }) }); }
 });
 const vp = $('#viewport');
@@ -2233,7 +2498,7 @@ async function drawFrame(ctx, e) {
   if (D) drawPrims(ctx, framePrims(e, D.over));
 }
 function scaleParts(parts, k) {
-  return parts.map((p) => { const o = { ...p, x: r1(p.x * k), y: r1(p.y * k), w: r1(p.w * k), h: r1(p.h * k) }; if (p.size) o.size = r1(p.size * k); if (p.r) o.r = r1(p.r * k); if (p.sw) o.sw = r1(p.sw * k); if (p.parts) o.parts = scaleParts(p.parts, k); return o; });
+  return parts.map((p) => { const o = { ...p, x: r1(p.x * k), y: r1(p.y * k), w: r1(p.w * k), h: r1(p.h * k) }; if (p.size) o.size = r1(p.size * k); if (p.r) o.r = r1(p.r * k); if (p.sw) o.sw = r1(p.sw * k); if (p.t === 'table' && p.fs) o.fs = r1(p.fs * k); if (p.parts) o.parts = scaleParts(p.parts, k); return o; });
 }
 const KEEP_RATIO = new Set(['image', 'flat', 'icon', 'ill', 'group']);
 const colorKey = (e) => (e.t === 'chart' ? 'tcol' : e.t === 'table' ? 'hbc' : e.t === 'text' ? 'color' : e.t === 'line' || e.t === 'icon' || e.t === 'draw' ? 'stroke' : 'fill');
@@ -2255,7 +2520,7 @@ function ungroup() {
   const e = selEl(); if (!e || e.t !== 'group') return;
   const parts = e.parts.map((p) => ({ ...p, id: uid(), x: r1(p.x + e.x), y: r1(p.y + e.y) }));
   commit((pg) => { const i = pg.els.findIndex((x) => x.id === e.id); pg.els.splice(i, 1, ...parts); });
-  S.sel = null; render(); toast('הקבוצה פורקה ל־' + parts.length + ' אלמנטים נפרדים. Ctrl+Z מחזיר.');
+  setSel(parts.map((p) => p.id)); render(); toast('הקבוצה פורקה ל־' + parts.length + ' אלמנטים נפרדים. Ctrl+Z מחזיר.');
 }
 function fillFrame(id, src, w, h, nm) { patchEl(id, { src, ir: h / w, fx: 50, fy: 50, fz: 100, nm }); }
 
@@ -3217,7 +3482,7 @@ A.installApp = async () => {
 };
 
 /* ---------- גרסה ועדכונים ---------- */
-const APP_VERSION = '1.9.0';
+const APP_VERSION = '1.10.0';
 const verNum = (v) => String(v).split('.').map((x) => +x || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 const UPD = { ver: null, files: null, dismissed: null, last: 0 };
