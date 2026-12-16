@@ -1,7 +1,7 @@
 /* משטח: עובד גם בלי השרת המקומי, מהעותק השמור */
-const V = 'mishtach-v2';
+const V = 'mishtach-v3';
 const FONTS = 'mishtach-fonts';
-const CORE = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png'];
+const CORE = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/tabler.json'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(V).then((c) => c.addAll(CORE)).then(() => self.skipWaiting()));

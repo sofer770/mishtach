@@ -305,6 +305,8 @@ dialog h2{margin:0 0 6px;font-family:Rubik,"Segoe UI",sans-serif;font-size:20px}
 .libb:hover{background:#fff;border-color:#9AA5B1}
 .libb svg{width:100%;height:100%;max-width:46px;max-height:46px}
 .libb .stk{border-radius:999px;color:#fff;font-weight:800;font-size:11px;padding:6px 4px;line-height:1.1;text-align:center;width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tbgrid .libb{color:var(--ink)}
+.tbgrid .libb svg{max-width:30px;max-height:30px}
 .libb .gridpv{position:relative;width:44px;height:44px;display:block}
 .libb .gridpv i{position:absolute;box-sizing:border-box;border:1.5px solid var(--soft);background:#9AA5B1;border-radius:3px}
 .el .fph{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#52606D;pointer-events:none;font-weight:600}
@@ -1054,7 +1056,7 @@ function render() {
   renderBottom();
   $('#dkind').textContent = S.doc.kind ? '- ' + S.doc.kind : '';
   const side = $('#side');
-  side._nextKey = S.tab + '|' + (e ? e.t : '') + '|' + S.ai.running + S.ai.step + '|' + S.fonts.source + '|' + S.ai.sugs.length;
+  side._nextKey = S.tab + (S.elView || '') + '|' + (e ? e.t : '') + '|' + S.ai.running + S.ai.step + '|' + S.fonts.source + '|' + S.ai.sugs.length;
   keepFocus(side, sideHtml);
   const props = $('#props');
   props.classList.toggle('off', !S.propsOpen);
@@ -1162,6 +1164,7 @@ function typeProps(e) {
   if (e.t === 'line') return `<h3>קו</h3>${rng('psw', 'עובי', 'psw', 1, Math.round(30 * K0), 0.5, e.sw || 4)}
     <label class="lbl">סגנון</label><div class="segs">${[['', 'רציף'], ['dash', 'מקווקו'], ['dot', 'מנוקד']].map(([v, l]) => `<button class="btn sm" data-act="lineSet" data-arg="dash:${v}" aria-pressed="${(e.dash || '') === v}">${l}</button>`).join('')}</div>
     ${[['ar', 'קצה ימני'], ['al', 'קצה שמאלי']].map(([k, l]) => `<label class="lbl">${l}</label><div class="segs">${[['', 'ללא'], ['arrow', 'חץ'], ['dot', 'עיגול']].map(([v, t]) => `<button class="btn sm" data-act="lineSet" data-arg="${k}:${v}" aria-pressed="${(e[k] || '') === v}">${t}</button>`).join('')}</div>`).join('')}`;
+  if (e.t === 'icon' && e.filled) return '';
   if (e.t === 'icon') return rng('pisw', 'עובי הקו', 'pisw', 0.75, 3.5, 0.25, e.isw || 2);
   if (e.t === 'frame') {
     let h = `<h3>צורת המסגרת</h3><div class="fshapes">${FRAME_SHAPES.map((k) => `<button data-act="frameShape" data-arg="${k}" aria-pressed="${e.sh === k}" title="${SHAPES[k][0]}" aria-label="${SHAPES[k][0]}">${primSvg([{ d: SHAPES[k][1], m: [0.3, 0, 0, 0.3, 0, 0], fill: '#9AA5B1', fr: SHAPES[k][3] ? 'evenodd' : null }], 30, 30)}</button>`).join('')}</div>
@@ -1301,6 +1304,11 @@ const A = {
   addLine: (i) => { const [n, o] = LINES[+i]; addLib({ t: 'line', x: 110, y: 210, w: 220, h: 20, stroke: '#1F2933', ...o }, n); },
   addIcon: (k) => addLib({ t: 'icon', ic: k, x: 170, y: 170, w: 100, h: 100, stroke: '#1F2933', isw: 2 }, ICONS2[k][0]),
   addIll: (k) => addLib({ t: 'ill', ill: k, x: 130, y: 130, w: 180, h: 180, fill: ILLS[k][1] }, ILLS[k][0]),
+  elView: (v) => { S.elView = v || ''; render(); if (v === 'tabler') tbLoad(); },
+  tbRetry: () => { TB.err = ''; tbLoad(); tbRefresh(); },
+  tbStyle: (v) => { TB.filled = v === '1'; TB.limit = 120; tbRefresh(); },
+  tbMore: () => { TB.limit += 240; tbRefresh(); },
+  addTabler: (i) => { const x = TB.data.i[+i]; addLib({ t: 'icon', d: TB.filled ? x[4] : x[3], filled: TB.filled, x: 170, y: 170, w: 100, h: 100, stroke: '#1F2933', isw: 2 }, x[0]); },
   addSticker: (i) => addSticker(i), addFrame: (k) => addFrame(k), addGrid: (i) => addGrid(i), ungroup: () => ungroup(),
   frameShape: (k) => patchEl(S.sel, { sh: k }),
   frameClear: () => patchEl(S.sel, { src: null }),
@@ -1337,6 +1345,8 @@ const IN = {
   num: (v, el) => { const k = el.dataset.arg; const n = +v; if (!isFinite(n) || ((k === 'w' || k === 'h') && n < 2)) return; const e = selEl(); if (e.t === 'group' && (k === 'w' || k === 'h')) { const f = n / e[k]; patchEl(S.sel, { w: r1(e.w * f), h: r1(e.h * f), parts: scaleParts(e.parts, f) }, 'num' + k); return; } patchEl(S.sel, { [k]: n }, 'num' + k); },
   radius: (v) => { patchEl(S.sel, { r: +v }, 'r'); const l = $('#props label[for=prr]'); if (l) l.textContent = 'עיגול פינות: ' + v; },
   opacity: (v) => { patchEl(S.sel, { op: +v / 100 }, 'op'); const l = $('#props label[for=pop]'); if (l) l.textContent = 'שקיפות: ' + v + '%'; },
+  tbQ: (v) => { TB.q = v; TB.limit = 120; tbRefresh(true); },
+  tbCat: (v) => { TB.cat = +v; TB.limit = 120; tbRefresh(); },
   elQ: (v) => { S.elQ = v; const side = $('#side'); const pos = side.querySelector('#elq').selectionStart; side.innerHTML = elementsHtml(); const f = side.querySelector('#elq'); f.focus(); f.setSelectionRange(pos, pos); },
   pcolor: (v, el) => patchEl(S.sel, { [el.dataset.arg]: v }, 'pc' + el.dataset.arg),
   psw: (v, el) => { const e = selEl(); const o = { sw: +v }; if (e.t === 'line') { o.h = r1(Math.max(e.h, +v * 6)); } patchEl(S.sel, o, 'sw'); el.previousElementSibling.querySelector('span').textContent = v; },
@@ -1932,6 +1942,99 @@ const ILLS = {
   sparks: ['ניצוצות', '#F2A541', [['M44 14C47 38 56 47 80 50C56 53 47 62 44 86C41 62 32 53 8 50C32 47 41 38 44 14Z', 'A'], ['M80 8C81 17 84 20 92 21C84 22 81 25 80 34C79 25 76 22 68 21C76 20 79 17 80 8Z', 'A'], ['M78 66C79 73 81 75 88 76C81 77 79 79 78 86C77 79 75 77 68 76C75 75 77 73 78 66Z', 'A']]],
   lemon: ['לימון', '#F2C641', [[CIRC(50, 50, 46), 'A'], [CIRC(50, 50, 39), '#FBE38A'], ['M50 50L50 12M50 50L83 31M50 50L83 69M50 50L50 88M50 50L17 69M50 50L17 31', null, '#FFFFFF', 3]]]
 };
+
+/* איורים בנושא בריאות טבעית (מקוריים). [שם, צבע ראשי, פריטים, קטגוריה] */
+const dots = (pts, r) => pts.map(([x, y]) => CIRC(x, y, r)).join('');
+Object.assign(ILLS, {
+  carrot: ['גזר', '#F08A24', [['M69 31C60 21 44 24 40 36L16 88C14 93 19 96 23 92L66 50C76 42 78 37 69 31Z', 'A'], ['M33 55l7 4M27 69l6 4M45 42l6 4', null, '#C9650E', 2.5], ['M68 32C66 18 70 8 78 4C78 14 76 24 68 32Z', '#2E7D63'], ['M70 34C80 26 90 24 98 26C92 34 82 38 70 34Z', '#2E7D63'], ['M69 33C72 20 82 12 92 10C88 20 80 28 69 33Z', '#3FA34D']], 'פירות וירקות'],
+  avocado: ['אבוקדו', '#C9DC7A', [['M50 5C36 5 30 26 26 42C20 62 22 95 50 95C78 95 80 62 74 42C70 26 64 5 50 5Z', '#3F6B2A'], ['M50 17C40 17 36 34 33 46C29 64 32 87 50 87C68 87 71 64 67 46C64 34 60 17 50 17Z', 'A'], [CIRC(50, 63, 13), '#8A5A2B']], 'פירות וירקות'],
+  banana: ['בננה', '#F5CF3C', [['M18 30C16 60 40 86 74 82C84 81 92 74 94 66C80 74 56 74 40 58C30 48 26 38 26 28C26 22 20 22 18 30Z', 'A'], ['M18 30C17 26 19 20 22 20L26 28C24 30 20 32 18 30Z', '#5B4A2A'], ['M30 40C34 54 46 66 62 70', null, '#E0B526', 2.5]], 'פירות וירקות'],
+  cherries: ['דובדבנים', '#C62839', [['M33 60C40 40 52 24 70 10M66 62C66 44 68 26 70 10', null, '#2E7D63', 3], ['M70 10C78 4 90 6 94 12C86 18 76 18 70 10Z', '#58A984'], [CIRC(32, 72, 16) + CIRC(66, 74, 16), 'A'], [CIRC(26, 66, 3.5) + CIRC(60, 68, 3.5), '#FFFFFF']], 'פירות וירקות'],
+  strawberry: ['תות', '#E23B3B', [['M50 92C30 84 16 62 18 44C20 32 32 26 50 30C68 26 80 32 82 44C84 62 70 84 50 92Z', 'A'], ['M50 31L36 20L44 30L29 30L44 37L50 33L56 37L71 30L56 30L64 20Z', '#2E7D63'], [dots([[36, 48], [50, 46], [64, 48], [43, 60], [57, 60], [50, 73], [38, 71], [62, 71]], 2), '#FBE38A']], 'פירות וירקות'],
+  broccoli: ['ברוקולי', '#2E7D63', [['M42 96L44 64L36 56L42 54L48 60L52 54L58 56L56 64L58 96Z', '#7DB46C'], [CIRC(30, 44, 16) + CIRC(70, 44, 16) + CIRC(50, 30, 20) + CIRC(50, 52, 14), 'A'], [dots([[26, 40], [46, 24], [64, 40], [54, 36]], 3), '#3FA34D']], 'פירות וירקות'],
+  tomato: ['עגבנייה', '#E4572E', [['M50 30C26 30 10 46 12 64C14 84 32 94 50 94C68 94 86 84 88 64C90 46 74 30 50 30Z', 'A'], ['M50 15V30', null, '#2E7D63', 4], ['M50 34L38 24L46 32L33 34L46 38L50 35L54 38L67 34L54 32L62 24Z', '#2E7D63'], ['M26 52C24 58 24 64 26 70', null, '#FFFFFF', 4]], 'פירות וירקות'],
+  pear: ['אגס', '#B7CF4B', [['M50 20C42 20 40 30 40 38C40 46 26 54 24 70C22 86 36 96 50 96C64 96 78 86 76 70C74 54 60 46 60 38C60 30 58 20 50 20Z', 'A'], ['M50 22C50 14 52 8 56 4', null, '#7A4A26', 4], ['M53 14C58 6 68 6 74 10C68 16 58 18 53 14Z', '#2E7D63']], 'פירות וירקות'],
+  grapes: ['ענבים', '#7C5CBF', [['M50 24V8', null, '#7A4A26', 4], ['M50 18C56 6 70 4 80 8C72 18 60 22 50 18Z', '#2E7D63'], [CIRC(30, 34, 11) + CIRC(50, 34, 11) + CIRC(70, 34, 11) + CIRC(40, 52, 11) + CIRC(60, 52, 11) + CIRC(50, 70, 11) + CIRC(50, 88, 9), 'A'], [dots([[27, 31], [47, 31], [67, 31], [37, 49], [57, 49], [47, 67]], 2.5), '#B9A3E3']], 'פירות וירקות'],
+  orange: ['תפוז', '#F28C28', [[CIRC(50, 50, 46), 'A'], [CIRC(50, 50, 39), '#FBC66A'], ['M50 50L50 12M50 50L83 31M50 50L83 69M50 50L50 88M50 50L17 69M50 50L17 31', null, '#FFFFFF', 3]], 'פירות וירקות'],
+  mint: ['נענע', '#3FA34D', [['M50 96V22', null, '#2E7D63', 3], ['M49 80C36 82 24 74 22 62C34 60 46 66 49 80Z', 'A'], ['M51 80C64 82 76 74 78 62C66 60 54 66 51 80Z', 'A'], ['M49 57C38 59 28 51 26 41C36 39 46 45 49 57Z', 'A'], ['M51 57C62 59 72 51 74 41C64 39 54 45 51 57Z', 'A'], ['M50 34C42 30 38 20 42 10C50 14 54 24 50 34Z', '#58A984'], ['M50 34C58 30 62 20 58 10C50 14 46 24 50 34Z', '#58A984']], 'עשבי מרפא ותה'],
+  basil: ['בזיליקום', '#3FA34D', [['M50 90C30 84 20 64 26 46C40 50 50 66 50 90Z', 'A'], ['M50 90C70 84 80 64 74 46C60 50 50 66 50 90Z', 'A'], ['M50 84C40 64 40 36 50 14C60 36 60 64 50 84Z', '#58A984'], ['M50 82V26M50 88C44 74 38 62 30 52M50 88C56 74 62 62 70 52', null, '#2E7D63', 2]], 'עשבי מרפא ותה'],
+  lavender: ['לבנדר', '#8E6CCF', [['M50 96V30M50 96C44 70 36 52 30 36M50 96C56 70 64 52 70 36', null, '#58A984', 2.5], [dots([[50, 28], [46, 35], [54, 35], [46, 42], [54, 42], [46, 49], [54, 49], [50, 56], [30, 33], [27, 40], [34, 40], [30, 47], [37, 47], [70, 33], [73, 40], [66, 40], [70, 47], [63, 47]], 3.8), 'A']], 'עשבי מרפא ותה'],
+  chamomile: ['קמומיל', '#F2C641', [...[0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330].map((r) => ['M50 50C45 40 45 24 50 15C55 24 55 40 50 50Z', '#FFFFFF', '#CBD2D9', 1.5, r]), [CIRC(50, 50, 12), 'A']], 'עשבי מרפא ותה'],
+  teapot: ['קומקום', '#2E7D63', [['M24 56C14 54 8 44 6 36', null, 'A', 7], ['M76 42C90 40 92 64 74 68', null, 'A', 6], ['M22 52C22 34 36 26 50 26C64 26 78 34 78 52C78 72 66 84 50 84C34 84 22 72 22 52Z', 'A'], ['M37 27C38 18 62 18 63 27Z', '#1F2933'], [CIRC(50, 16, 4), '#1F2933'], ['M30 81H70V88H30Z', '#1F2933'], ['M32 48C36 42 42 40 48 40', null, '#FFFFFF', 3]], 'עשבי מרפא ותה'],
+  herbtea: ['כוס חליטה', '#D9A441', [['M42 22C38 16 46 12 42 6M58 22C54 16 62 12 58 6', null, '#9AA5B1', 3], ['M24 30H76L70 90H30Z', '#E8F4F0', '#9AA5B1', 2], ['M27 46H73L70 88H30Z', 'A'], ['M44 54C48 46 58 44 64 48C60 56 50 58 44 54Z', '#2E7D63'], [CIRC(40, 72, 8), '#F2C641'], [CIRC(40, 72, 5), '#FBE38A']], 'עשבי מרפא ותה'],
+  mortar: ['מכתש ועלי', '#8A6E58', [['M52 50L76 10C78 6 84 8 82 12L60 52Z', '#B79C86'], ['M22 48C26 40 34 38 40 44C44 36 54 36 56 46Z', '#3FA34D'], ['M14 48H86C86 70 70 86 50 86C30 86 14 70 14 48Z', 'A'], ['M36 84H64L68 94H32Z', '#6B5444']], 'עשבי מרפא ותה'],
+  meditation: ['מדיטציה', '#2E7D63', [[CIRC(50, 19, 9), 'A'], ['M38 33H62L66 60H34Z', 'A'], ['M38 35C30 43 24 53 22 62L29 65C32 57 36 51 41 46Z', 'A'], ['M62 35C70 43 76 53 78 62L71 65C68 57 64 51 59 46Z', 'A'], ['M14 70C26 62 74 62 86 70C88 76 84 80 78 80H22C16 80 12 76 14 70Z', 'A'], [CIRC(24, 65, 4) + CIRC(76, 65, 4), '#F2A541']], 'גוף ונפש'],
+  lungs: ['ריאות', '#E86A92', [['M44 30C34 22 20 30 16 46C10 66 14 86 28 88C40 90 46 80 46 66V34Z', 'A'], ['M56 30C66 22 80 30 84 46C90 66 86 86 72 88C60 90 54 80 54 66V34Z', 'A'], ['M50 6V36M50 36C46 40 44 46 43 52M50 36C54 40 56 46 57 52', null, '#B23A66', 5]], 'גוף ונפש'],
+  breath: ['נשימה', '#2563EB', [['M6 36C20 26 32 26 46 36S72 46 86 36', null, 'A', 6], ['M14 54C28 44 40 44 54 54S80 64 94 54', null, '#7FA6F5', 6], ['M6 72C20 62 32 62 46 72S72 82 86 72', null, 'A', 6]], 'גוף ונפש'],
+  hands: ['ידיים ועלה', '#2E7D63', [['M50 54C40 44 38 28 50 12C62 28 60 44 50 54Z', 'A'], ['M50 54V26', null, '#FFFFFF', 2], ['M6 66C16 62 26 64 34 70C40 74 46 76 50 76V92H20C14 92 8 86 6 80Z', '#E8B796'], ['M94 66C84 62 74 64 66 70C60 74 54 76 50 76V92H80C86 92 92 86 94 80Z', '#D9A07D']], 'גוף ונפש'],
+  heartbeat: ['לב ודופק', '#E4572E', [['M50 88C24 70 8 54 8 34C8 20 18 10 31 10C40 10 46 15 50 22C54 15 60 10 69 10C82 10 92 20 92 34C92 54 76 70 50 88Z', 'A'], ['M14 46H34L40 34L50 60L58 40L64 46H86', null, '#FFFFFF', 4]], 'גוף ונפש'],
+  almond: ['שקד', '#C18A55', [['M50 6C30 24 24 50 28 70C32 86 42 94 50 94C58 94 68 86 72 70C76 50 70 24 50 6Z', 'A'], [dots([[42, 40], [56, 34], [50, 54], [40, 64], [60, 62], [50, 78]], 1.8), '#8F5F33']], 'אגוזים וזרעים'],
+  walnut: ['אגוז מלך', '#B9895A', [[CIRC(50, 50, 40), 'A'], ['M50 12V88M34 22C40 34 30 46 38 58C44 66 36 76 40 84M66 22C60 34 70 46 62 58C56 66 64 76 60 84', null, '#8A5E36', 3]], 'אגוזים וזרעים'],
+  seeds: ['זרעי חמנייה', '#3D3D3D', [...[[30, 40, -20], [56, 30, 15], [72, 58, 40], [40, 66, -45], [58, 74, 5]].map(([x, y, r]) => [`M${x} ${y - 14}C${x + 8} ${y - 6} ${x + 8} ${y + 8} ${x} ${y + 14}C${x - 8} ${y + 8} ${x - 8} ${y - 6} ${x} ${y - 14}Z`, 'A', null, 0, 0]), ...[[30, 40], [56, 30], [72, 58], [40, 66], [58, 74]].map(([x, y]) => [`M${x} ${y - 9}V${y + 9}`, null, '#D9D9D9', 2])], 'אגוזים וזרעים'],
+  bowl: ['קערת צ׳יה ופירות', '#2E7D63', [['M14 52C20 40 80 40 86 52Z', '#F7F1E3'], [CIRC(34, 46, 6) + CIRC(46, 43, 5), '#7C5CBF'], [CIRC(62, 44, 6), '#E4572E'], ['M66 40C70 34 78 34 80 38C76 44 70 44 66 40Z', '#3FA34D'], [dots([[24, 49], [54, 48], [72, 49], [42, 49]], 1.2), '#1F2933'], ['M10 52H90C90 74 72 90 50 90C28 90 10 74 10 52Z', 'A']], 'אגוזים וזרעים'],
+  ginkgo: ['גינקו', '#E0B526', [['M50 60V95', null, '#8A6E3A', 3], ['M50 60C34 58 14 44 10 22C26 14 40 12 48 20L50 30L52 20C60 12 74 14 90 22C86 44 66 58 50 60Z', 'A'], ['M50 58L30 26M50 58L42 22M50 58L70 26M50 58L58 22', null, '#C99A14', 1.5]], 'צמחים ועלים'],
+  olive: ['ענף זית', '#7A8B3D', [['M8 82C38 62 60 42 92 18', null, '#6B5444', 3], ...[[26, 70, -60], [40, 56, 30], [52, 50, -55], [66, 36, 35], [78, 30, -50]].map(([x, y, r]) => ['M50 50C44 42 44 30 50 22C56 30 56 42 50 50Z', 'A', null, 0, r, x - 50, y - 50]), [CIRC(34, 74, 5) + CIRC(60, 50, 5), '#3D2B4F']], 'צמחים ועלים'],
+  sprout: ['נבט', '#3FA34D', [['M10 86C30 78 70 78 90 86V94H10Z', '#8A5E36'], ['M50 82V46', null, 'A', 4], ['M50 50C46 36 32 30 18 32C20 46 34 54 50 50Z', 'A'], ['M50 46C54 30 68 24 82 26C80 40 66 48 50 46Z', '#58A984']], 'צמחים ועלים'],
+  leafbig: ['עלה עם עורקים', '#3FA34D', [['M8 92C8 40 40 8 92 8C92 60 60 92 8 92Z', 'A'], ['M10 90L78 22M30 70L28 50M30 70L50 72M46 54L44 36M46 54L64 56M62 38L60 24M62 38L76 40', null, '#2E7D63', 2.5]], 'צמחים ועלים']
+});
+['sun', 'branch', 'pot', 'tea', 'apple', 'flower', 'mount', 'waves', 'sparks', 'lemon'].forEach((k) => { ILLS[k][3] = { apple: 'פירות וירקות', lemon: 'פירות וירקות', tea: 'עשבי מרפא ותה', branch: 'צמחים ועלים', pot: 'צמחים ועלים', flower: 'צמחים ועלים' }[k] || 'טבע וכללי'; });
+const ILL_CATS = ['פירות וירקות', 'עשבי מרפא ותה', 'גוף ונפש', 'אגוזים וזרעים', 'צמחים ועלים', 'טבע וכללי'];
+
+
+/* ---------- ספריית אייקונים Tabler (רישיון MIT), נטענת לפי דרישה ---------- */
+const TB = { data: null, loading: false, err: '', q: '', cat: -1, filled: false, limit: 120 };
+const TB_CATS = { Animals: 'חיות', Arrows: 'חיצים', Badges: 'תגים', Brand: 'מותגים ורשתות', Buildings: 'מבנים', Charts: 'גרפים', Communication: 'תקשורת', Computers: 'מחשבים', Currencies: 'מטבעות', Database: 'נתונים', Design: 'עיצוב', Development: 'פיתוח', Devices: 'מכשירים', Document: 'מסמכים', 'E-commerce': 'קניות', Electrical: 'חשמל', Extensions: 'סוגי קבצים', Food: 'אוכל', Games: 'משחקים', Gender: 'מגדר', Gestures: 'מחוות ידיים', Health: 'בריאות', Laundry: 'כביסה', Letters: 'אותיות', Logic: 'לוגיקה', Map: 'מפות ומקומות', Math: 'מתמטיקה', Media: 'מדיה', Mood: 'רגשות', Nature: 'טבע', Numbers: 'מספרים', Other: 'שונות', Photography: 'צילום', Shapes: 'צורות', Sport: 'ספורט', Symbols: 'סמלים', System: 'מערכת', Text: 'טקסט', Vehicles: 'כלי רכב', 'Version control': 'גרסאות', Weather: 'מזג אוויר', Zodiac: 'מזלות' };
+/* מילון חיפוש בעברית: מילה > מונחים באנגלית */
+const TB_HE = {
+  לב: 'heart', בית: 'home', טלפון: 'phone', מייל: 'mail', דואר: 'mail', מיקום: 'map-pin location', מפה: 'map', שעון: 'clock', זמן: 'clock hourglass', לוח: 'calendar', תאריך: 'calendar', אדם: 'user', אנשים: 'users', משתמש: 'user', עלה: 'leaf', צמח: 'plant seedling', פרח: 'flower', עץ: 'tree', שמש: 'sun', ירח: 'moon', ענן: 'cloud', גשם: 'rain umbrella', שלג: 'snow', רוח: 'wind', טיפה: 'droplet', מים: 'droplet water glass', אש: 'flame', כוס: 'cup glass', קפה: 'coffee', תה: 'cup tea', אוכל: 'food tools-kitchen', תפוח: 'apple', דג: 'fish', ביצה: 'egg', גזר: 'carrot', פיצה: 'pizza', לחם: 'bread', גבינה: 'cheese', חלב: 'milk', יין: 'glass wine', בירה: 'beer', עוגה: 'cake', סלט: 'salad', מלח: 'salt', ממתק: 'candy', פרי: 'apple lemon cherry', לימון: 'lemon', דובדבן: 'cherry', ירק: 'salad carrot', תרופה: 'pill medicine', כדור: 'pill ball', רופא: 'stethoscope', בריאות: 'heart health stethoscope', דופק: 'heartbeat activity', 'בית חולים': 'hospital', מזרק: 'vaccine', עין: 'eye', אוזן: 'ear', שן: 'dental', מוח: 'brain', ריאות: 'lungs', יד: 'hand', אגודל: 'thumb', לייק: 'thumb-up', כוכב: 'star', וי: 'check', איקס: 'x', פלוס: 'plus', מינוס: 'minus', חץ: 'arrow', חיפוש: 'search', הגדרות: 'settings', מנעול: 'lock', מפתח: 'key', מגן: 'shield', מצלמה: 'camera', תמונה: 'photo', וידאו: 'video', סרטון: 'video movie', מוזיקה: 'music', מיקרופון: 'microphone', רמקול: 'volume speaker', ספר: 'book', מחברת: 'notebook', עט: 'pen pencil', עיפרון: 'pencil', מסמך: 'file', קובץ: 'file', תיקייה: 'folder', הורדה: 'download', העלאה: 'upload', שיתוף: 'share', קישור: 'link', אתר: 'world', גלובוס: 'world', מחשב: 'device-desktop', נייד: 'device-mobile', מקלדת: 'keyboard', מתנה: 'gift', עגלה: 'shopping-cart', קניה: 'shopping', קניות: 'shopping', כסף: 'cash coin', שקל: 'currency-shekel', דולר: 'currency-dollar', כרטיס: 'credit-card ticket', תג: 'tag', מבצע: 'discount', הנחה: 'discount', אחוז: 'percentage', רכב: 'car', מכונית: 'car', אופניים: 'bike', אוטובוס: 'bus', מטוס: 'plane', ספינה: 'ship', הליכה: 'walk', ריצה: 'run', יוגה: 'yoga', כושר: 'barbell', ספורט: 'ball', כדורגל: 'ball-football', שחייה: 'swimming', שינה: 'bed zzz', מיטה: 'bed', חיוך: 'mood-smile', עצוב: 'mood-sad', שמח: 'mood-happy', כעס: 'mood-angry', תינוק: 'baby', ילד: 'mood-kid', כלב: 'dog', חתול: 'cat', ציפור: 'feather', פרפר: 'butterfly', הר: 'mountain', ים: 'ripple', חוף: 'beach', אור: 'bulb', רעיון: 'bulb', ברק: 'bolt', אנרגיה: 'bolt', נוצה: 'feather', זרע: 'seedling', נבט: 'seedling', מחזור: 'recycle', אינסטגרם: 'brand-instagram', פייסבוק: 'brand-facebook', וואטסאפ: 'brand-whatsapp', יוטיוב: 'brand-youtube', טיקטוק: 'brand-tiktok', לינקדאין: 'brand-linkedin', טלגרם: 'brand-telegram', גוגל: 'brand-google', פעמון: 'bell', התראה: 'bell', צאט: 'message', הודעה: 'message', שיחה: 'message', בועה: 'message', מידע: 'info', שאלה: 'question help', אזהרה: 'alert', תפריט: 'menu', רשימה: 'list', גרף: 'chart', דיאגרמה: 'chart', עיגול: 'circle', ריבוע: 'square', משולש: 'triangle', מסגרת: 'frame', כתר: 'crown', פרס: 'award trophy', גביע: 'trophy', דגל: 'flag', מטריה: 'umbrella', משקפיים: 'eyeglass', חולצה: 'shirt', נעל: 'shoe', תיק: 'briefcase bag', עבודה: 'briefcase', בניין: 'building', משרד: 'building', 'בית ספר': 'school', מנורה: 'lamp', כיסא: 'armchair', מקלחת: 'bath', מדחום: 'temperature', חום: 'temperature', פלפל: 'pepper', מדיטציה: 'yoga', נשימה: 'wind lungs', ויטמין: 'pill', בקבוק: 'bottle', קערה: 'bowl', סכין: 'knife', מזלג: 'tools-kitchen', מטבח: 'tools-kitchen', מתכון: 'chef-hat', שף: 'chef-hat', מאזניים: 'scale', משקל: 'scale', אגוז: 'nut', זרעים: 'seeding', דבש: 'honey', מרק: 'soup', אורז: 'rice', מקרר: 'fridge', קלנדר: 'calendar', שבוע: 'calendar-week', שבת: 'candle', נר: 'candle', 'מגן דוד': 'star', יהדות: 'star', כנסיה: 'building-church', מסגד: 'building-mosque', פסל: 'sculpture', ציור: 'brush palette', צבע: 'palette color', מברשת: 'brush', מספריים: 'scissors', כלים: 'tools', פטיש: 'hammer', אמבולנס: 'ambulance', אחות: 'nurse', אישה: 'woman', גבר: 'man', משפחה: 'users', זוג: 'heart users', אהבה: 'heart', תודה: 'heart thumb-up', הצלחה: 'trophy check', מטרה: 'target', יעד: 'target', צמיחה: 'trending-up seedling', ירידה: 'trending-down', עלייה: 'trending-up'
+};
+async function tbLoad() {
+  if (TB.data || TB.loading) return; TB.loading = true; TB.err = '';
+  try { const r = await fetch('icons/tabler.json'); if (!r.ok) throw new Error(r.status); TB.data = await r.json(); TB.data.s = TB.data.i.map((x) => (x[0] + ' ' + x[2]).toLowerCase()); }
+  catch (e) { TB.err = location.protocol === 'file:' ? 'ספריית Tabler נטענת רק כשמשטח פתוח מהאתר או מהאפליקציה המותקנת, ולא מקובץ במחשב.' : 'טעינת הספרייה נכשלה. נסו שוב כשיש חיבור לאינטרנט.'; }
+  TB.loading = false; if (S.tab === 'elements' && S.elView === 'tabler') $('#side').innerHTML = tablerHtml();
+}
+function tbTerms(q) {
+  q = q.trim().toLowerCase(); if (!q) return [];
+  if (!/[\u0590-\u05FF]/.test(q)) return [q];
+  const out = new Set();
+  for (const [k, v] of Object.entries(TB_HE)) if (k.startsWith(q) || q.startsWith(k) || (q.length > 2 && k.includes(q))) v.split(' ').forEach((t) => out.add(t));
+  for (const [en, he] of Object.entries(TB_CATS)) if (he.includes(q)) out.add('@' + en);
+  return [...out];
+}
+function tbResults() {
+  const D = TB.data; if (!D) return [];
+  const terms = tbTerms(TB.q); const res = [];
+  for (let i = 0; i < D.i.length; i++) {
+    const x = D.i[i];
+    if (TB.filled && !x[4]) continue;
+    if (TB.cat >= 0 && x[1] !== TB.cat) continue;
+    if (terms.length) {
+      let score = 0;
+      for (const t of terms) { if (t[0] === '@') { if (D.cats[x[1]] === t.slice(1)) score = Math.max(score, 1); continue; } if (x[0] === t) score = 4; else if (x[0].startsWith(t)) score = Math.max(score, 3); else if (x[0].includes(t)) score = Math.max(score, 2); else if (D.s[i].includes(t)) score = Math.max(score, 1); }
+      if (!score) continue; res.push([score, i]);
+    } else res.push([0, i]);
+  }
+  return res.sort((a, b) => b[0] - a[0]).map((r) => r[1]);
+}
+function tablerHtml() {
+  const head = `<div class="row" style="justify-content:space-between;flex:none;margin-bottom:8px"><h2 style="margin:0">אייקונים: Tabler</h2><button class="btn sm" style="flex:0 0 auto" data-act="elView" data-arg="">חזרה</button></div>`;
+  if (!TB.data) return head + (TB.err ? `<p class="note">${TB.err}</p><button class="btn wide" data-act="tbRetry">ניסיון נוסף</button>` : '<p class="note">טוען 5,683 אייקונים…</p>');
+  const D = TB.data, list = tbResults(), shown = list.slice(0, TB.limit), style = TB.filled ? 4 : 3;
+  return head + `<input id="tbq" class="field" placeholder="חיפוש בעברית או באנגלית: לב, עלה, phone…" value="${esc(TB.q)}" data-in="tbQ" aria-label="חיפוש אייקון">
+    <div class="segs" style="margin:8px 0"><button class="btn sm" data-act="tbStyle" data-arg="0" aria-pressed="${!TB.filled}">קו</button><button class="btn sm" data-act="tbStyle" data-arg="1" aria-pressed="${TB.filled}">מלא</button></div>
+    <label class="lbl sr" for="tbc">קטגוריה</label><select id="tbc" class="field" data-chg="tbCat"><option value="-1">כל הקטגוריות</option>${D.cats.map((c, i) => [TB_CATS[c] || c, i]).sort((a, b) => a[0].localeCompare(b[0], 'he')).map(([l, i]) => `<option value="${i}" ${TB.cat === i ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>
+    <p class="note" style="margin:8px 0 6px">${list.length.toLocaleString('he-IL')} אייקונים${TB.q ? ' מתאימים' : ''}</p>
+    <div class="libgrid tbgrid">${shown.map((i) => { const x = D.i[i]; return `<button class="libb" data-act="addTabler" data-arg="${i}" title="${esc(x[0])}" aria-label="אייקון ${esc(x[0])}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${x[style]}" ${TB.filled ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"'}/></svg></button>`; }).join('')}</div>
+    ${list.length > shown.length ? `<button class="btn wide" style="margin-top:8px" data-act="tbMore">הצגת עוד (${(list.length - shown.length).toLocaleString('he-IL')} נוספים)</button>` : ''}
+    <p class="note" style="margin-top:12px">האייקונים מתוך Tabler Icons, ברישיון MIT, מותרים גם לשימוש מסחרי.</p>`;
+}
+function tbRefresh(keepFocus) {
+  const side = $('#side'); const f = side.querySelector('#tbq'); const pos = f && document.activeElement === f ? f.selectionStart : null;
+  side.innerHTML = tablerHtml();
+  if (keepFocus || pos != null) { const n = side.querySelector('#tbq'); if (n) { n.focus(); if (pos != null) n.setSelectionRange(pos, pos); } }
+}
+
 const LINES = [['קו', { sw: 4 }], ['קו עבה', { sw: 10 }], ['קו מקווקו', { sw: 4, dash: 'dash' }], ['קו מנוקד', { sw: 6, dash: 'dot' }], ['חץ שמאלה', { sw: 4, al: 'arrow' }], ['חץ ימינה', { sw: 4, ar: 'arrow' }], ['חץ דו־כיווני', { sw: 4, al: 'arrow', ar: 'arrow' }], ['קו עם נקודות', { sw: 4, al: 'dot', ar: 'dot' }]];
 /* רשת תמונות: תאים כחלק מהשטח (x, y, רוחב, גובה), מימין לשמאל */
 const GRIDS = [['שתיים זו לצד זו', [[0.5, 0, 0.5, 1], [0, 0, 0.5, 1]]], ['שתיים זו מעל זו', [[0, 0, 1, 0.5], [0, 0.5, 1, 0.5]]], ['שלוש עמודות', [[2 / 3, 0, 1 / 3, 1], [1 / 3, 0, 1 / 3, 1], [0, 0, 1 / 3, 1]]],
@@ -1954,8 +2057,8 @@ function rotAbout(deg, cx, cy) { const r = deg * Math.PI / 180, c = Math.cos(r),
 const fitBox = (w, h, vb) => { const s = Math.min(w, h) / vb; return [s, 0, 0, s, (w - vb * s) / 2, (h - vb * s) / 2]; };
 const PRIM = {
   shape: (e) => { const s = SHAPES[e.sh] || SHAPES.rect; return [{ d: s[1], m: [e.w / 100, 0, 0, e.h / 100, 0, 0], fill: e.fill, stroke: e.sw > 0 ? e.stroke || '#1F2933' : null, sw: e.sw || 0, fr: s[3] ? 'evenodd' : null }]; },
-  icon: (e) => { const m = fitBox(e.w, e.h, 24); return [{ d: (ICONS2[e.ic] || ICONS2.star)[1], m, fill: 'none', stroke: e.stroke, sw: (e.isw || 2) * m[0] }]; },
-  ill: (e) => { const it = ILLS[e.ill] || ILLS.sun; const m = fitBox(e.w, e.h, 100); return it[2].map(([d, f, s, sw, r]) => ({ d, m: r ? mmul(m, rotAbout(r, 50, 50)) : m, fill: f === 'A' ? e.fill : f || 'none', stroke: s ? (s === 'A' ? e.fill : s) : null, sw: (sw || 0) * m[0] })); },
+  icon: (e) => { const m = fitBox(e.w, e.h, 24); const d = e.d || (ICONS2[e.ic] || ICONS2.star)[1]; return [e.filled ? { d, m, fill: e.stroke } : { d, m, fill: 'none', stroke: e.stroke, sw: (e.isw || 2) * m[0] }]; },
+  ill: (e) => { const it = ILLS[e.ill] || ILLS.sun; const m = fitBox(e.w, e.h, 100); return it[2].map(([d, f, s, sw, r, tx, ty]) => ({ d, m: r || tx || ty ? mmul(m, mmul([1, 0, 0, 1, tx || 0, ty || 0], rotAbout(r || 0, 50, 50))) : m, fill: f === 'A' ? e.fill : f || 'none', stroke: s ? (s === 'A' ? e.fill : s) : null, sw: (sw || 0) * m[0] })); },
   line: (e) => {
     const y = e.h / 2, sw = e.sw || 4, a = sw * 2.6, out = [];
     let x1 = 0, x2 = e.w;
@@ -2035,6 +2138,7 @@ function fillFrame(id, src, w, h, nm) { patchEl(id, { src, ir: h / w, fx: 50, fy
 /* ---------- לשונית האלמנטים ---------- */
 function libPreview(list) { return primSvg(list, 56, 56); }
 function elementsHtml() {
+  if (S.elView === 'tabler') { tbLoad(); return tablerHtml(); }
   const q = (S.elQ || '').trim();
   const hit = (n) => !q || n.includes(q);
   const sec = (title, items) => { const l = items.filter((x) => hit(x[0] + ' ' + title)); return l.length ? `<h3>${title}</h3><div class="libgrid">${l.map((x) => x[1]).join('')}</div>` : ''; };
@@ -2043,11 +2147,12 @@ function elementsHtml() {
   const shapes = basic.concat(LIB_SHAPES.map((k) => b('addShapeX', k, SHAPES[k][0], libPreview(PRIM.shape({ sh: k, w: 56, h: 56, fill: '#52606D' })))));
   const lines = LINES.map(([n, o], i) => b('addLine', i, n, libPreview(PRIM.line({ w: 56, h: 56, stroke: '#1F2933', ...o, sw: Math.min(o.sw, 6) })), 'wide'));
   const icons = Object.entries(ICONS2).map(([k, v]) => b('addIcon', k, v[0], libPreview(PRIM.icon({ ic: k, w: 56, h: 56, stroke: '#1F2933', isw: 2 }))));
-  const ills = Object.entries(ILLS).map(([k, v]) => b('addIll', k, v[0], libPreview(PRIM.ill({ ill: k, w: 56, h: 56, fill: v[1] }))));
+  const illsOf = (c) => Object.entries(ILLS).filter(([, v]) => v[3] === c).map(([k, v]) => b('addIll', k, v[0] + ' ' + c, libPreview(PRIM.ill({ ill: k, w: 56, h: 56, fill: v[1] }))));
+  const tbCard = `<button class="btn amber wide" style="margin-top:8px" data-act="elView" data-arg="tabler">עוד 5,683 אייקונים (Tabler)</button>`;
   const stick = STICKERS.map((s, i) => b('addSticker', i, 'מדבקה ' + s[0], `<span class="stk" style="background:${s[3][0].fill};${s[3][0].fill === '#FFFFFF' ? 'color:#1F2933;box-shadow:inset 0 0 0 2px #1F2933' : ''}">${esc(s[0])}</span>`));
   const frames = FRAME_SHAPES.map((k) => b('addFrame', k, 'מסגרת ' + SHAPES[k][0], libPreview([{ d: SHAPES[k][1], m: [0.56, 0, 0, 0.56, 0, 0], fill: '#CBD2D9', fr: SHAPES[k][3] ? 'evenodd' : null }])));
   const grids = GRIDS.map(([n, cells], i) => b('addGrid', i, 'רשת: ' + n, `<span class="gridpv">${cells.map(([x, y, w, h]) => `<i style="left:${x * 100}%;top:${y * 100}%;width:${w * 100}%;height:${h * 100}%"></i>`).join('')}</span>`));
-  const html = sec('צורות', shapes) + sec('קווים וחיצים', lines) + sec('אייקונים', icons) + sec('איורים', ills) + sec('מדבקות', stick) + sec('מסגרות לתמונות', frames) + sec('רשתות לתמונות', grids);
+  const html = sec('צורות', shapes) + sec('קווים וחיצים', lines) + sec('אייקונים', icons) + (q ? '' : tbCard) + ILL_CATS.map((c) => sec('איורים: ' + c, illsOf(c))).join('') + sec('מדבקות', stick) + sec('מסגרות לתמונות', frames) + sec('רשתות לתמונות', grids);
   return `<h2>אלמנטים</h2><label class="lbl sr" for="elq">חיפוש אלמנט</label><input id="elq" class="field" placeholder="חיפוש: לב, חץ, עלה, מסגרת…" value="${esc(S.elQ || '')}" data-in="elQ">
     ${html || '<p class="note">לא נמצאו אלמנטים.</p>'}
     <p class="note">לחיצה מוסיפה לעמוד. במסגרת: בחרו אותה ולחצו "תמונה", או גררו תמונה מהמחשב אל המסגרת.</p>`;
@@ -2071,11 +2176,11 @@ A.installApp = async () => {
 };
 
 /* ---------- גרסה ועדכונים ---------- */
-const APP_VERSION = '1.3.0';
+const APP_VERSION = '1.4.0';
 const verNum = (v) => String(v).split('.').map((x) => +x || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 const UPD = { ver: null, files: null, dismissed: null, last: 0 };
-const UPD_FILES = ['index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png'];
+const UPD_FILES = ['index.html', 'icons/tabler.json', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png'];
 async function checkUpdate() {
   if (!IS_HTTP || Date.now() - UPD.last < 20000) return; UPD.last = Date.now();
   try {
