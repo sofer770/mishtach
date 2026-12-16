@@ -17,11 +17,20 @@ button{cursor:pointer}
 :focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .app{display:flex;flex-direction:column;height:100vh}
-header{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 14px;background:#fff;border-bottom:1px solid var(--line)}
+header{display:flex;flex-wrap:nowrap;align-items:center;gap:8px;padding:8px 14px;min-width:0;background:#fff;border-bottom:1px solid var(--line)}
 .logo{display:flex;align-items:center;gap:8px;font-family:Rubik,"Segoe UI",sans-serif;font-weight:800;font-size:21px;margin-inline-end:6px}
 .logo i{width:30px;height:30px;border-radius:9px;background:var(--ink);display:inline-flex;align-items:center;justify-content:center}
 .logo i b{width:14px;height:14px;border-radius:4px;background:var(--amber);transform:rotate(12deg)}
-#dname{font-size:15px;font-weight:500;border:1px solid transparent;border-radius:8px;padding:8px 10px;width:220px;background:var(--soft)}
+#dname{font-size:15px;font-weight:500;border:1px solid transparent;border-radius:8px;padding:8px 10px;width:220px;min-width:90px;max-width:100%;background:var(--soft)}
+header .titlebox{display:flex;align-items:center;gap:6px;min-width:0;flex:0 1 auto}header .titlebox #dname{flex:0 1 220px;width:auto}
+#dkind{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#status{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
+header>.btn,header>.split,header .hmenu,header .logo{flex:none}
+@media (max-width:1400px){#dkind{display:none}}
+@media (max-width:1250px){#status{display:none}header .hl{display:none}header .hmenu .hbtn{padding:0 9px}}
+@media (max-width:980px){header .bl{display:none}header .logo{font-size:0;margin:0}header .logo i{font-size:initial}}
+@media (max-width:760px){header .split{display:none}header{gap:4px;padding:8px}}
+@media (max-width:520px){#bUndo,#bRedo{display:none}}
 #dname:hover{border-color:var(--line)}
 #status{font-size:13px;color:var(--muted)}
 .grow{flex:1}
@@ -98,6 +107,16 @@ input[type=range]{width:100%;accent-color:var(--ink)}
 #pagewrap{position:relative;margin:auto;flex:0 0 auto}
 #page{position:absolute;top:0;left:0;transform-origin:0 0;overflow:hidden;box-shadow:0 2px 4px rgba(31,41,51,.08),0 12px 32px rgba(31,41,51,.14)}
 #overlay{position:absolute;inset:0;pointer-events:none}
+#drawlayer{position:absolute;inset:0;z-index:6;cursor:none;touch-action:none;display:none}
+#drawcur{position:absolute;display:none;border:1.5px solid #1F2933;border-radius:50%;pointer-events:none;box-shadow:0 0 0 1px rgba(255,255,255,.9);min-width:4px;min-height:4px}
+#drawlayer.eraser #drawcur{border-style:dashed;background:rgba(255,255,255,.35)}
+.dtools{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.dtool{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 2px 8px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:12px;font-weight:600;cursor:pointer}
+.dtool .i{width:24px;height:24px}.dtool[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink);background:var(--soft)}
+.dcolors{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.dcolors .sw{width:100%;aspect-ratio:1/1;height:auto;border-radius:50%}
+.dcolors .sw[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:2px}
+.dcustom{position:relative;cursor:pointer;display:block}.dcustom input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.dprev{margin-top:10px}
 .el{position:absolute;user-select:none;touch-action:none;cursor:move}
 .el.text{white-space:pre-wrap;unicode-bidi:plaintext;overflow-wrap:normal}
 .el.text[contenteditable]{cursor:text;user-select:text;outline:2px dashed var(--blue)}
@@ -365,8 +384,8 @@ dialog h2{margin:0 0 6px;font-family:Rubik,"Segoe UI",sans-serif;font-size:20px}
   <div class="logo"><i><b></b></i>משטח</div>
   <nav class="hmenu" aria-label="תפריט ראשי">
     <button class="hbtn" data-act="menu" data-arg="file" aria-haspopup="menu" aria-expanded="false">קובץ</button>
-    <button class="hbtn" data-act="openResize"><svg class="i" viewBox="0 0 24 24"><path d="M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6"/></svg>שינוי גודל</button>
-    <button class="hbtn" data-act="menu" data-arg="edit" aria-haspopup="menu" aria-expanded="false"><svg class="i" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg>עריכה<svg class="i" viewBox="0 0 24 24" style="width:14px"><path d="M6 9l6 6 6-6"/></svg></button>
+    <button class="hbtn" data-act="openResize" title="שינוי גודל"><svg class="i" viewBox="0 0 24 24"><path d="M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6"/></svg><span class="hl">שינוי גודל</span></button>
+    <button class="hbtn" data-act="menu" data-arg="edit" aria-haspopup="menu" aria-expanded="false" aria-label="עריכה" title="עריכה"><svg class="i" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg><span class="hl">עריכה</span><svg class="i" viewBox="0 0 24 24" style="width:14px"><path d="M6 9l6 6 6-6"/></svg></button>
   </nav>
   <span id="status" role="status" aria-live="polite"></span>
   <button class="btn amber sm" id="bFolder" data-act="connectFolder" style="display:none"></button>
@@ -376,10 +395,10 @@ dialog h2{margin:0 0 6px;font-family:Rubik,"Segoe UI",sans-serif;font-size:20px}
   <button class="btn icon" data-act="undo" id="bUndo" aria-label="ביטול פעולה (Ctrl+Z)" title="ביטול (Ctrl+Z)"><svg class="i" viewBox="0 0 24 24"><path d="M15 6l4 4-4 4"/><path d="M19 10H9a5 5 0 0 0 0 10h3"/></svg></button>
   <button class="btn icon" data-act="redo" id="bRedo" aria-label="חידוש פעולה (Ctrl+Shift+Z)" title="חידוש (Ctrl+Shift+Z)"><svg class="i" viewBox="0 0 24 24"><path d="M9 6L5 10l4 4"/><path d="M5 10h10a5 5 0 0 1 0 10h-3"/></svg></button>
   <div class="split">
-    <button class="btn outline" data-act="present" data-arg="cur"><svg class="i" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg>הצגה</button>
+    <button class="btn outline" data-act="present" data-arg="cur" aria-label="הצגה" title="הצגה"><svg class="i" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg><span class="bl">הצגה</span></button>
     <button class="btn outline" data-act="menu" data-arg="present" aria-haspopup="menu" aria-expanded="false" aria-label="אפשרויות הצגה"><svg class="i" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
   </div>
-  <button class="btn primary" data-act="menu" data-arg="share" aria-haspopup="menu" aria-expanded="false"><svg class="i" viewBox="0 0 24 24" style="stroke:#F2A541"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>שיתוף והורדה</button>
+  <button class="btn primary" data-act="menu" data-arg="share" aria-haspopup="menu" aria-expanded="false"><svg class="i" viewBox="0 0 24 24" style="stroke:#F2A541"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></svg>שיתוף<span class="bl">&nbsp;והורדה</span></button>
 </header>
 <div class="main">
   <nav class="rail" id="rail" aria-label="כלים"></nav>
@@ -522,11 +541,12 @@ const ICONS = {
   fonts: 'M4 20L10 4h1l6 16M6.5 14h8M17 20v-6a2.5 2.5 0 0 1 5 0v6M17 17h5',
   layers: 'M12 3l9 5-9 5-9-5zM3 13l9 5 9-5',
   elements: 'M4 13h7v7H4zM16.5 4l4 7h-8zM17 13.5a3.5 3.5 0 1 0 0 7a3.5 3.5 0 1 0 0-7',
+  draw: 'M3 18c2.5-4 4.5-9 7-9s1 6 3.5 6S18 9 21 6',
   photos: 'M3 6h18v13H3zM3 15l5-4 4 3 3-2 6 5M15.5 9.5a1.5 1.5 0 1 0 0.01 0'
 };
-const TABS = [['ai', 'AI'], ['templates', 'תבניות'], ['text', 'טקסט'], ['elements', 'אלמנטים'], ['photos', 'תמונות'], ['uploads', 'העלאות'], ['bg', 'רקע'], ['fonts', 'גופנים'], ['layers', 'שכבות']];
+const TABS = [['ai', 'AI'], ['templates', 'תבניות'], ['text', 'טקסט'], ['elements', 'אלמנטים'], ['photos', 'תמונות'], ['draw', 'ציור'], ['uploads', 'העלאות'], ['bg', 'רקע'], ['fonts', 'גופנים'], ['layers', 'שכבות']];
 const svg = (d) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
-const KIND = { text: 'טקסט', rect: 'מלבן', circle: 'עיגול', image: 'תמונה', flat: 'תמונה שטוחה (הדגמה)' , shape: 'צורה', line: 'קו', icon: 'אייקון', ill: 'איור', frame: 'מסגרת', group: 'קבוצה'};
+const KIND = { text: 'טקסט', rect: 'מלבן', circle: 'עיגול', image: 'תמונה', flat: 'תמונה שטוחה (הדגמה)' , shape: 'צורה', line: 'קו', icon: 'אייקון', ill: 'איור', frame: 'מסגרת', group: 'קבוצה', draw: 'ציור'};
 const isRtlChar = /[֐-ࣿיִ-﷿ﹰ-﻿]/;
 const isLtrChar = /[A-Za-zÀ-ɏͰ-ϿЀ-ӿ]/;
 function paraDir(s) { for (const ch of s) { if (isRtlChar.test(ch)) return 'rtl'; if (isLtrChar.test(ch)) return 'ltr'; } return 'rtl'; }
@@ -912,6 +932,7 @@ function rr(ctx, x, y, w, h, r) { ctx.beginPath(); if (ctx.roundRect) ctx.roundR
 async function drawEl(ctx, e) {
   if (e.hidden) return;
   ctx.save(); ctx.globalAlpha *= e.op ?? 1;
+  if (e.t === 'draw' && e.tool === 'hl') ctx.globalCompositeOperation = 'multiply';
   const h = e.t === 'text' ? textHeight(ctx, e) : e.h;
   if (e.rot) { const cx = e.x + e.w / 2, cy = e.y + h / 2; ctx.translate(cx, cy); ctx.rotate(e.rot * Math.PI / 180); ctx.translate(-cx, -cy); }
   if (e.t === 'rect') { ctx.fillStyle = e.fill; rr(ctx, e.x, e.y, e.w, e.h, e.r || 0); ctx.fill(); }
@@ -955,6 +976,7 @@ function elNode(e, forPrint) {
   if (e.t !== 'text') s.height = e.h + 'px';
   if (e.rot) s.transform = `rotate(${e.rot}deg)`;
   if ((e.op ?? 1) < 1) s.opacity = e.op;
+  if (e.t === 'draw' && e.tool === 'hl') s.mixBlendMode = 'multiply';
   if (e.hidden) s.display = 'none';
   if (e.t === 'text') { s.fontFamily = fontCss(e.font); s.fontSize = e.size + 'px'; s.fontWeight = e.weight; s.fontStyle = e.italic ? 'italic' : 'normal'; s.color = e.color; s.textAlign = e.align; s.lineHeight = LH; d.dir = 'auto'; d.textContent = e.text; }
   else if (e.t === 'rect') { s.background = e.fill; s.borderRadius = (e.r || 0) + 'px'; }
@@ -1062,12 +1084,12 @@ function render() {
   $('#dname').value === S.doc.name || document.activeElement === $('#dname') || ($('#dname').value = S.doc.name);
   $('#bUndo').disabled = !S.past.length; $('#bRedo').disabled = !S.future.length;
   $('#rail').innerHTML = TABS.map(([k, l]) => `<button data-act="tab" data-arg="${k}" aria-pressed="${S.tab === k}">${svg(ICONS[k])}${l}</button>`).join('');
-  renderPage(); renderOverlay();
+  renderPage(); renderOverlay(); initDrawLayer(); drawLayerSync();
   const e = selEl();
   renderBottom();
   $('#dkind').textContent = S.doc.kind ? '- ' + S.doc.kind : '';
   const side = $('#side');
-  side._nextKey = S.tab + (S.elView || '') + '|' + (e ? e.t : '') + '|' + S.ai.running + S.ai.step + '|' + S.fonts.source + '|' + S.ai.sugs.length;
+  side._nextKey = S.tab + (S.elView || '') + '|' + (S.tab === 'draw' ? '' : e ? e.t : '') + '|' + S.ai.running + S.ai.step + '|' + S.fonts.source + '|' + S.ai.sugs.length;
   keepFocus(side, sideHtml);
   const props = $('#props');
   props.classList.toggle('off', !S.propsOpen);
@@ -1125,6 +1147,7 @@ function sideHtml() {
     <p class="note">גופן לטקסט חדש: <b>${esc(S.defaultFont)}</b>. אפשר לשנות בלשונית "גופנים".</p>`;
   if (t === 'elements') return elementsHtml();
   if (t === 'photos') return photosHtml();
+  if (t === 'draw') return drawHtml();
   if (t === 'uploads') {
     const srcs = [...new Set(S.doc.pages.flatMap((p) => p.els.filter((x) => x.t === 'image' && x.src).map((x) => x.src)))];
     return `<h2>העלאות</h2>
@@ -1176,6 +1199,7 @@ function typeProps(e) {
   if (e.t === 'line') return `<h3>קו</h3>${rng('psw', 'עובי', 'psw', 1, Math.round(30 * K0), 0.5, e.sw || 4)}
     <label class="lbl">סגנון</label><div class="segs">${[['', 'רציף'], ['dash', 'מקווקו'], ['dot', 'מנוקד']].map(([v, l]) => `<button class="btn sm" data-act="lineSet" data-arg="dash:${v}" aria-pressed="${(e.dash || '') === v}">${l}</button>`).join('')}</div>
     ${[['ar', 'קצה ימני'], ['al', 'קצה שמאלי']].map(([k, l]) => `<label class="lbl">${l}</label><div class="segs">${[['', 'ללא'], ['arrow', 'חץ'], ['dot', 'עיגול']].map(([v, t]) => `<button class="btn sm" data-act="lineSet" data-arg="${k}:${v}" aria-pressed="${(e[k] || '') === v}">${t}</button>`).join('')}</div>`).join('')}`;
+  if (e.t === 'draw') return `<h3>${DRAW_TOOLS[e.tool] ? DRAW_TOOLS[e.tool].name : 'ציור'}</h3>` + rng('pbw', 'עובי', 'pbw', 1, 120, 0.5, e.bw || 4) + '<p class="note">כדי לצייר עוד, פתחו את לשונית "ציור".</p>';
   if (e.t === 'icon' && e.filled) return '';
   if (e.t === 'icon') return rng('pisw', 'עובי הקו', 'pisw', 0.75, 3.5, 0.25, e.isw || 2);
   if (e.t === 'frame') {
@@ -1246,7 +1270,7 @@ function del() { const id = S.sel; if (!id) return; commit((pg) => { pg.els = pg
 function centerText(o) { const k = K(); return { x: r1((S.doc.w - 360 * k) / 2), w: r1(360 * k), size: r1(o.size * k), y: r1(o.y * k + (S.doc.h - 440 * k) / 2) }; }
 
 const A = {
-  tab: (k) => { S.tab = k; render(); },
+  tab: (k) => { S.tab = k; if (k === 'draw') { DRW.paused = false; S.sel = null; } render(); },
   menu: (k, b) => { if ($('#menu').classList.contains('open') && S.menuKind === k) closeMenu(); else openMenu(k, b); },
   openResize: () => openNew('resize'),
   setResizeCopy: (v) => { S.resizeCopy = v === '1'; sizeList(); },
@@ -1324,6 +1348,10 @@ const A = {
   pxAdd: (i) => pxAdd(i),
   pxReset: () => { const n = PX_SRC[PX.src].name; if (!confirm('למחוק את מפתח ' + n + ' השמור ולהזין חדש?')) return; PX.keys[PX.src] = ''; PX.items = []; PX.started = false; localStorage.removeItem('mishtach:key:' + PX.src); if (PX.src === 'pexels') localStorage.removeItem('mishtach:pexels'); pxRefresh(); },
   pxSrc: (k) => { if (PX.src === k) return; PX.src = k; localStorage.setItem('mishtach:photoSrc', k); PX.items = []; PX.err = ''; PX.keyMsg = ''; PX.started = false; PX.seq++; PX.loading = false; if (pxNeedsKey()) pxRefresh(); else pxSearch(); },
+  drawTool: (k) => { DRW.tool = k; drawSave(); $('#side').innerHTML = drawHtml(); DRW.paused = false; drawLayerSync(); },
+  drawColor: (c) => { DRW.cfg[DRW.tool].c = c; drawSave(); $('#side').innerHTML = drawHtml(); },
+  drawPause: () => { DRW.paused = true; $('#side').innerHTML = drawHtml(); drawLayerSync(); },
+  drawResume: () => { DRW.paused = false; S.sel = null; render(); $('#side').innerHTML = drawHtml(); },
   elView: (v) => { S.elView = v || ''; render(); if (v === 'tabler') tbLoad(); },
   tbRetry: () => { TB.err = ''; tbLoad(); tbRefresh(); },
   tbStyle: (v) => { TB.filled = v === '1'; TB.limit = 120; tbRefresh(); },
@@ -1367,6 +1395,11 @@ const IN = {
   opacity: (v) => { patchEl(S.sel, { op: +v / 100 }, 'op'); const l = $('#props label[for=pop]'); if (l) l.textContent = 'שקיפות: ' + v + '%'; },
   tbQ: (v) => { TB.q = v; TB.limit = 120; tbRefresh(true); },
   tbCat: (v) => { TB.cat = +v; TB.limit = 120; tbRefresh(); },
+  drawW: (v) => { DRW.cfg[DRW.tool].w = +v; $('#dszv').textContent = v; drawSave(); drawRefreshSide(); },
+  drawOp: (v) => { DRW.cfg[DRW.tool].op = +v / 100; $('#dopv').textContent = v + '%'; drawSave(); drawRefreshSide(); },
+  drawEr: (v) => { DRW.er = +v; $('#dszv').textContent = v; drawSave(); },
+  drawColorPick: (v) => { DRW.cfg[DRW.tool].c = v.toUpperCase(); drawSave(); drawRefreshSide(); document.querySelectorAll('.dcolors [aria-pressed]').forEach((b) => b.setAttribute('aria-pressed', 'false')); },
+  pbw: (v) => { patchEl(S.sel, { bw: +v }, 'bw'); const l = $('#props label[for=pbw] span'); if (l) l.textContent = v; },
   pxQ: (v) => { PX.q = v.trim(); pxSearch(); },
   elQ: (v) => { S.elQ = v; const side = $('#side'); const pos = side.querySelector('#elq').selectionStart; side.innerHTML = elementsHtml(); const f = side.querySelector('#elq'); f.focus(); f.setSelectionRange(pos, pos); },
   pcolor: (v, el) => patchEl(S.sel, { [el.dataset.arg]: v }, 'pc' + el.dataset.arg),
@@ -1531,6 +1564,7 @@ document.addEventListener('keydown', (ev) => {
     return;
   }
   if (ev.key === 'Escape' && $('#menu').classList.contains('open')) { closeMenu(); return; }
+  if (ev.key === 'Escape' && drawing() && !document.querySelector('dialog[open]')) { A.drawPause(); return; }
   const typing = /INPUT|TEXTAREA|SELECT/.test(t.tagName) || t.isContentEditable;
   const mod = ev.ctrlKey || ev.metaKey;
   if (mod && ev.code === 'KeyS') { ev.preventDefault(); saveFile(); return; }
@@ -2133,7 +2167,7 @@ function scaleParts(parts, k) {
   return parts.map((p) => { const o = { ...p, x: r1(p.x * k), y: r1(p.y * k), w: r1(p.w * k), h: r1(p.h * k) }; if (p.size) o.size = r1(p.size * k); if (p.r) o.r = r1(p.r * k); if (p.sw) o.sw = r1(p.sw * k); if (p.parts) o.parts = scaleParts(p.parts, k); return o; });
 }
 const KEEP_RATIO = new Set(['image', 'flat', 'icon', 'ill', 'group']);
-const colorKey = (e) => (e.t === 'text' ? 'color' : e.t === 'line' || e.t === 'icon' ? 'stroke' : 'fill');
+const colorKey = (e) => (e.t === 'text' ? 'color' : e.t === 'line' || e.t === 'icon' || e.t === 'draw' ? 'stroke' : 'fill');
 
 /* ---------- הוספה מהספרייה ---------- */
 function addLib(o, nm) { const [k, dx, dy] = fitOffsets(); addEl({ ...scaleEl(o, k, dx, dy), nm }); }
@@ -2298,6 +2332,181 @@ async function pxAdd(i) {
   finally { PX.busy = ''; pxRefresh(); }
 }
 
+/* ---------- כלי ציור: עט, טוש, מדגיש, עיפרון, מחק ---------- */
+const DRAW_TOOLS = {
+  pen: { name: 'עט', c: '#1F2933', w: 6, op: 1, min: 1, max: 40, d: 'M4 20l3.5-1L19 7.5 16.5 5 5 16.5zM14.5 7l2.5 2.5' },
+  marker: { name: 'טוש', c: '#2563EB', w: 14, op: 1, min: 3, max: 80, d: 'M7 21l-2-2 2-6 8-8 4 4-8 8zM13 7l4 4M5 19l2-2' },
+  hl: { name: 'מדגיש', c: '#FACC15', w: 30, op: 0.45, min: 8, max: 120, d: 'M9 21H5v-3l9-9 3 3zM14 9l3-5 3 3-5 3M4 21h16' },
+  pencil: { name: 'עיפרון', c: '#52606D', w: 3, op: 0.85, min: 1, max: 16, d: 'M5 19l1.5-5L16 4.5 19.5 8 10 17.5zM14 6.5l3.5 3.5M5 19l3.5-1.5' }
+};
+const DRAW_COLORS = ['#1F2933', '#FFFFFF', '#E4572E', '#F2A541', '#FACC15', '#2E7D63', '#22C55E', '#2563EB', '#7C3AED', '#EC4899', '#8B5E3C', '#9AA5B1'];
+const DRW = (() => {
+  let saved = {}; try { saved = JSON.parse(localStorage.getItem('mishtach:draw') || '{}'); } catch (e) {}
+  const cfg = {}; for (const k in DRAW_TOOLS) cfg[k] = { c: DRAW_TOOLS[k].c, w: DRAW_TOOLS[k].w, op: DRAW_TOOLS[k].op, ...(saved.cfg && saved.cfg[k]) };
+  return { tool: saved.tool && (DRAW_TOOLS[saved.tool] || saved.tool === 'eraser') ? saved.tool : 'pen', cfg, er: saved.er || 24, paused: false, cur: null };
+})();
+const drawSave = () => localStorage.setItem('mishtach:draw', JSON.stringify({ tool: DRW.tool, cfg: DRW.cfg, er: DRW.er }));
+const drawing = () => S.tab === 'draw' && !DRW.paused && !S.home;
+
+/* קו המתאר של העט: רוחב משתנה לפי לחץ או מהירות */
+function penOutline(P0, bw) {
+  /* דגימה מחדש במרווחים שווים, כדי שהקו יהיה חלק ולא משונן */
+  const step = Math.max(0.6, bw * 0.3), P = [P0[0], P0[1], P0[2]];
+  let acc = 0;
+  for (let i = 3; i < P0.length; i += 3) {
+    const ax = P0[i - 3], ay = P0[i - 2], ap = P0[i - 1], bx = P0[i], by = P0[i + 1], bp = P0[i + 2], L = Math.hypot(bx - ax, by - ay);
+    let t = step - acc;
+    while (t <= L) { const u = t / L; P.push(ax + (bx - ax) * u, ay + (by - ay) * u, ap + (bp - ap) * u); t += step; }
+    acc = L - (t - step);
+  }
+  const lx = P0[P0.length - 3], ly = P0[P0.length - 2];
+  if (Math.hypot(lx - P[P.length - 3], ly - P[P.length - 2]) > step * 0.3) P.push(lx, ly, P0[P0.length - 1]);
+  const n = P.length / 3;
+  if (n < 2) { const r = Math.max(0.5, bw * (0.45 + 0.55 * P[2]) / 2); return `M${P[0] - r} ${P[1]}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0z`; }
+  const W = [];
+  for (let i = 0; i < n; i++) {
+    let p = 0, c = 0; for (let j = Math.max(0, i - 3); j <= Math.min(n - 1, i + 3); j++) { p += P[j * 3 + 2]; c++; } p /= c;
+    const taper = Math.min(1, (i + 1) / 5, (n - i) / 4);
+    W.push(Math.max(0.35, bw * (0.45 + 0.55 * p) * (0.5 + 0.5 * taper) / 2));
+  }
+  const L = [], R = [];
+  for (let i = 0; i < n; i++) {
+    const a = Math.max(0, i - 2), b = Math.min(n - 1, i + 2);
+    let tx = P[b * 3] - P[a * 3], ty = P[b * 3 + 1] - P[a * 3 + 1]; const l = Math.hypot(tx, ty) || 1; tx /= l; ty /= l;
+    const x = P[i * 3], y = P[i * 3 + 1], w = W[i];
+    L.push([x - ty * w, y + tx * w]); R.push([x + ty * w, y - tx * w]);
+  }
+  const f = (v) => Math.round(v * 10) / 10;
+  const curve = (pts) => { let s = ''; for (let i = 1; i < pts.length - 1; i++) { const m = [(pts[i][0] + pts[i + 1][0]) / 2, (pts[i][1] + pts[i + 1][1]) / 2]; s += `Q${f(pts[i][0])} ${f(pts[i][1])} ${f(m[0])} ${f(m[1])}`; } const z = pts[pts.length - 1]; return s + `L${f(z[0])} ${f(z[1])}`; };
+  const Rr = R.slice().reverse(), we = W[n - 1], ws = W[0];
+  return `M${f(L[0][0])} ${f(L[0][1])}` + curve(L) + `A${f(we)} ${f(we)} 0 0 0 ${f(Rr[0][0])} ${f(Rr[0][1])}` + curve(Rr) + `A${f(ws)} ${f(ws)} 0 0 0 ${f(L[0][0])} ${f(L[0][1])}Z`;
+}
+function strokeLine(P) {
+  const n = P.length / 3, f = (v) => Math.round(v * 10) / 10;
+  if (n === 1) return `M${f(P[0])} ${f(P[1])}l0.01 0`;
+  let s = `M${f(P[0])} ${f(P[1])}`;
+  for (let i = 1; i < n - 1; i++) s += `Q${f(P[i * 3])} ${f(P[i * 3 + 1])} ${f((P[i * 3] + P[i * 3 + 3]) / 2)} ${f((P[i * 3 + 1] + P[i * 3 + 4]) / 2)}`;
+  return s + `L${f(P[(n - 1) * 3])} ${f(P[(n - 1) * 3 + 1])}`;
+}
+const drawPathCache = new WeakMap();
+PRIM.draw = (e) => {
+  let d = drawPathCache.get(e.pts);
+  if (!d) { d = e.tool === 'pen' ? penOutline(e.pts, e.bw) : strokeLine(e.pts); drawPathCache.set(e.pts, d); }
+  const m = [e.w / (e.ow || e.w), 0, 0, e.h / (e.oh || e.h), 0, 0], k = mScale(m);
+  if (e.tool === 'pen') return [{ d, m, fill: e.stroke }];
+  return [{ d, m, fill: 'none', stroke: e.stroke, sw: e.bw * k, cap: e.tool === 'hl' ? 'square' : 'round' }];
+};
+
+function drawHtml() {
+  const t = DRW.tool, c = DRW.cfg[t], T = DRAW_TOOLS[t];
+  const tools = Object.entries(DRAW_TOOLS).map(([k, v]) => `<button class="dtool" data-act="drawTool" data-arg="${k}" aria-pressed="${t === k}"><svg class="i" viewBox="0 0 24 24" style="color:${k === 'hl' ? '#B48A00' : DRW.cfg[k].c === '#FFFFFF' ? '#1F2933' : DRW.cfg[k].c}">${`<path d="${v.d}"/>`}</svg>${v.name}</button>`).join('')
+    + `<button class="dtool" data-act="drawTool" data-arg="eraser" aria-pressed="${t === 'eraser'}"><svg class="i" viewBox="0 0 24 24"><path d="M8 20h12M4.5 15.5l9-9a2 2 0 0 1 2.8 0l2.2 2.2a2 2 0 0 1 0 2.8L11 19H8z"/></svg>מחק</button>`;
+  const body = t === 'eraser'
+    ? `<label class="lbl" for="dsz">גודל המחק: <span id="dszv">${DRW.er}</span></label><input id="dsz" type="range" min="6" max="120" value="${DRW.er}" data-in="drawEr">
+       <p class="note">גררו על קו כדי למחוק אותו. המחק מוחק רק ציורים, לא טקסט או תמונות.</p>`
+    : `<h3>צבע</h3><div class="dcolors">${DRAW_COLORS.map((x) => `<button class="sw" style="background:${x}${x === '#FFFFFF' ? ';box-shadow:inset 0 0 0 1px #CBD2D9' : ''}" data-act="drawColor" data-arg="${x}" aria-label="צבע ${x}" aria-pressed="${c.c.toUpperCase() === x}"></button>`).join('')}<label class="sw dcustom" title="צבע אחר" style="background:conic-gradient(#E4572E,#FACC15,#22C55E,#2563EB,#7C3AED,#E4572E)"><input type="color" value="${c.c}" data-in="drawColorPick" aria-label="צבע אחר"></label></div>
+       <label class="lbl" for="dsz">עובי: <span id="dszv">${c.w}</span></label><input id="dsz" type="range" min="${T.min}" max="${T.max}" value="${c.w}" data-in="drawW">
+       <label class="lbl" for="dop">שקיפות: <span id="dopv">${Math.round(c.op * 100)}%</span></label><input id="dop" type="range" min="10" max="100" value="${Math.round(c.op * 100)}" data-in="drawOp">
+       <div class="dprev" id="dprev">${drawPreview()}</div>`;
+  return `<h2>ציור</h2><div class="dtools">${tools}</div>${body}
+    ${DRW.paused ? '<button class="btn amber wide" style="margin-top:12px" data-act="drawResume">המשך ציור</button>' : '<button class="btn wide" style="margin-top:12px" data-act="drawPause">סיום ציור (Esc)</button>'}
+    <p class="note" style="margin-top:10px">ציירו ישירות על העמוד. עם Shift מקבלים קו ישר. כל משיכה נשמרת כאלמנט נפרד: אחרי "סיום ציור" אפשר לבחור אותה, להזיז, לשנות צבע ועובי. Ctrl+Z מבטל.</p>`;
+}
+function drawPreview() {
+  const t = DRW.tool; if (t === 'eraser') return '';
+  const c = DRW.cfg[t], P = []; for (let i = 0; i <= 24; i++) { const x = 14 + i * 9.5, y = 30 + Math.sin(i / 24 * Math.PI * 2) * 12; P.push(x, y, 0.35 + 0.6 * Math.sin(i / 24 * Math.PI)); }
+  const e = { tool: t, pts: P, bw: Math.min(c.w, 36), stroke: c.c, w: 1, h: 1, ow: 1, oh: 1 };
+  return `<svg viewBox="0 0 256 60" width="100%" height="60" aria-hidden="true" style="background:${c.c.toUpperCase() === '#FFFFFF' ? '#52606D' : '#fff'};border-radius:10px;border:1px solid var(--line)"><g opacity="${c.op}" style="${t === 'hl' ? 'mix-blend-mode:multiply' : ''}">${primSvg(PRIM.draw(e), 256, 60).replace(/^<svg[^>]*>|<\/svg>$/g, '')}</g></svg>`;
+}
+function drawRefreshSide() { const p = $('#dprev'); if (p) p.innerHTML = drawPreview(); }
+
+/* שכבת הציור מעל העמוד */
+function drawLayerSync() {
+  const L = $('#drawlayer'); if (!L) return;
+  const on = drawing(); L.style.display = on ? 'block' : 'none';
+  L.classList.toggle('eraser', DRW.tool === 'eraser');
+  $('#viewport') && $('#viewport').classList.toggle('drawing', on);
+}
+function drawPt(ev) { const r = $('#page').getBoundingClientRect(); return [(ev.clientX - r.left) / S.zoom, (ev.clientY - r.top) / S.zoom]; }
+function drawCursor(ev) {
+  const L = $('#drawlayer'), cu = $('#drawcur'); if (!cu || !drawing()) return;
+  const t = DRW.tool, sz = (t === 'eraser' ? DRW.er : DRW.cfg[t].w) * S.zoom, r = L.getBoundingClientRect();
+  Object.assign(cu.style, { display: 'block', width: sz + 'px', height: sz + 'px', left: ev.clientX - r.left - sz / 2 + 'px', top: ev.clientY - r.top - sz / 2 + 'px' });
+}
+function eraseAt(x, y) {
+  const pg = page(), rad = DRW.er / 2;
+  for (const e of pg.els) {
+    if (e.t !== 'draw' || e.hidden || e.locked || DRW.cur.del.has(e.id)) continue;
+    if (x < e.x - rad || x > e.x + e.w + rad || y < e.y - rad || y > e.y + e.h + rad) continue;
+    const sx = e.w / (e.ow || e.w), sy = e.h / (e.oh || e.h), lim = rad + e.bw * Math.sqrt(sx * sy) / 2, P = e.pts;
+    let cx = e.x + e.w / 2, cy = e.y + e.h / 2, lx = x, ly = y;
+    if (e.rot) { const a = -e.rot * Math.PI / 180, dx = x - cx, dy = y - cy; lx = cx + dx * Math.cos(a) - dy * Math.sin(a); ly = cy + dx * Math.sin(a) + dy * Math.cos(a); }
+    for (let i = 0; i < P.length; i += 3) {
+      const ax = e.x + P[i] * sx, ay = e.y + P[i + 1] * sy;
+      const bx = i + 3 < P.length ? e.x + P[i + 3] * sx : ax, by = i + 3 < P.length ? e.y + P[i + 4] * sy : ay;
+      const vx = bx - ax, vy = by - ay, l2 = vx * vx + vy * vy, u = l2 ? Math.max(0, Math.min(1, ((lx - ax) * vx + (ly - ay) * vy) / l2)) : 0;
+      if (Math.hypot(lx - ax - u * vx, ly - ay - u * vy) <= lim) { DRW.cur.del.add(e.id); const n = nodeCache.get(e); if (n) n.style.visibility = 'hidden'; break; }
+    }
+  }
+}
+function drawLive() {
+  const c = DRW.cur, sv = $('#drawlive');
+  const e = { tool: DRW.tool, pts: c.shift ? [c.pts[0], c.pts[1], c.pts[2], c.end[0], c.end[1], c.pts[2]] : c.pts, bw: c.cfg.w, stroke: c.cfg.c, w: 1, h: 1, ow: 1, oh: 1 };
+  const z = S.zoom;
+  sv.setAttribute('viewBox', `0 0 ${S.doc.w} ${S.doc.h}`); sv.setAttribute('width', S.doc.w * z); sv.setAttribute('height', S.doc.h * z);
+  sv.innerHTML = `<g opacity="${c.cfg.op}" style="${DRW.tool === 'hl' ? 'mix-blend-mode:multiply' : ''}">` + primSvg(PRIM.draw(e), 1, 1).replace(/^<svg[^>]*>|<\/svg>$/g, '') + '</g>';
+}
+function drawDown(ev) {
+  if (ev.button !== 0 || !drawing()) return;
+  ev.preventDefault(); ev.stopPropagation();
+  const L = $('#drawlayer'); L.setPointerCapture(ev.pointerId);
+  const [x, y] = drawPt(ev);
+  if (S.sel) { S.sel = null; renderOverlay(); }
+  if (DRW.tool === 'eraser') { DRW.cur = { er: true, del: new Set() }; eraseAt(x, y); return; }
+  const pr = ev.pointerType === 'pen' && ev.pressure > 0 ? ev.pressure : 0.6;
+  DRW.cur = { pts: [x, y, pr], cfg: { ...DRW.cfg[DRW.tool] }, last: [x, y, ev.timeStamp], pen: ev.pointerType === 'pen', shift: ev.shiftKey, end: [x, y] };
+  drawLive();
+}
+function drawMove(ev) {
+  drawCursor(ev);
+  const c = DRW.cur; if (!c) return;
+  const evs = ev.getCoalescedEvents ? ev.getCoalescedEvents() : [ev];
+  for (const e2 of (evs.length ? evs : [ev])) {
+    const [x, y] = drawPt(e2);
+    if (c.er) { eraseAt(x, y); continue; }
+    c.shift = ev.shiftKey; c.end = [x, y];
+    const [lx, ly, lt] = c.last, dist = Math.hypot(x - lx, y - ly);
+    if (dist < 1.2 / S.zoom) continue;
+    let p;
+    if (c.pen && e2.pressure > 0) p = e2.pressure;
+    else { const v = dist * S.zoom / Math.max(1, e2.timeStamp - lt); const prev = c.pts[c.pts.length - 1]; p = prev * 0.7 + Math.max(0.25, Math.min(1, 1.05 - v * 0.35)) * 0.3; }
+    c.pts.push(x, y, p); c.last = [x, y, e2.timeStamp];
+  }
+  if (!c.er) drawLive();
+}
+function drawUp() {
+  const c = DRW.cur; if (!c) return; DRW.cur = null; $('#drawlive').innerHTML = '';
+  if (c.er) { if (c.del.size) commit((pg) => { pg.els = pg.els.filter((e) => !c.del.has(e.id)); }); return; }
+  let P = c.shift ? [c.pts[0], c.pts[1], c.pts[2], c.end[0], c.end[1], c.pts[2]] : c.pts;
+  if (!c.shift && P.length > 9) { const Q = [P[0], P[1], P[2]]; for (let i = 3; i < P.length - 3; i += 3) Q.push((P[i - 3] + 2 * P[i] + P[i + 3]) / 4, (P[i - 2] + 2 * P[i + 1] + P[i + 4]) / 4, P[i + 2]); Q.push(...P.slice(-3)); P = Q; }
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (let i = 0; i < P.length; i += 3) { x0 = Math.min(x0, P[i]); y0 = Math.min(y0, P[i + 1]); x1 = Math.max(x1, P[i]); y1 = Math.max(y1, P[i + 1]); }
+  const pad = c.cfg.w / 2 + 2; x0 -= pad; y0 -= pad; x1 += pad; y1 += pad;
+  const pts = []; for (let i = 0; i < P.length; i += 3) pts.push(r1(P[i] - x0), r1(P[i + 1] - y0), Math.round(P[i + 2] * 100) / 100);
+  const w = r1(x1 - x0), h = r1(y1 - y0);
+  const e = mk({ t: 'draw', tool: DRW.tool, pts, bw: c.cfg.w, stroke: c.cfg.c, op: c.cfg.op, x: r1(x0), y: r1(y0), w, h, ow: w, oh: h, nm: DRAW_TOOLS[DRW.tool].name });
+  commit((pg) => pg.els.push(e));
+}
+function initDrawLayer() {
+  const wrap = $('#pagewrap'); if ($('#drawlayer')) return;
+  const L = document.createElement('div'); L.id = 'drawlayer'; L.setAttribute('aria-hidden', 'true');
+  L.innerHTML = '<svg id="drawlive" style="position:absolute;top:0;left:0;pointer-events:none;overflow:visible"></svg><div id="drawcur"></div>';
+  wrap.appendChild(L);
+  L.addEventListener('pointerdown', drawDown); L.addEventListener('pointermove', drawMove);
+  L.addEventListener('pointerup', drawUp); L.addEventListener('pointercancel', drawUp);
+  L.addEventListener('pointerleave', () => { if (!DRW.cur) $('#drawcur').style.display = 'none'; });
+}
+
 /* ---------- אפליקציה מותקנת (PWA) ---------- */
 const IS_HTTP = /^https?:$/.test(location.protocol);
 const IS_APP = matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: window-controls-overlay)').matches;
@@ -2316,7 +2525,7 @@ A.installApp = async () => {
 };
 
 /* ---------- גרסה ועדכונים ---------- */
-const APP_VERSION = '1.5.1';
+const APP_VERSION = '1.6.0';
 const verNum = (v) => String(v).split('.').map((x) => +x || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 const UPD = { ver: null, files: null, dismissed: null, last: 0 };
