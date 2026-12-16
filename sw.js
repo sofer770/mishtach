@@ -1,0 +1,43 @@
+/* משטח: עובד גם בלי השרת המקומי, מהעותק השמור */
+const V = 'mishtach-v2';
+const FONTS = 'mishtach-fonts';
+const CORE = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png'];
+
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(V).then((c) => c.addAll(CORE)).then(() => self.skipWaiting()));
+});
+
+self.addEventListener('activate', (e) => {
+  e.waitUntil(caches.keys()
+    .then((ks) => Promise.all(ks.filter((k) => k !== V && k !== FONTS).map((k) => caches.delete(k))))
+    .then(() => self.clients.claim()));
+});
+
+self.addEventListener('fetch', (e) => {
+  const req = e.request;
+  if (req.method !== 'GET') return;
+  const u = new URL(req.url);
+  if (u.origin === location.origin && u.searchParams.has('v-check')) return; // בדיקת גרסה: ישר מהשרת
+  if (u.origin === location.origin) {
+    const key = req.mode === 'navigate' ? './index.html' : req;
+    const net = fetch(req).then(async (r) => {
+      if (r.ok) { const c = await caches.open(V); await c.put(key, r.clone()); }
+      return r;
+    }).catch(() => null);
+    e.waitUntil(net);
+    e.respondWith((async () => {
+      const hit = await caches.match(key, { ignoreSearch: true });
+      if (hit) return hit;
+      const r = await net;
+      return r ? r.clone() : new Response('משטח לא זמין כרגע', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+    })());
+  } else if (/^fonts\.(googleapis|gstatic)\.com$/.test(u.hostname)) {
+    e.respondWith((async () => {
+      const c = await caches.open(FONTS);
+      const hit = await c.match(req);
+      if (hit) return hit;
+      try { const r = await fetch(req); if (r.ok || r.type === 'opaque') await c.put(req, r.clone()); return r; }
+      catch (x) { return new Response('', { status: 504 }); }
+    })());
+  }
+});
