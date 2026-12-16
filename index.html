@@ -117,6 +117,10 @@ input[type=range]{width:100%;accent-color:var(--ink)}
 .dcolors .sw[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:2px}
 .dcustom{position:relative;cursor:pointer;display:block}.dcustom input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
 .dprev{margin-top:10px}
+.dgrid{display:grid;gap:2px;overflow-x:auto;max-height:260px;overflow-y:auto}.dcell{height:30px;padding:0 4px;font-size:12px;min-width:0;width:100%}.dcell.dh{font-weight:700;background:var(--soft,#F0F4F8)}
+.chtypes,.tstyles{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}.chtypes button,.tstyles button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 2px;border:1px solid #CBD2D9;border-radius:8px;background:#fff;font:inherit;font-size:11px;cursor:pointer;color:inherit}.chtypes button[aria-pressed=true],.tstyles button[aria-pressed=true]{border-color:#F2A541;box-shadow:0 0 0 2px #F2A541}
+.pals{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}.pals button{display:flex;height:26px;border:1px solid #CBD2D9;border-radius:6px;overflow:hidden;padding:0;cursor:pointer}.pals button i{flex:1}.pals button[aria-pressed=true]{box-shadow:0 0 0 2px #F2A541}
+details.paste{margin-top:8px}details.paste summary{cursor:pointer;font-size:13px}
 .cathead{display:flex;align-items:center;justify-content:space-between;margin-top:14px}.cathead h3{margin:0}.cathead .btn{flex:0 0 auto;height:28px}
 .libgrid.catrow{grid-template-columns:repeat(4,1fr);margin-top:6px}
 .frch{font:800 44px Rubik,Heebo,sans-serif;color:#9AA5B1;line-height:1}
@@ -557,7 +561,7 @@ const ICONS = {
 };
 const TABS = [['ai', 'AI'], ['templates', 'תבניות'], ['text', 'טקסט'], ['elements', 'אלמנטים'], ['photos', 'תמונות'], ['draw', 'ציור'], ['uploads', 'העלאות'], ['bg', 'רקע'], ['fonts', 'גופנים'], ['layers', 'שכבות']];
 const svg = (d) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
-const KIND = { text: 'טקסט', rect: 'מלבן', circle: 'עיגול', image: 'תמונה', flat: 'תמונה שטוחה (הדגמה)' , shape: 'צורה', line: 'קו', icon: 'אייקון', ill: 'איור', frame: 'מסגרת', group: 'קבוצה', draw: 'ציור', deco: 'קישוט'};
+const KIND = { chart: 'תרשים', table: 'טבלה', text: 'טקסט', rect: 'מלבן', circle: 'עיגול', image: 'תמונה', flat: 'תמונה שטוחה (הדגמה)' , shape: 'צורה', line: 'קו', icon: 'אייקון', ill: 'איור', frame: 'מסגרת', group: 'קבוצה', draw: 'ציור', deco: 'קישוט'};
 const isRtlChar = /[֐-ࣿיִ-﷿ﹰ-﻿]/;
 const isLtrChar = /[A-Za-zÀ-ɏͰ-ϿЀ-ӿ]/;
 function paraDir(s) { for (const ch of s) { if (isRtlChar.test(ch)) return 'rtl'; if (isLtrChar.test(ch)) return 'ltr'; } return 'rtl'; }
@@ -696,6 +700,7 @@ function scaleEl(o, k, dx = 0, dy = 0) {
   e.x = r1(e.x * k + dx); e.y = r1(e.y * k + dy); e.w = r1(e.w * k); e.h = r1(e.h * k); e.size = r1(e.size * k); e.r = r1((e.r || 0) * k);
   if (o.parts) e.parts = o.parts.map((p) => scaleEl(p, k));
   if (e.sw) e.sw = r1(e.sw * k);
+  if (e.t === 'table' && e.fs) e.fs = r1(e.fs * k);
   return e;
 }
 function fitOffsets() { const k = K(); return [k, (S.doc.w - 440 * k) / 2, (S.doc.h - 440 * k) / 2]; }
@@ -947,6 +952,8 @@ async function drawEl(ctx, e) {
     const s = Math.max(e.w / img.naturalWidth, e.h / img.naturalHeight); const sw = e.w / s, sh = e.h / s;
     ctx.drawImage(img, (img.naturalWidth - sw) / 2, (img.naturalHeight - sh) / 2, sw, sh, e.x, e.y, e.w, e.h);
   } else if (e.t === 'flat') { ctx.translate(e.x, e.y); ctx.beginPath(); ctx.rect(0, 0, e.w, e.h); ctx.clip(); for (const p of e.parts) await drawEl(ctx, p); }
+  else if (e.t === 'chart') { ctx.translate(e.x, e.y); drawChart(ctx, e); }
+  else if (e.t === 'table') { ctx.translate(e.x, e.y); drawTable(ctx, e); }
   else if (PRIM[e.t]) { ctx.translate(e.x, e.y); drawPrims(ctx, PRIM[e.t](e)); }
   else if (e.t === 'frame') await drawFrame(ctx, e);
   else if (e.t === 'group') { ctx.translate(e.x, e.y); for (const p of e.parts) await drawEl(ctx, p); }
@@ -954,7 +961,7 @@ async function drawEl(ctx, e) {
 }
 async function ensureFonts(pg) {
   const loads = [];
-  const walk = (els) => els.forEach((e) => { if (e.t === 'text') loads.push(document.fonts.load(`${e.italic ? 'italic ' : ''}${e.weight} ${e.size}px "${e.font}"`, e.text).catch(() => {})); if (e.parts) walk(e.parts); });
+  const walk = (els) => els.forEach((e) => { if (e.t === 'text') loads.push(document.fonts.load(`${e.italic ? 'italic ' : ''}${e.weight} ${e.size}px "${e.font}"`, e.text).catch(() => {})); if (e.t === 'chart' || e.t === 'table') ['400', '700', '800'].forEach((w) => loads.push(document.fonts.load(`${w} 16px "${e.font || 'Heebo'}"`, 'אבג123').catch(() => {}))); if (e.parts) walk(e.parts); });
   walk(pg.els); await Promise.all(loads); await document.fonts.ready;
 }
 async function renderCanvas(pg, scale) {
@@ -987,6 +994,8 @@ function elNode(e, forPrint) {
   else if (e.t === 'circle') { s.background = e.fill; s.borderRadius = '50%'; }
   else if (e.t === 'image') { s.borderRadius = (e.r || 0) + 'px'; s.overflow = 'hidden'; if (e.src) { const im = new Image(); im.alt = ''; im.src = e.src; im.draggable = false; d.appendChild(im); } else d.innerHTML = '<div class="ph">תמונה</div>'; }
   else if (e.t === 'flat') { s.overflow = 'hidden'; e.parts.forEach((p) => { const n = elNode(p, true); n.style.pointerEvents = 'none'; d.appendChild(n); }); if (!forPrint) { const b = document.createElement('div'); b.className = 'badge'; b.textContent = 'תמונה שטוחה · PNG'; b.style.fontSize = Math.round(11 * K()) + 'px'; d.appendChild(b); } }
+  else if (e.t === 'chart') canvasNode(e, d, forPrint, drawChart);
+  else if (e.t === 'table') canvasNode(e, d, forPrint, drawTable);
   else if (PRIM[e.t]) d.innerHTML = primSvg(PRIM[e.t](e), e.w, e.h);
   else if (e.t === 'frame') d.innerHTML = frameSvg(e, forPrint);
   else if (e.t === 'group') { const g = document.createElement('div'); g.className = 'gin'; g.style.width = e.w + 'px'; g.style.height = e.h + 'px'; e.parts.forEach((p) => { const n = elNode(p, true); n.style.pointerEvents = 'none'; g.appendChild(n); }); d.appendChild(g); }
@@ -1249,11 +1258,13 @@ function propsHtml() {
       <button class="btn sm" data-act="underline" aria-pressed="${!!e.ul}" aria-label="קו תחתון" title="קו תחתון" style="text-decoration:underline">ק</button>
       ${[['right', 'ימין'], ['center', 'מרכז'], ['left', 'שמאל']].map(([v, l]) => `<button class="btn sm" data-act="align" data-arg="${v}" aria-pressed="${e.align === v}">${l}</button>`).join('')}
     </div>`;
-  if (e.t !== 'flat' && e.t !== 'group') h += `<h3>${e.t === 'frame' ? 'צבע רקע (כשאין תמונה)' : 'צבע'}</h3><div class="grid5">${SW.map((c) => `<button class="sw" style="background:${c}" data-act="color" data-arg="${c}" aria-label="צבע ${c}" aria-pressed="${col === c}"></button>`).join('')}</div>
+  if (!['flat', 'group', 'chart', 'table'].includes(e.t)) h += `<h3>${e.t === 'frame' ? 'צבע רקע (כשאין תמונה)' : 'צבע'}</h3><div class="grid5">${SW.map((c) => `<button class="sw" style="background:${c}" data-act="color" data-arg="${c}" aria-label="צבע ${c}" aria-pressed="${col === c}"></button>`).join('')}</div>
     <label class="lbl" for="pcol">צבע אחר</label><input id="pcol" type="color" class="field" style="padding:2px" value="${/^#[0-9a-f]{6}$/i.test(col) ? col : '#000000'}" data-in="colorPick">`;
   if (e.t === 'image') h += `<div class="row" style="margin-top:10px"><button class="btn sm" data-act="replaceImg">החלפת תמונה</button><button class="btn sm" data-act="tab" data-arg="ai">כלי AI</button></div>`;
   if (e.t === 'flat') h += `<button class="btn amber wide" data-act="tab" data-arg="ai">פירוק לשכבות</button>`;
   if (isT) h += textFxProps(e);
+  if (e.t === 'chart') h += chartProps(e);
+  if (e.t === 'table') h += tableProps(e);
   h += typeProps(e);
   h += `<h3>מיקום וגודל</h3><div class="grid2">
     <div><label class="lbl" for="px">X</label><input id="px" type="number" class="field" value="${Math.round(e.x)}" data-in="num" data-arg="x"></div>
@@ -1336,7 +1347,7 @@ const A = {
   selLayer: (id) => { S.sel = id; render(); },
   toggleHide: (id) => { const e = page().els.find((x) => x.id === id); patchEl(id, { hidden: !e.hidden }); },
   toggleLock: (id) => { const e = page().els.find((x) => x.id === id); patchEl(id, { locked: !e.locked }); },
-  font: (f) => { const e = selEl(); if (e && e.t === 'text') patchEl(e.id, { font: f }); else { S.defaultFont = f; localStorage.setItem('mishtach:defFont', f); render(); toast('הגופן ' + f + ' ישמש לטקסט חדש.'); } },
+  font: (f) => { const e = selEl(); if (e && e.t === 'text') patchEl(e.id, { font: f }); else if (e && e.t === 'chart') patchEl(e.id, { font: f }); else if (e && e.t === 'table') patchTable(e, { font: f }); else { S.defaultFont = f; localStorage.setItem('mishtach:defFont', f); render(); toast('הגופן ' + f + ' ישמש לטקסט חדש.'); } },
   loadLocalFonts: () => loadLocalFonts(true),
   bold: () => { const e = selEl(); patchEl(e.id, { weight: e.weight >= 700 ? 400 : 800 }); },
   italic: () => { const e = selEl(); patchEl(e.id, { italic: !e.italic }); },
@@ -1366,6 +1377,19 @@ const A = {
   drawPause: () => { DRW.paused = true; $('#side').innerHTML = drawHtml(); drawLayerSync(); },
   drawResume: () => { DRW.paused = false; S.sel = null; render(); $('#side').innerHTML = drawHtml(); },
   elView: (v) => { S.elView = v || ''; S.elLim = 160; render(); $('#side').scrollTop = 0; if (v === 'tabler') tbLoad(); },
+  addChart: (k) => addChart(k),
+  addTable: (i) => addTable(i),
+  chType: (k) => { const e = selEl(), was = e.ct === 'progress', now = k === 'progress', o = { ct: k }; if (was !== now) o.data = chartSample(k); patchEl(e.id, o); },
+  chRow: (dd) => { const e = selEl(), d = JSON.parse(JSON.stringify(e.data)); if (+dd > 0) { d.labels.push('חדש'); d.series.forEach((s) => s.v.push(0)); } else if (d.labels.length > 1) { d.labels.pop(); d.series.forEach((s) => s.v.pop()); } patchEl(e.id, { data: d }); },
+  chSer: (dd) => { const e = selEl(), d = JSON.parse(JSON.stringify(e.data)); if (+dd > 0) d.series.push({ n: 'סדרה ' + (d.series.length + 1), v: d.labels.map(() => 0) }); else if (d.series.length > 1) d.series.pop(); patchEl(e.id, { data: d }); },
+  chPaste: () => { const e = selEl(), rows = parseGrid($('#chpaste').value); if (rows.length < 2 || rows[0].length < 2) { toast('צריך לפחות שתי שורות ושתי עמודות (שמות וערכים)'); return; } patchEl(e.id, { data: { title: e.data.title, ...chartFromRows(rows) } }); toast('הנתונים הוחלפו'); },
+  chPal: (i) => patchEl(S.sel, { pal: +i }),
+  chTog: (k) => { const e = selEl(); patchEl(e.id, { [k]: k === 'ltr' ? !e.ltr : e[k] === false }); },
+  tbRow: (dd) => { const e = selEl(), rows = e.rows.map((r) => r.slice()); if (+dd > 0) rows.push(Array(rows[0].length).fill('')); else if (rows.length > 1) rows.pop(); patchTable(e, { rows }); },
+  tbCol: (dd) => { const e = selEl(); let rows = e.rows.map((r) => r.slice()); if (+dd > 0) rows.forEach((r) => r.push('')); else if (rows[0].length > 1) rows.forEach((r) => r.pop()); patchTable(e, { rows, cw: null }); },
+  tbPaste: () => { const e = selEl(), rows = parseGrid($('#tbpaste').value); if (!rows.length) { toast('לא נמצא תוכן להדבקה'); return; } const nc = Math.max(...rows.map((r) => r.length)); patchTable(e, { rows: rows.map((r) => Array.from({ length: nc }, (_, i) => r[i] ?? '')), cw: null }); toast('התוכן הוחלף'); },
+  tbStyleSet: (i) => patchTable(selEl(), { ts: +i, hbc: null }),
+  tbTog: (k) => { const e = selEl(); patchTable(e, { [k]: k === 'ltr' ? !e.ltr : k === 'al' ? (e.al === 'center' ? 'right' : 'center') : e[k] === false }); },
   elMore: () => { S.elLim = (S.elLim || 160) + 320; elRefresh(); },
   letSt: (k) => { S.letSt = k; elRefresh(); },
   frJump: (k) => { const h = $('#frc-' + k); if (h) h.scrollIntoView({ block: 'start', behavior: 'smooth' }); },
@@ -1421,6 +1445,13 @@ const IN = {
   drawOp: (v) => { DRW.cfg[DRW.tool].op = +v / 100; $('#dopv').textContent = v + '%'; drawSave(); drawRefreshSide(); },
   drawEr: (v) => { DRW.er = +v; $('#dszv').textContent = v; drawSave(); },
   drawColorPick: (v) => { DRW.cfg[DRW.tool].c = v.toUpperCase(); drawSave(); drawRefreshSide(); document.querySelectorAll('.dcolors [aria-pressed]').forEach((b) => b.setAttribute('aria-pressed', 'false')); },
+  chCell: (v, el) => { const e = selEl(), [r, c] = el.dataset.arg.split(',').map(Number), d = JSON.parse(JSON.stringify(e.data)); if (!r && !c) return; if (!r) d.series[c - 1].n = v; else if (!c) d.labels[r - 1] = v; else d.series[c - 1].v[r - 1] = parseFloat(String(v).replace(/[,%₪$]/g, '')) || 0; patchEl(e.id, { data: d }, 'chc' + r + ',' + c); },
+  chTitle: (v) => { const e = selEl(); patchEl(e.id, { data: { ...e.data, title: v } }, 'chti'); },
+  chFs: (v, el) => { patchEl(S.sel, { fs: +v }, 'chfs'); el.previousElementSibling.querySelector('span').textContent = v + '%'; },
+  chTc: (v) => patchEl(S.sel, { tcol: v }, 'chtc'),
+  tbCell: (v, el) => { const e = selEl(), [r, c] = el.dataset.arg.split(',').map(Number), rows = e.rows.map((x) => x.slice()); rows[r][c] = v; patchTable(e, { rows, _k: 'tbc' + r + ',' + c }); },
+  tbFs: (v, el) => { patchTable(selEl(), { fs: +v, _k: 'tbfs' }); el.previousElementSibling.querySelector('span').textContent = v; },
+  tbHc: (v) => patchTable(selEl(), { hbc: v, _k: 'tbhc' }),
   pdsw: (v, el) => { patchEl(S.sel, { dsw: +v }, 'dsw'); el.previousElementSibling.querySelector('span').textContent = v; },
   pbw: (v) => { patchEl(S.sel, { bw: +v }, 'bw'); const l = $('#props label[for=pbw] span'); if (l) l.textContent = v; },
   pxQ: (v) => { PX.q = v.trim(); pxSearch(); },
@@ -1553,14 +1584,14 @@ $('#pagewrap').addEventListener('pointermove', (ev) => {
     w = Math.max(8, w); h = Math.max(2, h);
     if (o.t === 'line') { h = o.h; y = o.y; }
     if (o.t === 'group' && n.firstChild) n.firstChild.style.transform = `scale(${w / o.w},${h / o.h})`;
-    drag.cur = o.t === 'text' ? { x: r1(x), w: r1(w) } : { x: r1(x), y: r1(y), w: r1(w), h: r1(h) };
+    drag.cur = o.t === 'text' || o.t === 'table' ? { x: r1(x), w: r1(w) } : { x: r1(x), y: r1(y), w: r1(w), h: r1(h) };
     n.style.left = drag.cur.x + 'px'; n.style.width = drag.cur.w + 'px';
     if (o.t !== 'text') { n.style.top = drag.cur.y + 'px'; n.style.height = drag.cur.h + 'px'; } else textH[o.id] = n.offsetHeight;
   }
   const tmp = { ...page().els.find((x) => x.id === drag.id), ...drag.cur };
   const pg = page(); const idx = pg.els.findIndex((x) => x.id === drag.id); const save = pg.els[idx]; pg.els[idx] = tmp; renderOverlay(guides); pg.els[idx] = save;
 });
-function endDrag() { if (!drag) return; const d = drag; drag = null; if (d.moved && d.cur) { const el = page().els.find((x) => x.id === d.id); if (el && el.t === 'group' && d.mode === 'resize') d.cur.parts = scaleParts(el.parts, d.cur.w / el.w); patchEl(d.id, d.cur); } else renderOverlay(); }
+function endDrag() { if (!drag) return; const d = drag; drag = null; if (d.moved && d.cur) { const el = page().els.find((x) => x.id === d.id); if (el && el.t === 'group' && d.mode === 'resize') d.cur.parts = scaleParts(el.parts, d.cur.w / el.w); if (el && el.t === 'table' && d.mode === 'resize') d.cur.h = r1(tableH({ ...el, ...d.cur })); patchEl(d.id, d.cur); } else renderOverlay(); }
 $('#pagewrap').addEventListener('pointerup', endDrag);
 $('#pagewrap').addEventListener('pointercancel', endDrag);
 $('#pagewrap').addEventListener('dblclick', (ev) => {
@@ -2205,7 +2236,7 @@ function scaleParts(parts, k) {
   return parts.map((p) => { const o = { ...p, x: r1(p.x * k), y: r1(p.y * k), w: r1(p.w * k), h: r1(p.h * k) }; if (p.size) o.size = r1(p.size * k); if (p.r) o.r = r1(p.r * k); if (p.sw) o.sw = r1(p.sw * k); if (p.parts) o.parts = scaleParts(p.parts, k); return o; });
 }
 const KEEP_RATIO = new Set(['image', 'flat', 'icon', 'ill', 'group']);
-const colorKey = (e) => (e.t === 'text' ? 'color' : e.t === 'line' || e.t === 'icon' || e.t === 'draw' ? 'stroke' : 'fill');
+const colorKey = (e) => (e.t === 'chart' ? 'tcol' : e.t === 'table' ? 'hbc' : e.t === 'text' ? 'color' : e.t === 'line' || e.t === 'icon' || e.t === 'draw' ? 'stroke' : 'fill');
 
 /* ---------- הוספה מהספרייה ---------- */
 function addLib(o, nm) { const [k, dx, dy] = fitOffsets(); addEl({ ...scaleEl(o, k, dx, dy), nm }); }
@@ -2530,7 +2561,8 @@ function fontsChanged() {
   clearTimeout(fontsT);
   fontsT = setTimeout(() => {
     if (!S.doc || S.home) return;
-    for (const e of page().els) if (e.t === 'text' && e.curve) nodeCache.delete(e);
+    for (const e of page().els) if ((e.t === 'text' && e.curve) || e.t === 'chart' || e.t === 'table') nodeCache.delete(e);
+    for (const e of page().els) if (e.t === 'table') { const h = r1(tableH(e)); if (Math.abs(h - e.h) > 0.5) e.h = h; }
     renderPage(); renderOverlay();
   }, 120);
 }
@@ -2851,6 +2883,7 @@ const EMO_CATS = ['people', 'animals', 'food', 'life', 'edu', 'symbols', 'letter
 const svgUrlCache = new Map();
 function emoUrl(cat, i) { const k = cat + i; let u = svgUrlCache.get(k); if (!u) { u = 'data:image/svg+xml,' + encodeURIComponent(EMO[cat][i][3]); svgUrlCache.set(k, u); } return u; }
 const EL_CATS = [
+  ['charts', 'תרשימים'], ['tables', 'טבלאות'],
   ['deco', 'צורות ואלמנטים דקורטיביים'], ['3d', 'תלת מימד'], ['symbols', 'סמלים ומדבקות'], ['life', 'עבודה וסגנון חיים'], ['people', "דמויות ואימוג'י"],
   ['animals', 'בעלי חיים וטבע'], ['edu', 'חינוך'], ['letters', 'אותיות ומספרים'], ['food', 'אוכל ושתייה'], ['ills', 'איורי בריאות טבעית'],
   ['lines', 'קווים וחיצים'], ['icons', 'אייקונים'], ['frames', 'מסגרות לתמונות'], ['grids', 'רשתות לתמונות']
@@ -2867,6 +2900,8 @@ function catItems(key, full) {
   const decoB = () => Object.entries(DECOR).map(([k, v]) => libBtn('addDecor', k, v[0], libPreview(PRIM.deco({ dk: k, w: 56, h: 56, fill: '#2E7D63' }))));
   const sticks = () => STICKERS.map((s, i) => libBtn('addSticker', i, 'מדבקה ' + s[0], `<span class="stk" style="background:${s[3][0].fill};${s[3][0].fill === '#FFFFFF' ? 'color:#1F2933;box-shadow:inset 0 0 0 2px #1F2933' : ''}">${esc(s[0])}</span>`));
   const join = (...l) => (l.some((x) => x === null) ? null : [].concat(...l));
+  if (key === 'charts') return chartItems();
+  if (key === 'tables') return tableItems();
   if (key === 'deco') return full ? decoB().concat(shapeB()) : decoB();
   if (key === 'lines') return LINES.map(([n, o], i) => libBtn('addLine', i, n, libPreview(PRIM.line({ w: 56, h: 56, stroke: '#1F2933', ...o, sw: Math.min(o.sw, 6) })), 'wide'));
   if (key === 'icons') return Object.entries(ICONS2).map(([k, v]) => libBtn('addIcon', k, v[0], libPreview(PRIM.icon({ ic: k, w: 56, h: 56, stroke: '#1F2933', isw: 2 }))));
@@ -2964,6 +2999,206 @@ async function add3d(i) {
   } catch (e) { toast('הוספת האלמנט נכשלה. בדקו את החיבור לאינטרנט.'); }
 }
 
+/* ---------- תרשימים וטבלאות (מצוירים על קנבס: אותו ציור בעורך ובייצוא) ---------- */
+const PALETTES = [['טבע', ['#2E7D63', '#F2A541', '#E4572E', '#2563EB', '#7C3AED', '#8B5E3C']], ['חם', ['#E4572E', '#F2A541', '#FACC15', '#EC4899', '#8B5E3C', '#7C3AED']], ['קר', ['#2563EB', '#0EA5E9', '#22C55E', '#7C3AED', '#14B8A6', '#1F2933']], ['פסטל', ['#7FC8B0', '#F5C77E', '#F29E94', '#93B4F0', '#BBA3E8', '#E9D27A']], ['כהה', ['#1F2933', '#52606D', '#9AA5B1', '#2E7D63', '#F2A541', '#E4572E']]];
+const CHART_TYPES = [['bar', 'עמודות'], ['stack', 'עמודות מוערמות'], ['hbar', 'עמודות אופקיות'], ['line', 'קווים'], ['area', 'שטח'], ['pie', 'עוגה'], ['donut', 'טבעת'], ['progress', 'התקדמות']];
+const MONTHS = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני'];
+const CHART_SAMPLE = {
+  bar: { title: 'מטופלים וסדנאות', labels: MONTHS.slice(0, 5), series: [{ n: 'מטופלים', v: [24, 32, 28, 41, 46] }, { n: 'סדנאות', v: [8, 12, 10, 15, 18] }] },
+  line: { title: 'צעדים יומיים (באלפים)', labels: MONTHS, series: [{ n: 'צעדים', v: [6, 7.5, 7.2, 8.4, 9.1, 10] }] },
+  pie: { title: 'צלחת מאוזנת', labels: ['ירקות', 'דגנים מלאים', 'חלבון', 'פירות', 'שומנים טובים'], series: [{ n: 'אחוז', v: [35, 25, 20, 12, 8] }] },
+  progress: { title: '', labels: ['השלמת התוכנית'], series: [{ n: 'אחוז', v: [72] }] }
+};
+const chartSample = (ct) => JSON.parse(JSON.stringify(CHART_SAMPLE[ct === 'pie' || ct === 'donut' ? 'pie' : ct === 'line' || ct === 'area' ? 'line' : ct === 'progress' ? 'progress' : 'bar']));
+function niceScale(min, max, n = 5) {
+  if (max === min) max = min + 1; const span = max - min, raw = span / n, p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p;
+  const step = (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p;
+  return { lo: Math.floor(min / step) * step, hi: Math.ceil(max / step) * step, step };
+}
+const fmtN = (v) => (Math.abs(v) >= 1000 ? Math.round(v).toLocaleString('he-IL') : String(Math.round(v * 100) / 100));
+function fitText(ctx, t, w) { t = String(t ?? ''); if (ctx.measureText(t).width <= w) return t; while (t.length > 1 && ctx.measureText(t + '…').width > w) t = t.slice(0, -1); return t + '…'; }
+function drawChart(ctx, e) {
+  const W = e.w, H = e.h, d = e.data || chartSample('bar'), pal = (PALETTES[e.pal || 0] || PALETTES[0])[1], col = (i) => pal[i % pal.length];
+  const fs = Math.max(7, (e.fs || 100) / 100 * Math.min(W, H) * 0.055), ff = fontCss(e.font || 'Heebo'), tc = e.tcol || '#1F2933', rtl = e.ltr ? false : true;
+  const font = (k, b) => { ctx.font = `${b ? 700 : 400} ${fs * k}px ${ff}`; };
+  ctx.save(); ctx.textBaseline = 'middle'; ctx.fillStyle = tc; ctx.direction = 'rtl';
+  let top = 0, bottom = H;
+  if (d.title) { font(1.3, true); ctx.textAlign = 'center'; ctx.fillText(fitText(ctx, d.title, W), W / 2, fs * 1.1); top = fs * 2.4; }
+  const series = d.series.length ? d.series : [{ n: '', v: [] }], labels = d.labels, n = labels.length;
+  const round = (ct) => ct === 'pie' || ct === 'donut';
+  const legendItems = round(e.ct) ? labels.map((l, i) => [l, col(i)]) : series.length > 1 ? series.map((s, i) => [s.n, s.c || col(i)]) : [];
+  if (e.legend !== false && legendItems.length && e.ct !== 'progress') {
+    font(0.9); const sq = fs * 0.8, gap = fs * 1.1, ws = legendItems.map(([l]) => sq + fs * 0.4 + ctx.measureText(l).width);
+    const rows = []; let row = [], rw = 0; ws.forEach((w, i) => { if (row.length && rw + gap + w > W) { rows.push([row, rw]); row = []; rw = 0; } rw += (row.length ? gap : 0) + w; row.push(i); }); rows.push([row, rw]);
+    const lh = fs * 1.5; bottom = H - rows.length * lh - fs * 0.3;
+    rows.forEach(([r, rwid], ri) => { let x = rtl ? (W + rwid) / 2 : (W - rwid) / 2; const y = bottom + fs * 0.3 + ri * lh + lh / 2;
+      r.forEach((i) => { const [l, c] = legendItems[i]; ctx.fillStyle = c; if (rtl) { rr(ctx, x - sq, y - sq / 2, sq, sq, sq * 0.25); ctx.fill(); ctx.fillStyle = tc; ctx.textAlign = 'right'; ctx.fillText(l, x - sq - fs * 0.4, y); x -= ws[i] + gap; } else { rr(ctx, x, y - sq / 2, sq, sq, sq * 0.25); ctx.fill(); ctx.fillStyle = tc; ctx.textAlign = 'left'; ctx.fillText(l, x + sq + fs * 0.4, y); x += ws[i] + gap; } }); });
+  }
+  const PH = bottom - top;
+  if (e.ct === 'progress') {
+    const lab = labels[0] && !e.mini ? fs * 2.4 : 0, v = Math.max(0, Math.min(100, +series[0].v[0] || 0)), r = Math.min(W, PH - lab) / 2 * 0.94, cx = W / 2, cy = top + (PH - lab) / 2, lw = r * 0.22;
+    ctx.lineCap = 'round'; ctx.lineWidth = lw; ctx.strokeStyle = hexA(col(0), 0.18); ctx.beginPath(); ctx.arc(cx, cy, r - lw / 2, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = col(0); ctx.beginPath(); ctx.arc(cx, cy, r - lw / 2, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * v / 100); if (v > 0) ctx.stroke();
+    ctx.fillStyle = tc; ctx.textAlign = 'center'; ctx.font = `800 ${r * 0.5}px ${ff}`; ctx.direction = 'ltr'; ctx.fillText(fmtN(v) + '%', cx, cy); ctx.direction = 'rtl';
+    if (labels[0] && !e.mini) { font(1.1, true); ctx.fillText(fitText(ctx, labels[0], W), cx, cy + r + fs * 1.2); }
+    ctx.restore(); return;
+  }
+  if (round(e.ct)) {
+    const vals = series[0].v.map((x) => Math.max(0, +x || 0)), sum = vals.reduce((a, b) => a + b, 0) || 1, r = Math.min(W, PH) / 2 * 0.92, cx = W / 2, cy = top + PH / 2;
+    let a = -Math.PI / 2;
+    const ri = e.ct === 'donut' ? r * 0.58 : 0;
+    vals.forEach((v, i) => { const da = v / sum * Math.PI * 2; ctx.fillStyle = col(i); ctx.beginPath(); if (ri) { ctx.arc(cx, cy, r, a, a + da); ctx.arc(cx, cy, ri, a + da, a, true); } else { ctx.moveTo(cx, cy); ctx.arc(cx, cy, r, a, a + da); } ctx.closePath(); ctx.fill();
+      if (vals.filter((x) => x > 0).length > 1) { ctx.strokeStyle = e.bgc || '#FFFFFF'; ctx.lineWidth = Math.max(1, r * 0.015); ctx.stroke(); } a += da; });
+    if (e.vals !== false) { a = -Math.PI / 2; ctx.textAlign = 'center'; ctx.direction = 'ltr'; vals.forEach((v, i) => { const da = v / sum * Math.PI * 2, m = a + da / 2, rr2 = e.ct === 'donut' ? r * 0.79 : r * 0.62; if (da > 0.25) { ctx.font = `700 ${fs * 0.95}px ${ff}`; ctx.fillStyle = '#FFFFFF'; ctx.fillText(Math.round(v / sum * 100) + '%', cx + Math.cos(m) * rr2, cy + Math.sin(m) * rr2); } a += da; }); ctx.direction = 'rtl'; }
+    ctx.restore(); return;
+  }
+  /* תרשימים עם צירים */
+  const stack = e.ct === 'stack', horiz = e.ct === 'hbar';
+  let mn = 0, mx = 0;
+  if (stack) labels.forEach((_, j) => { let p = 0, q = 0; series.forEach((s) => { const v = +s.v[j] || 0; if (v >= 0) p += v; else q += v; }); mx = Math.max(mx, p); mn = Math.min(mn, q); });
+  else series.forEach((s) => s.v.forEach((v) => { v = +v || 0; mx = Math.max(mx, v); mn = Math.min(mn, v); }));
+  if (e.ct === 'line' || e.ct === 'area') { const all = series.flatMap((s) => s.v.map((v) => +v || 0)); if (all.length && Math.min(...all) > 0 && e.ct === 'line') mn = Math.min(...all) * 0.8; }
+  const sc = niceScale(mn, mx); font(0.85);
+  const ticks = []; for (let v = sc.lo; v <= sc.hi + sc.step / 2; v += sc.step) ticks.push(v);
+  const tw = e.mini ? 0 : Math.max(...ticks.map((v) => ctx.measureText(fmtN(v)).width)) + fs * 0.6;
+  const labH = e.mini ? fs * 0.4 : fs * 1.6;
+  if (horiz) {
+    font(0.9); const lw = e.mini ? 0 : Math.min(W * 0.35, Math.max(...labels.map((l) => ctx.measureText(l).width)) + fs * 0.6);
+    const x0 = rtl ? 0 : lw, x1 = rtl ? W - lw : W, y0 = top, y1 = bottom - labH, pw = x1 - x0;
+    const X = (v) => (rtl ? x1 - (v - sc.lo) / (sc.hi - sc.lo) * pw : x0 + (v - sc.lo) / (sc.hi - sc.lo) * pw);
+    font(0.85); ctx.textAlign = 'center';
+    ticks.forEach((v) => { const x = X(v); if (e.grid !== false) { ctx.strokeStyle = hexA(tc, 0.12); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, y1); ctx.stroke(); } if (!e.mini) { ctx.fillStyle = hexA(tc, 0.7); ctx.fillText(fmtN(v), x, y1 + labH / 2); } });
+    const band = (y1 - y0) / Math.max(1, n), bh = band * 0.7 / series.length;
+    labels.forEach((l, j) => { const yb = y0 + j * band + band * 0.15; font(0.9); ctx.fillStyle = tc; ctx.textAlign = rtl ? 'right' : 'left'; if (!e.mini) ctx.fillText(fitText(ctx, l, lw - fs * 0.6), rtl ? W : 0, y0 + j * band + band / 2);
+      series.forEach((s, i) => { const v = +s.v[j] || 0, a = X(0), b = X(v), y = yb + i * bh; ctx.fillStyle = s.c || col(i); rr(ctx, Math.min(a, b), y, Math.abs(b - a), bh * 0.92, Math.min(bh * 0.25, fs * 0.3)); ctx.fill();
+        if (e.vals !== false) { font(0.8, true); ctx.fillStyle = tc; ctx.direction = 'ltr'; const sg = Math.sign(b - a) || (rtl ? -1 : 1); ctx.textAlign = sg > 0 ? 'left' : 'right'; ctx.fillText(fmtN(v), b + sg * fs * 0.3, y + bh * 0.46); ctx.direction = 'rtl'; } }); });
+    ctx.restore(); return;
+  }
+  const x0 = rtl ? 0 : tw, x1 = rtl ? W - tw : W, y0 = top + fs * 0.4, y1 = bottom - labH, ph = y1 - y0, pw = x1 - x0;
+  const Y = (v) => y1 - (v - sc.lo) / (sc.hi - sc.lo) * ph;
+  ticks.forEach((v) => { const y = Y(v); if (e.grid !== false) { ctx.strokeStyle = hexA(tc, v === 0 ? 0.35 : 0.12); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke(); } if (!e.mini) { ctx.fillStyle = hexA(tc, 0.7); ctx.direction = 'ltr'; ctx.textAlign = rtl ? 'left' : 'right'; ctx.fillText(fmtN(v), rtl ? x1 + fs * 0.3 : tw - fs * 0.3, y); ctx.direction = 'rtl'; } });
+  const band = pw / Math.max(1, n), cx = (j) => (rtl ? x1 - (j + 0.5) * band : x0 + (j + 0.5) * band);
+  font(0.9); ctx.fillStyle = tc; ctx.textAlign = 'center'; if (!e.mini) labels.forEach((l, j) => ctx.fillText(fitText(ctx, l, band - fs * 0.2), cx(j), y1 + labH / 2));
+  if (e.ct === 'line' || e.ct === 'area') {
+    series.forEach((s, i) => {
+      const c = s.c || col(i), P = labels.map((_, j) => [cx(j), Y(+s.v[j] || 0)]); if (!P.length) return;
+      if (e.ct === 'area') { ctx.fillStyle = hexA(c, 0.25); ctx.beginPath(); ctx.moveTo(P[0][0], Y(Math.max(sc.lo, 0))); P.forEach((p) => ctx.lineTo(p[0], p[1])); ctx.lineTo(P[P.length - 1][0], Y(Math.max(sc.lo, 0))); ctx.closePath(); ctx.fill(); }
+      ctx.strokeStyle = c; ctx.lineWidth = Math.max(1.5, fs * 0.22); ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.beginPath(); P.forEach((p, k) => (k ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); ctx.stroke();
+      P.forEach((p, j) => { ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(p[0], p[1], fs * 0.3, 0, Math.PI * 2); ctx.fill(); ctx.lineWidth = Math.max(1.2, fs * 0.15); ctx.stroke();
+        if (e.vals !== false) { font(0.8, true); ctx.fillStyle = tc; ctx.textAlign = 'center'; ctx.direction = 'ltr'; ctx.fillText(fmtN(+s.v[j] || 0), p[0], p[1] - fs * 0.9); ctx.direction = 'rtl'; } });
+    });
+  } else {
+    const bw = band * 0.72 / (stack ? 1 : series.length);
+    labels.forEach((_, j) => {
+      let pos = 0, neg = 0;
+      series.forEach((s, i) => {
+        const v = +s.v[j] || 0; let a, b;
+        if (stack) { if (v >= 0) { a = pos; b = pos + v; pos = b; } else { a = neg; b = neg + v; neg = b; } } else { a = 0; b = v; }
+        const xs = stack ? cx(j) - bw / 2 : (rtl ? cx(j) + band * 0.36 - (i + 1) * bw : cx(j) - band * 0.36 + i * bw);
+        const ya = Y(a), yb = Y(b); ctx.fillStyle = s.c || col(i); rr(ctx, xs + bw * 0.04, Math.min(ya, yb), bw * 0.92, Math.abs(yb - ya), stack ? 0 : Math.min(bw * 0.2, fs * 0.35)); ctx.fill();
+        if (e.vals !== false && Math.abs(yb - ya) > fs * 0.9) { font(0.8, true); ctx.direction = 'ltr'; ctx.textAlign = 'center'; if (stack) { ctx.fillStyle = '#FFFFFF'; ctx.fillText(fmtN(v), xs + bw / 2, (ya + yb) / 2); } else { ctx.fillStyle = tc; ctx.fillText(fmtN(v), xs + bw / 2, yb - fs * 0.6 * Math.sign(b - a || 1)); } ctx.direction = 'rtl'; }
+      });
+    });
+  }
+  ctx.restore();
+}
+
+/* טבלאות */
+const TABLE_STYLES = [
+  ['מינימלי', { hb: '#FFFFFF', ht: '#1F2933', b1: '#FFFFFF', b2: '#FFFFFF', tx: '#1F2933', ln: '#CBD2D9', lines: 'rows', hl: 2 }],
+  ['ירוק טבעי', { hb: '#2E7D63', ht: '#FFFFFF', b1: '#FFFFFF', b2: '#EAF5F0', tx: '#1F2933', ln: '#D3E8DF', lines: 'rows' }],
+  ['כתום חם', { hb: '#F2A541', ht: '#1F2933', b1: '#FFFFFF', b2: '#FEF3E2', tx: '#1F2933', ln: '#F5D9A8', lines: 'grid' }],
+  ['כהה', { hb: '#111827', ht: '#F2A541', b1: '#1F2933', b2: '#27323F', tx: '#F5F7FA', ln: '#3E4C59', lines: 'rows' }],
+  ['רשת מלאה', { hb: '#E4E7EB', ht: '#1F2933', b1: '#FFFFFF', b2: '#FFFFFF', tx: '#1F2933', ln: '#9AA5B1', lines: 'grid' }],
+  ['כחול', { hb: '#2563EB', ht: '#FFFFFF', b1: '#FFFFFF', b2: '#EEF3FE', tx: '#1F2933', ln: '#D6E2FB', lines: 'none' }],
+  ['פסטל', { hb: '#F4B6B0', ht: '#1F2933', b1: '#FFF8F6', b2: '#FDECEA', tx: '#3E4C59', ln: '#F4D3CF', lines: 'none' }],
+  ['שורות עגולות', { hb: '#7C3AED', ht: '#FFFFFF', b1: '#F5F0FF', b2: '#F5F0FF', tx: '#1F2933', ln: '#FFFFFF', lines: 'gap' }]
+];
+const TABLE_SAMPLE = [['יום', 'בוקר', 'צהריים', 'ערב'], ['ראשון', 'שייק ירוק', 'סלט קינואה', 'מרק עדשים'], ['שני', 'דייסת שיבולת שועל', 'ירקות מוקפצים', 'סלט עם טחינה'], ['שלישי', 'פירות העונה', 'תבשיל חומוס', 'ירקות אפויים']];
+function tableLayout(ctx, e) {
+  const rows = e.rows || TABLE_SAMPLE, nc = Math.max(1, ...rows.map((r) => r.length)), fs = e.fs || 16, pad = fs * 0.7, lh = fs * 1.35;
+  const cw = (e.cw && e.cw.length === nc ? e.cw : Array(nc).fill(1 / nc)).map((f) => f * e.w);
+  const cells = rows.map((r, ri) => { const head = ri === 0 && e.hdr !== false; ctx.font = `${head ? 700 : 400} ${fs}px ${fontCss(e.font || 'Heebo')}`;
+    return Array.from({ length: nc }, (_, ci) => { const t = String(r[ci] ?? ''), maxW = cw[ci] - pad * 2, lines = [];
+      for (const para of t.split('\n')) { let line = ''; for (const w of para.split(' ')) { const tt = line ? line + ' ' + w : w; if (line && ctx.measureText(tt).width > maxW) { lines.push(line); line = w; } else line = tt; } lines.push(line); }
+      return { lines, head }; }); });
+  const gap = (TABLE_STYLES[e.ts || 0] || TABLE_STYLES[0])[1].lines === 'gap' ? fs * 0.35 : 0;
+  const rh = cells.map((r) => Math.max(...r.map((c) => c.lines.length)) * lh + pad * 1.4);
+  return { rows, nc, fs, pad, lh, cw, cells, rh, gap, h: rh.reduce((a, b) => a + b, 0) + gap * (rows.length - 1) };
+}
+function tableH(e) { return tableLayout(cnv(1, 1).getContext('2d'), e).h; }
+function drawTable(ctx, e) {
+  const L = tableLayout(ctx, e), st = { ...(TABLE_STYLES[e.ts || 0] || TABLE_STYLES[0])[1], ...(e.hbc ? { hb: e.hbc } : {}) }, rtl = !e.ltr, R = e.rad ?? (st.lines === 'gap' ? L.fs * 0.5 : L.fs * 0.4);
+  ctx.save(); ctx.textBaseline = 'middle'; ctx.direction = rtl ? 'rtl' : 'ltr';
+  const W = e.w; let y = 0;
+  if (st.lines !== 'gap') { ctx.save(); rr(ctx, 0, 0, W, L.h, R); ctx.clip(); }
+  L.cells.forEach((row, ri) => {
+    const h = L.rh[ri], head = ri === 0 && e.hdr !== false;
+    const bg = head ? st.hb : (e.band === false ? st.b1 : (ri % 2 ? st.b1 : st.b2));
+    ctx.fillStyle = bg; if (st.lines === 'gap') { rr(ctx, 0, y, W, h, R); ctx.fill(); } else ctx.fillRect(0, y, W, h);
+    let x = rtl ? W : 0;
+    row.forEach((c, ci) => {
+      const w = L.cw[ci], left = rtl ? x - w : x;
+      ctx.font = `${c.head ? 700 : 400} ${L.fs}px ${fontCss(e.font || 'Heebo')}`; ctx.fillStyle = c.head ? st.ht : st.tx;
+      const al = e.al || 'right'; ctx.textAlign = al === 'center' ? 'center' : rtl ? 'right' : 'left';
+      const tx = al === 'center' ? left + w / 2 : rtl ? left + w - L.pad : left + L.pad;
+      const ty0 = y + (h - c.lines.length * L.lh) / 2 + L.lh / 2;
+      c.lines.forEach((ln, k) => { ctx.direction = paraDir(ln); ctx.fillText(ln, tx, ty0 + k * L.lh); }); ctx.direction = rtl ? 'rtl' : 'ltr';
+      if (st.lines === 'grid' && ci < row.length - 1) { ctx.fillStyle = st.ln; ctx.fillRect(rtl ? left - 0.5 : left + w - 0.5, y, 1, h); }
+      x += rtl ? -w : w;
+    });
+    if ((st.lines === 'rows' || st.lines === 'grid') && ri < L.cells.length - 1) { ctx.fillStyle = st.ln; ctx.fillRect(0, y + h - (head && st.hl ? st.hl / 2 : 0.5), W, head && st.hl ? st.hl : 1); }
+    y += h + L.gap;
+  });
+  if (st.lines !== 'gap') { ctx.restore(); if (st.lines === 'grid') { ctx.strokeStyle = st.ln; ctx.lineWidth = 1; rr(ctx, 0.5, 0.5, W - 1, L.h - 1, R); ctx.stroke(); } }
+  ctx.restore();
+}
+/* צומת DOM: קנבס ברזולוציה כפולה */
+function canvasNode(e, d, forPrint, draw) {
+  const h = e.t === 'table' ? tableH(e) : e.h, sc = forPrint ? 3 : Math.min(4, Math.max(2, S.zoom * (window.devicePixelRatio || 1) * 1.3));
+  const c = cnv(e.w * sc, h * sc), x = c.getContext('2d'); x.scale(sc, sc); draw(x, e);
+  Object.assign(c.style, { width: e.w + 'px', height: h + 'px', display: 'block', pointerEvents: 'none' }); d.style.height = h + 'px'; d.appendChild(c);
+}
+function addChart(ct) { const d = chartSample(ct), sq = ct === 'pie' || ct === 'donut' || ct === 'progress'; addLib({ t: 'chart', ct, data: d, x: sq ? 90 : 50, y: sq ? 80 : 100, w: sq ? 260 : 340, h: sq ? 280 : 240, pal: 0 }, 'תרשים: ' + CHART_TYPES.find((c) => c[0] === ct)[1]); }
+function addTable(ts) { const k = K(), e = { t: 'table', ts: +ts, rows: JSON.parse(JSON.stringify(TABLE_SAMPLE)), x: 30, y: 120, w: 380, fs: 13, h: 100 }; const o = scaleEl(e, k, (S.doc.w - 440 * k) / 2, (S.doc.h - 440 * k) / 2); o.h = r1(tableH(o)); addEl({ ...o, nm: 'טבלה: ' + TABLE_STYLES[+ts][0] }); }
+const previewCache = new Map();
+function canvasPreview(key, e, w, h) { let u = previewCache.get(key); if (!u) { const eh = e.t === 'table' ? tableH(e) : e.h, k = Math.min(w / e.w, h / eh), c = cnv(w * 2, h * 2), x = c.getContext('2d'); x.scale(2 * k, 2 * k); x.translate((w / k - e.w) / 2, (h / k - eh) / 2); (e.t === 'chart' ? drawChart : drawTable)(x, e); u = c.toDataURL(); previewCache.set(key, u); } return `<img src="${u}" alt="" style="width:${w}px;height:${h}px">`; }
+function chartItems() { return CHART_TYPES.map(([k, n]) => { const d = chartSample(k); d.title = ''; return libBtn('addChart', k, 'תרשים ' + n, canvasPreview('c' + k, { t: 'chart', ct: k, data: d, w: 120, h: 96, fs: 150, legend: false, vals: false, mini: true, grid: false }, 56, 46)); }); }
+function tableItems() { return TABLE_STYLES.map(([n], i) => libBtn('addTable', i, 'טבלה ' + n, canvasPreview('t' + i, { t: 'table', ts: i, rows: [['א', 'ב', 'ג'], ['', '', ''], ['', '', ''], ['', '', '']], w: 112, fs: 8 }, 56, 46))); }
+
+/* חלונית העריכה */
+function dataGridHtml(rows, act, opts) {
+  return `<div class="dgrid" style="grid-template-columns:repeat(${rows[0].length},minmax(56px,1fr))">${rows.map((r, ri) => r.map((c, ci) => `<input class="field dcell${ri === 0 && opts.head ? ' dh' : ''}" dir="auto" value="${esc(String(c ?? ''))}" data-in="${act}" data-arg="${ri},${ci}" aria-label="שורה ${ri + 1} עמודה ${ci + 1}">`).join('')).join('')}</div>`;
+}
+function chartRows(d) { return [[''].concat(d.series.map((s) => s.n))].concat(d.labels.map((l, j) => [l].concat(d.series.map((s) => s.v[j] ?? '')))); }
+function chartProps(e) {
+  const d = e.data, one = e.ct === 'pie' || e.ct === 'donut' || e.ct === 'progress';
+  return `<h3>סוג תרשים</h3><div class="chtypes">${CHART_TYPES.map(([k, n]) => `<button data-act="chType" data-arg="${k}" aria-pressed="${e.ct === k}" title="${n}">${canvasPreview('c' + k, { t: 'chart', ct: k, data: (() => { const x = chartSample(k); x.title = ''; return x; })(), w: 120, h: 96, fs: 150, legend: false, vals: false, mini: true, grid: false }, 40, 32)}<span>${n}</span></button>`).join('')}</div>
+    <label class="lbl" for="chti">כותרת</label><input id="chti" class="field" dir="auto" value="${esc(d.title || '')}" data-in="chTitle">
+    <h3>נתונים</h3><p class="note" style="margin:0 0 6px">${one ? (e.ct === 'progress' ? 'שורה אחת: שם וערך באחוזים (0 עד 100).' : 'עמודה ראשונה: שמות, עמודה שנייה: ערכים.') : 'עמודה ראשונה: שמות הקטגוריות. כל עמודה נוספת היא סדרה.'}</p>
+    ${dataGridHtml(chartRows(one ? { ...d, series: d.series.slice(0, 1) } : d), 'chCell', { head: true })}
+    <div class="row" style="margin-top:6px;flex-wrap:wrap;gap:4px"><button class="btn sm" data-act="chRow" data-arg="1">+ שורה</button><button class="btn sm" data-act="chRow" data-arg="-1">− שורה</button>${one ? '' : '<button class="btn sm" data-act="chSer" data-arg="1">+ סדרה</button><button class="btn sm" data-act="chSer" data-arg="-1">− סדרה</button>'}</div>
+    <details class="paste"><summary>הדבקה מ-Excel או מגיליון</summary><textarea id="chpaste" class="field" rows="4" dir="auto" placeholder="העתיקו טבלה מ-Excel והדביקו כאן"></textarea><button class="btn sm" style="margin-top:4px" data-act="chPaste">החלפת הנתונים</button></details>
+    <h3>עיצוב</h3><div class="pals">${PALETTES.map(([n, c], i) => `<button data-act="chPal" data-arg="${i}" aria-pressed="${(e.pal || 0) === i}" title="${n}">${c.slice(0, 5).map((x) => `<i style="background:${x}"></i>`).join('')}</button>`).join('')}</div>
+    <div class="row" style="margin-top:8px;flex-wrap:wrap;gap:4px">${e.ct === 'progress' ? '' : `<button class="btn sm" data-act="chTog" data-arg="vals" aria-pressed="${e.vals !== false}">ערכים</button>`}${one ? '' : `<button class="btn sm" data-act="chTog" data-arg="grid" aria-pressed="${e.grid !== false}">קווי רשת</button>`}${e.ct === 'progress' ? '' : `<button class="btn sm" data-act="chTog" data-arg="legend" aria-pressed="${e.legend !== false}">מקרא</button>`}${one ? '' : `<button class="btn sm" data-act="chTog" data-arg="ltr" aria-pressed="${!!e.ltr}">משמאל לימין</button>`}</div>
+    <label class="lbl" for="chfs">גודל טקסט: <span>${e.fs || 100}%</span></label><input id="chfs" type="range" min="50" max="200" value="${e.fs || 100}" data-in="chFs">
+    <label class="lbl" for="chtc">צבע טקסט</label><input id="chtc" type="color" class="field" style="padding:2px" value="${e.tcol || '#1F2933'}" data-in="chTc">
+    <p class="note">גופן: ${esc(e.font || 'Heebo')}. לשינוי, בחרו גופן בלשונית "גופנים" כשהתרשים מסומן.</p>`;
+}
+function tableProps(e) {
+  return `<h3>תוכן</h3>${dataGridHtml(e.rows, 'tbCell', { head: e.hdr !== false })}
+    <div class="row" style="margin-top:6px;flex-wrap:wrap;gap:4px"><button class="btn sm" data-act="tbRow" data-arg="1">+ שורה</button><button class="btn sm" data-act="tbRow" data-arg="-1">− שורה</button><button class="btn sm" data-act="tbCol" data-arg="1">+ עמודה</button><button class="btn sm" data-act="tbCol" data-arg="-1">− עמודה</button></div>
+    <details class="paste"><summary>הדבקה מ-Excel או מגיליון</summary><textarea id="tbpaste" class="field" rows="4" dir="auto" placeholder="העתיקו טבלה מ-Excel והדביקו כאן"></textarea><button class="btn sm" style="margin-top:4px" data-act="tbPaste">החלפת התוכן</button></details>
+    <h3>סגנון</h3><div class="tstyles">${TABLE_STYLES.map(([n], i) => `<button data-act="tbStyleSet" data-arg="${i}" aria-pressed="${(e.ts || 0) === i}" title="${n}">${canvasPreview('t' + i, { t: 'table', ts: i, rows: [['א', 'ב', 'ג'], ['', '', ''], ['', '', ''], ['', '', '']], w: 112, fs: 8 }, 56, 46)}<span>${n}</span></button>`).join('')}</div>
+    <div class="row" style="margin-top:8px;flex-wrap:wrap;gap:4px"><button class="btn sm" data-act="tbTog" data-arg="hdr" aria-pressed="${e.hdr !== false}">שורת כותרת</button><button class="btn sm" data-act="tbTog" data-arg="band" aria-pressed="${e.band !== false}">פסים לסירוגין</button><button class="btn sm" data-act="tbTog" data-arg="al" aria-pressed="${e.al === 'center'}">מרכוז</button><button class="btn sm" data-act="tbTog" data-arg="ltr" aria-pressed="${!!e.ltr}">משמאל לימין</button></div>
+    <label class="lbl" for="tbfs">גודל טקסט: <span>${Math.round(e.fs || 16)}</span></label><input id="tbfs" type="range" min="6" max="${Math.round(S.doc.w / 12)}" value="${e.fs || 16}" data-in="tbFs">
+    <label class="lbl" for="tbhc">צבע שורת הכותרת</label><input id="tbhc" type="color" class="field" style="padding:2px" value="${e.hbc || (TABLE_STYLES[e.ts || 0] || TABLE_STYLES[0])[1].hb}" data-in="tbHc">
+    <p class="note">גופן: ${esc(e.font || 'Heebo')}. לשינוי, בחרו גופן בלשונית "גופנים" כשהטבלה מסומנת. גובה הטבלה נקבע לפי התוכן.</p>`;
+}
+const parseGrid = (t) => t.replace(/\r/g, '').split('\n').filter((l) => l.trim() !== '').map((l) => l.split('\t'));
+function chartFromRows(rows) { const head = rows[0], body = rows.slice(1); return { labels: body.map((r) => r[0] || ''), series: head.slice(1).map((n, i) => ({ n, v: body.map((r) => parseFloat(String(r[i + 1] ?? '').replace(/[,%₪$]/g, '')) || 0) })) }; }
+function patchTable(e, o) { const { _k, ...p } = o, n = { ...e, ...p }; n.h = r1(tableH(n)); patchEl(e.id, { ...p, h: n.h }, _k); }
+
 /* ---------- אפליקציה מותקנת (PWA) ---------- */
 const IS_HTTP = /^https?:$/.test(location.protocol);
 const IS_APP = matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: window-controls-overlay)').matches;
@@ -2982,7 +3217,7 @@ A.installApp = async () => {
 };
 
 /* ---------- גרסה ועדכונים ---------- */
-const APP_VERSION = '1.8.0';
+const APP_VERSION = '1.9.0';
 const verNum = (v) => String(v).split('.').map((x) => +x || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 const UPD = { ver: null, files: null, dismissed: null, last: 0 };

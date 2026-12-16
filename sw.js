@@ -1,5 +1,5 @@
 /* משטח: עובד גם בלי השרת המקומי, מהעותק השמור */
-const V = 'mishtach-v8';
+const V = 'mishtach-v9';
 const FONTS = 'mishtach-fonts';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/tabler.json'];
 
