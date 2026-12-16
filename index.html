@@ -117,6 +117,13 @@ input[type=range]{width:100%;accent-color:var(--ink)}
 .dcolors .sw[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:2px}
 .dcustom{position:relative;cursor:pointer;display:block}.dcustom input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
 .dprev{margin-top:10px}
+.fxgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.fxgrid button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px 6px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:11px;font-weight:600;cursor:pointer;overflow:hidden}
+.fxgrid button span{display:block;padding:2px 6px}.fxgrid button[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.fxctl{margin-top:4px;padding:2px 10px 10px;background:var(--soft);border-radius:10px}
+.combos{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.combo{display:grid;place-items:center;height:96px;padding:6px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer;overflow:hidden}
+.combo:hover{border-color:#9AA5B1}.combo>span{position:relative;display:block}.combo .el{position:absolute}
 .el{position:absolute;user-select:none;touch-action:none;cursor:move}
 .el.text{white-space:pre-wrap;unicode-bidi:plaintext;overflow-wrap:normal}
 .el.text[contenteditable]{cursor:text;user-select:text;outline:2px dashed var(--blue)}
@@ -907,7 +914,7 @@ async function readImage(file) {
 /* ---------- ציור לקנבס (ייצוא PNG / JPEG) ---------- */
 function setFont(ctx, e) { ctx.font = `${e.italic ? 'italic ' : ''}${e.weight} ${e.size}px ${fontCss(e.font)}`; }
 function layoutText(ctx, e) {
-  setFont(ctx, e);
+  setFont(ctx, e); ctx.letterSpacing = e.ls ? e.size * e.ls / 100 + 'px' : '0px';
   const lines = [];
   for (const para of String(e.text).split('\n')) {
     const dir = paraDir(para); const words = para.split(' '); let line = '';
@@ -916,17 +923,10 @@ function layoutText(ctx, e) {
   }
   return lines;
 }
-function textHeight(ctx, e) { return layoutText(ctx, e).length * e.size * LH; }
+function textHeight(ctx, e) { return e.curve ? curveGeom(e).h : layoutText(ctx, e).length * e.size * (e.lh || LH); }
 function drawText(ctx, e) {
-  const lines = layoutText(ctx, e); const L = e.size * LH;
-  const m = ctx.measureText('אAgל'); const asc = m.fontBoundingBoxAscent ?? e.size * 0.9; const des = m.fontBoundingBoxDescent ?? e.size * 0.25;
-  const off = (L - (asc + des)) / 2 + asc;
-  ctx.fillStyle = e.color; ctx.textBaseline = 'alphabetic';
-  lines.forEach((ln, i) => {
-    ctx.direction = ln.dir;
-    let x = e.x; if (e.align === 'right') { ctx.textAlign = 'right'; x = e.x + e.w; } else if (e.align === 'left') { ctx.textAlign = 'left'; } else { ctx.textAlign = 'center'; x = e.x + e.w / 2; }
-    ctx.fillText(ln.t, x, e.y + i * L + off);
-  });
+  if (e.curve) { const T = ctx.getTransform(), k = Math.sqrt(Math.abs(T.a * T.d - T.b * T.c)) || 1; const r = curveCanvas(e, Math.max(1, k)); ctx.drawImage(r.canvas, e.x + (e.w - r.w) / 2, e.y, r.w, r.h); return; }
+  const lines = layoutText(ctx, e); paintText(ctx, e, lines, e.x, e.y, e.w);
 }
 function rr(ctx, x, y, w, h, r) { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, Math.max(0, Math.min(r, w / 2, h / 2))); else ctx.rect(x, y, w, h); }
 async function drawEl(ctx, e) {
@@ -978,7 +978,7 @@ function elNode(e, forPrint) {
   if ((e.op ?? 1) < 1) s.opacity = e.op;
   if (e.t === 'draw' && e.tool === 'hl') s.mixBlendMode = 'multiply';
   if (e.hidden) s.display = 'none';
-  if (e.t === 'text') { s.fontFamily = fontCss(e.font); s.fontSize = e.size + 'px'; s.fontWeight = e.weight; s.fontStyle = e.italic ? 'italic' : 'normal'; s.color = e.color; s.textAlign = e.align; s.lineHeight = LH; d.dir = 'auto'; d.textContent = e.text; }
+  if (e.t === 'text') { s.fontFamily = fontCss(e.font); s.fontSize = e.size + 'px'; s.fontWeight = e.weight; s.fontStyle = e.italic ? 'italic' : 'normal'; s.color = e.color; s.textAlign = e.align; s.lineHeight = LH; d.dir = 'auto'; d.textContent = e.text; textCss(e, s); if (e.curve) curveNode(e, d, forPrint); }
   else if (e.t === 'rect') { s.background = e.fill; s.borderRadius = (e.r || 0) + 'px'; }
   else if (e.t === 'circle') { s.background = e.fill; s.borderRadius = '50%'; }
   else if (e.t === 'image') { s.borderRadius = (e.r || 0) + 'px'; s.overflow = 'hidden'; if (e.src) { const im = new Image(); im.alt = ''; im.src = e.src; im.draggable = false; d.appendChild(im); } else d.innerHTML = '<div class="ph">תמונה</div>'; }
@@ -1144,7 +1144,9 @@ function sideHtml() {
     <button class="addtxt" data-act="addText" data-arg="body">הוספת גוף טקסט</button>
     <button class="addtxt" data-act="addText" data-arg="mixed" style="background:#fff;border-style:dashed">דוגמה לעברית ואנגלית: מבצע Black Friday עד 50%</button>
     <button class="addtxt" data-act="addText" data-arg="niqqud" style="background:#fff;border-style:dashed;font-family:'Frank Ruhl Libre',David,serif;font-size:17px">דוגמה לניקוד: שָׁנָה טוֹבָה וּמְתוּקָה</button>
-    <p class="note">גופן לטקסט חדש: <b>${esc(S.defaultFont)}</b>. אפשר לשנות בלשונית "גופנים".</p>`;
+    <p class="note">גופן לטקסט חדש: <b>${esc(S.defaultFont)}</b>. אפשר לשנות בלשונית "גופנים".</p>
+    ${combosHtml()}
+    <p class="note">שילוב נוסף כקבוצה. אפשר לשנות בו טקסטים וצבעים, או לפרק אותו לחלקים. אם גופן מסוים לא מותקן במחשב, יוצג במקומו גופן אחר.</p>`;
   if (t === 'elements') return elementsHtml();
   if (t === 'photos') return photosHtml();
   if (t === 'draw') return drawHtml();
@@ -1239,12 +1241,14 @@ function propsHtml() {
     <div class="row" style="margin-top:10px">
       <button class="btn sm" data-act="bold" aria-pressed="${e.weight >= 700}" aria-label="מודגש" style="font-weight:800">ב</button>
       <button class="btn sm" data-act="italic" aria-pressed="${!!e.italic}" aria-label="נטוי" style="font-style:italic">נ</button>
+      <button class="btn sm" data-act="underline" aria-pressed="${!!e.ul}" aria-label="קו תחתון" title="קו תחתון" style="text-decoration:underline">ק</button>
       ${[['right', 'ימין'], ['center', 'מרכז'], ['left', 'שמאל']].map(([v, l]) => `<button class="btn sm" data-act="align" data-arg="${v}" aria-pressed="${e.align === v}">${l}</button>`).join('')}
     </div>`;
   if (e.t !== 'flat' && e.t !== 'group') h += `<h3>${e.t === 'frame' ? 'צבע רקע (כשאין תמונה)' : 'צבע'}</h3><div class="grid5">${SW.map((c) => `<button class="sw" style="background:${c}" data-act="color" data-arg="${c}" aria-label="צבע ${c}" aria-pressed="${col === c}"></button>`).join('')}</div>
     <label class="lbl" for="pcol">צבע אחר</label><input id="pcol" type="color" class="field" style="padding:2px" value="${/^#[0-9a-f]{6}$/i.test(col) ? col : '#000000'}" data-in="colorPick">`;
   if (e.t === 'image') h += `<div class="row" style="margin-top:10px"><button class="btn sm" data-act="replaceImg">החלפת תמונה</button><button class="btn sm" data-act="tab" data-arg="ai">כלי AI</button></div>`;
   if (e.t === 'flat') h += `<button class="btn amber wide" data-act="tab" data-arg="ai">פירוק לשכבות</button>`;
+  if (isT) h += textFxProps(e);
   h += typeProps(e);
   h += `<h3>מיקום וגודל</h3><div class="grid2">
     <div><label class="lbl" for="px">X</label><input id="px" type="number" class="field" value="${Math.round(e.x)}" data-in="num" data-arg="x"></div>
@@ -1331,6 +1335,10 @@ const A = {
   loadLocalFonts: () => loadLocalFonts(true),
   bold: () => { const e = selEl(); patchEl(e.id, { weight: e.weight >= 700 ? 400 : 800 }); },
   italic: () => { const e = selEl(); patchEl(e.id, { italic: !e.italic }); },
+  underline: () => { const e = selEl(); patchEl(e.id, { ul: !e.ul }); },
+  fxSet: (k) => { const e = selEl(); patchEl(e.id, { fx: k === 'none' ? null : { k } }); },
+  curveSet: (v) => { const e = selEl(); patchEl(e.id, curvePatch(e, +v)); },
+  addCombo: (i) => addCombo(i),
   align: (v) => patchEl(S.sel, { align: v }),
   color: (c) => { const e = selEl(); patchEl(e.id, { [colorKey(e)]: c }); },
   order: (d) => { const id = S.sel; commit((pg) => { const i = pg.els.findIndex((x) => x.id === id); if (i < 0) return; const [x] = pg.els.splice(i, 1); const j = d === 'front' ? pg.els.length : d === 'back' ? 0 : clamp(i + +d, 0, pg.els.length); pg.els.splice(j, 0, x); }); },
@@ -1388,6 +1396,10 @@ const IN = {
   bgColor: (v) => commit((pg) => { pg.bg = { c: v }; }, 'bgc'),
   text: (v) => patchEl(S.sel, { text: v }, 'text'),
   size: (v) => { patchEl(S.sel, { size: +v }, 'size'); const l = $('#props label[for=psz]'); if (l) l.textContent = 'גודל: ' + v; },
+  tls: (v, el) => { patchEl(S.sel, { ls: +v }, 'ls'); el.previousElementSibling.querySelector('span').textContent = v; },
+  tlh: (v, el) => { patchEl(S.sel, { lh: +v }, 'lh'); el.previousElementSibling.querySelector('span').textContent = v; },
+  fxP: (v, el) => { const e = selEl(), f = fxOf(e), p = el.dataset.arg; patchEl(e.id, { fx: { ...f.v, k: f.k, [p]: p === 'c' ? v : +v } }, 'fx' + p); if (p !== 'c') el.previousElementSibling.querySelector('span').textContent = v + (p === 'a' ? '°' : ''); },
+  tcurve: (v, el) => { const e = selEl(); patchEl(e.id, curvePatch(e, +v), 'curve'); el.previousElementSibling.querySelector('span').textContent = v; },
   sizeN: (v) => { if (+v >= 4) patchEl(S.sel, { size: +v }, 'size'); },
   colorPick: (v) => { const e = selEl(); patchEl(e.id, { [colorKey(e)]: v }, 'col'); },
   num: (v, el) => { const k = el.dataset.arg; const n = +v; if (!isFinite(n) || ((k === 'w' || k === 'h') && n < 2)) return; const e = selEl(); if (e.t === 'group' && (k === 'w' || k === 'h')) { const f = n / e[k]; patchEl(S.sel, { w: r1(e.w * f), h: r1(e.h * f), parts: scaleParts(e.parts, f) }, 'num' + k); return; } patchEl(S.sel, { [k]: n }, 'num' + k); },
@@ -1543,6 +1555,7 @@ $('#pagewrap').addEventListener('pointercancel', endDrag);
 $('#pagewrap').addEventListener('dblclick', (ev) => {
   const n = ev.target.closest('.el.text[data-id]'); if (!n) return;
   const e = page().els.find((x) => x.id === n.dataset.id); if (!e || e.locked) return;
+  if (e.curve) { S.propsOpen = true; render(); const t = $('#pt'); if (t) { t.focus(); t.select(); } return; }
   n.contentEditable = 'plaintext-only'; if (n.contentEditable !== 'plaintext-only') n.contentEditable = 'true';
   n.focus(); const r = document.createRange(); r.selectNodeContents(n); const s = getSelection(); s.removeAllRanges(); s.addRange(r);
   $('#overlay').innerHTML = '';
@@ -2507,6 +2520,181 @@ function initDrawLayer() {
   L.addEventListener('pointerleave', () => { if (!DRW.cur) $('#drawcur').style.display = 'none'; });
 }
 
+/* ---------- טיפוגרפיה: ריווח, אפקטים, עיקול, שילובי כותרות ---------- */
+let fontsT = 0;
+function fontsChanged() {
+  clearTimeout(fontsT);
+  fontsT = setTimeout(() => {
+    if (!S.doc || S.home) return;
+    for (const e of page().els) if (e.t === 'text' && e.curve) nodeCache.delete(e);
+    renderPage(); renderOverlay();
+  }, 120);
+}
+if (document.fonts) document.fonts.addEventListener('loadingdone', fontsChanged);
+
+/* אפקטים לטקסט */
+const FX = {
+  none: { n: 'ללא', d: {} },
+  shadow: { n: 'צל', d: { c: '#000000', d: 30, a: 45, b: 20, o: 40 } },
+  lift: { n: 'הרמה', d: { o: 45 } },
+  hollow: { n: 'חלול', d: { t: 30 } },
+  outline: { n: 'קו מתאר', d: { c: '#FFFFFF', t: 40 } },
+  glow: { n: 'הילה', d: { c: '', b: 50, o: 85 } },
+  echo: { n: 'הד', d: { c: '#F2A541', d: 30, a: 45 } },
+  bg: { n: 'רקע', d: { c: '#FACC15', p: 40, r: 30, o: 100 } }
+};
+const FX_CTRL = { c: ['צבע'], d: ['מרחק', 0, 100], a: ['כיוון', -180, 180], b: ['טשטוש', 0, 100], o: ['עוצמה', 0, 100], t: ['עובי', 1, 100], p: ['ריווח', 0, 100], r: ['עיגול פינות', 0, 100] };
+function hexA(c, a) { const m = /^#?([0-9a-f]{6})$/i.exec(c || ''); if (!m) return c; const n = parseInt(m[1], 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${Math.max(0, Math.min(1, a))})`; }
+function fxOf(e) {
+  const k = e.fx && FX[e.fx.k] ? e.fx.k : 'none', v = { ...FX[k].d, ...(e.fx || {}) }, u = e.size / 100;
+  const o = { k, v, u };
+  if (k === 'shadow' || k === 'echo') { const a = v.a * Math.PI / 180, dist = v.d * u * (k === 'echo' ? 0.3 : 0.5); o.dx = Math.cos(a) * dist; o.dy = Math.sin(a) * dist; }
+  if (k === 'shadow') { o.blur = v.b * u * 0.5; o.col = hexA(v.c, v.o / 100); }
+  if (k === 'lift') { o.dx = 0; o.dy = e.size * 0.06; o.blur = e.size * 0.3; o.col = hexA('#000000', v.o / 100 * 0.9); }
+  if (k === 'glow') { o.blur = v.b * u * 0.6; o.col = hexA(v.c || e.color, v.o / 100); }
+  if (k === 'echo') { o.c1 = hexA(v.c, 0.5); o.c2 = hexA(v.c, 0.25); }
+  if (k === 'hollow') o.sw = Math.max(0.5, v.t * u * 0.08);
+  if (k === 'outline') o.sw = Math.max(0.5, v.t * u * 0.12);
+  if (k === 'bg') { o.pad = v.p * u * 0.6; o.rad = v.r * u * 0.6; o.col = hexA(v.c, v.o / 100); }
+  return o;
+}
+/* כמה מקום האפקט תופס מחוץ לטקסט (לעיקול ולמסגרת) */
+function fxPad(e) { const f = fxOf(e); return f.k === 'bg' ? f.pad : f.k === 'glow' ? f.blur * 2 : f.blur != null ? Math.hypot(f.dx || 0, f.dy || 0) + f.blur * 1.5 : f.k === 'echo' ? Math.hypot(f.dx, f.dy) * 2 : (f.sw || 0); }
+function textCss(e, s) {
+  s.letterSpacing = e.ls ? e.size * e.ls / 100 + 'px' : '';
+  s.lineHeight = e.lh || LH;
+  if (e.ul) { s.textDecoration = 'underline'; s.textDecorationThickness = Math.max(1, e.size * 0.06) + 'px'; s.textUnderlineOffset = e.size * 0.12 + 'px'; s.textDecorationSkipInk = 'none'; }
+  const f = fxOf(e);
+  if (f.k === 'shadow' || f.k === 'lift') s.textShadow = `${f.dx}px ${f.dy}px ${f.blur}px ${f.col}`;
+  else if (f.k === 'glow') s.textShadow = `0 0 ${f.blur}px ${f.col}, 0 0 ${f.blur * 2}px ${f.col}`;
+  else if (f.k === 'echo') s.textShadow = `${f.dx}px ${f.dy}px 0 ${f.c1}, ${f.dx * 2}px ${f.dy * 2}px 0 ${f.c2}`;
+  else if (f.k === 'hollow') { s.color = 'transparent'; s.webkitTextStroke = `${f.sw}px ${e.color}`; }
+  else if (f.k === 'outline') { s.webkitTextStroke = `${f.sw * 2}px ${f.v.c}`; s.paintOrder = 'stroke fill'; }
+  else if (f.k === 'bg') { s.background = f.col; s.borderRadius = f.rad + 'px'; s.boxShadow = `0 0 0 ${f.pad}px ${f.col}`; }
+}
+/* ציור הטקסט לקנבס עם האפקטים */
+function paintText(ctx, e, lines, x0, y0, w) {
+  const L = e.size * (e.lh || LH), f = fxOf(e);
+  const m = ctx.measureText('אAgל'), asc = m.fontBoundingBoxAscent ?? e.size * 0.9, des = m.fontBoundingBoxDescent ?? e.size * 0.25;
+  const off = (L - (asc + des)) / 2 + asc;
+  const T = ctx.getTransform(), dev = (dx, dy) => [T.a * dx + T.c * dy, T.b * dx + T.d * dy], ks = Math.sqrt(Math.abs(T.a * T.d - T.b * T.c)) || 1;
+  if (f.k === 'bg') { ctx.fillStyle = f.col; rr(ctx, x0 - f.pad, y0 - f.pad, w + 2 * f.pad, lines.length * L + 2 * f.pad, f.rad + f.pad); ctx.fill(); }
+  ctx.textBaseline = 'alphabetic';
+  const each = (fn) => lines.forEach((ln, i) => {
+    ctx.direction = ln.dir;
+    let x = x0; if (e.align === 'right') { ctx.textAlign = 'right'; x = x0 + w; } else if (e.align === 'left') ctx.textAlign = 'left'; else { ctx.textAlign = 'center'; x = x0 + w / 2; }
+    fn(ln.t, x, y0 + i * L + off);
+  });
+  const shadow = (col, dx, dy, blur) => { const [a, b] = dev(dx, dy); ctx.shadowColor = col; ctx.shadowOffsetX = a; ctx.shadowOffsetY = b; ctx.shadowBlur = blur * ks; };
+  const noShadow = () => { ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetX = 0; ctx.shadowOffsetY = 0; };
+  ctx.lineJoin = 'round'; ctx.miterLimit = 2;
+  if (f.k === 'echo') { ctx.fillStyle = f.c2; each((t, x, y) => ctx.fillText(t, x + f.dx * 2, y + f.dy * 2)); ctx.fillStyle = f.c1; each((t, x, y) => ctx.fillText(t, x + f.dx, y + f.dy)); }
+  if (f.k === 'outline') { ctx.strokeStyle = f.v.c; ctx.lineWidth = f.sw * 2; each((t, x, y) => ctx.strokeText(t, x, y)); }
+  if (f.k === 'shadow' || f.k === 'lift') shadow(f.col, f.dx, f.dy, f.blur);
+  if (f.k === 'glow') { shadow(f.col, 0, 0, f.blur * 2); ctx.fillStyle = e.color; each((t, x, y) => ctx.fillText(t, x, y)); shadow(f.col, 0, 0, f.blur); }
+  if (f.k === 'hollow') { ctx.strokeStyle = e.color; ctx.lineWidth = f.sw; each((t, x, y) => ctx.strokeText(t, x, y)); }
+  else { ctx.fillStyle = e.color; each((t, x, y) => ctx.fillText(t, x, y)); }
+  noShadow();
+  if (e.ul) {
+    const th = Math.max(1, e.size * 0.06); ctx.fillStyle = e.color;
+    each((t, x, y) => { const tw = ctx.measureText(t).width; const l = ctx.textAlign === 'right' ? x - tw : ctx.textAlign === 'center' ? x - tw / 2 : x; ctx.fillRect(l, y + e.size * 0.12, tw, th); });
+  }
+}
+
+/* טקסט מעוקל: מציירים את השורה ישרה ואז מעקמים אותה לאורך קשת, פס אחר פס */
+const curveCache = new WeakMap();
+function curveGeom(e) {
+  const c = cnv(1, 1).getContext('2d'); setFont(c, e); c.letterSpacing = e.ls ? e.size * e.ls / 100 + 'px' : '0px';
+  const text = String(e.text).replace(/\s*\n\s*/g, ' ');
+  const Wt = Math.max(1, c.measureText(text).width), L = e.size * (e.lh || LH), pad = e.size * 0.12 + fxPad(e);
+  const sW = Wt + 2 * pad, sH = L + 2 * pad, th = Math.abs(e.curve) / 100 * Math.PI * 1.9, R = Wt / th, up = e.curve > 0;
+  const at = (xd) => { const ph = (xd - sW / 2) / R; return up ? { x: R * Math.sin(ph), y: -R * Math.cos(ph), r: ph } : { x: R * Math.sin(ph), y: R * Math.cos(ph), r: -ph }; };
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  const N = 48; for (let i = 0; i <= N; i++) { const p = at(sW * i / N); for (const dy of [-sH / 2, sH / 2]) { const X = p.x - dy * Math.sin(p.r), Y = p.y + dy * Math.cos(p.r); x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y); } }
+  return { text, Wt, L, pad, sW, sH, R, at, x0, y0, w: x1 - x0, h: y1 - y0 };
+}
+function curveCanvas(e, sc) {
+  const g = curveGeom(e);
+  const strip = cnv(g.sW * sc, g.sH * sc), s = strip.getContext('2d'); s.scale(sc, sc);
+  const t = { ...e, text: g.text, w: g.Wt + 2, align: 'center', ul: false };
+  setFont(s, t); s.letterSpacing = e.ls ? e.size * e.ls / 100 + 'px' : '0px';
+  paintText(s, t, [{ t: g.text, dir: paraDir(g.text) }], g.pad - 1, g.pad, g.Wt + 2);
+  const out = cnv(g.w * sc, g.h * sc), o = out.getContext('2d');
+  o.scale(sc, sc); o.translate(-g.x0, -g.y0);
+  const cols = strip.width, colW = 1 / sc;
+  for (let i = 0; i < cols; i++) {
+    const p = g.at((i + 0.5) / sc);
+    o.save(); o.translate(p.x, p.y); o.rotate(p.r);
+    o.drawImage(strip, i, 0, 1, strip.height, -colW / 2 - 0.3 / sc, -g.sH / 2, colW + 0.6 / sc, g.sH);
+    o.restore();
+  }
+  return { canvas: out, w: g.w, h: g.h };
+}
+function curveNode(e, d, forPrint) {
+  const sc = Math.min(4, Math.max(2, (forPrint ? 3 : S.zoom * (window.devicePixelRatio || 1) * 1.2)));
+  const r = curveCanvas(e, sc), cv = r.canvas;
+  Object.assign(cv.style, { position: 'absolute', top: '0', left: (e.w - r.w) / 2 + 'px', width: r.w + 'px', height: r.h + 'px', pointerEvents: 'none' });
+  d.style.height = r.h + 'px'; d.style.whiteSpace = 'normal'; d.textContent = ''; d.appendChild(cv);
+  d.setAttribute('aria-label', e.text);
+}
+
+/* שילובי כותרות: קבוצות טקסט מוכנות, בגודל ביחס לעמוד של 440 */
+const COMBOS = [
+  ['בריאות טבעית', 340, 96, [{ x: 0, y: 0, w: 340, text: 'בריאות טבעית', size: 46, weight: 800, color: '#2E7D63', font: 'Frank Ruhl Libre' }, { x: 0, y: 66, w: 340, text: 'מדריך מעשי לחיים מאוזנים', size: 15, weight: 300, color: '#3E4C59', font: 'Heebo', ls: 18 }]],
+  ['מבצע', 300, 112, [{ x: 0, y: 0, w: 300, text: 'מבצע!', size: 62, weight: 900, color: '#E4572E', font: 'Rubik', fx: { k: 'outline', c: '#FFFFFF', t: 30 } }, { x: 0, y: 80, w: 300, text: 'רק השבוע · עד 30% הנחה', size: 18, weight: 400, color: '#1F2933', font: 'Secular One' }]],
+  ['חג שמח', 300, 104, [{ x: 0, y: 0, w: 300, text: 'חג שמח', size: 50, weight: 700, color: '#7C3AED', font: 'Gisha' }, { x: 0, y: 76, w: 300, text: 'מאחלים לכם בריאות ושמחה', size: 17, weight: 500, color: '#3E4C59', font: 'Heebo' }]],
+  ['סדנה', 340, 100, [{ x: 0, y: 0, w: 340, text: 'סדנת צמחי מרפא', size: 38, weight: 400, color: '#1F2933', font: 'Aharoni' }, { x: 70, y: 60, w: 200, text: 'יום שישי · 10:00', size: 16, weight: 700, color: '#1F2933', font: 'Heebo', fx: { k: 'bg', c: '#F2A541', p: 35, r: 60, o: 100 } }]],
+  ['תזונה נכונה', 300, 104, [{ x: 0, y: 0, w: 300, text: 'תזונה נכונה', size: 54, weight: 700, color: '#1F2933', font: 'Narkisim' }, { x: 0, y: 76, w: 300, text: 'אין תזונה אחת שמתאימה לכולם', size: 16, weight: 400, color: '#52606D', font: 'Heebo' }]],
+  ['בוקר טוב', 300, 90, [{ x: 0, y: 0, w: 300, text: 'בוקר טוב!', size: 44, weight: 700, color: '#F2A541', font: 'Rod', fx: { k: 'lift', o: 35 } }, { x: 0, y: 64, w: 300, text: 'כוס תה צמחים ונשימה עמוקה', size: 16, weight: 400, color: '#3E4C59', font: 'Gisha' }]],
+  ['ציטוט', 340, 120, [{ x: 0, y: 0, w: 340, text: '"הרפואה הטובה ביותר היא מניעה"', size: 30, weight: 700, color: '#1F2933', font: 'David', lh: 1.15 }, { x: 0, y: 88, w: 340, text: '- הרמב"ם', size: 16, weight: 400, color: '#52606D', font: 'FrankRuehl', ls: 10 }]],
+  ['תודה', 300, 96, [{ x: 0, y: 0, w: 300, text: 'תודה רבה', size: 52, weight: 400, color: '#E4572E', font: 'Levenim MT' }, { x: 0, y: 70, w: 300, text: 'על שבחרתם בנו', size: 17, weight: 400, color: '#3E4C59', font: 'Arial' }]],
+  ['רוגע', 320, 92, [{ x: 0, y: 0, w: 320, text: 'חוויה של רוגע', size: 42, weight: 400, color: '#2E7D63', font: 'Narkisim' }, { x: 0, y: 62, w: 320, text: 'ספא · עיסוי · מדיטציה', size: 14, weight: 300, color: '#3E4C59', font: 'Heebo', ls: 30 }]],
+  ['כיף', 260, 110, [{ x: 0, y: 0, w: 260, text: 'כיף!', size: 66, weight: 400, color: '#2563EB', font: 'Secular One', fx: { k: 'shadow', c: '#1F2933', d: 20, a: 60, b: 0, o: 100 } }, { x: 0, y: 84, w: 260, text: 'פעילות לכל המשפחה', size: 17, weight: 700, color: '#1F2933', font: 'Rubik' }]],
+  ['מאמר', 340, 110, [{ x: 0, y: 0, w: 340, text: 'מה כדאי לאכול בחורף?', size: 34, weight: 700, color: '#1F2933', font: 'Frank Ruhl Libre', lh: 1.15 }, { x: 0, y: 52, w: 340, text: 'חמישה מזונות מחממים שכדאי להכיר, ואיך לשלב אותם בתפריט היומי', size: 15, weight: 400, color: '#52606D', font: 'Arial', lh: 1.45 }]],
+  ['ניאון', 300, 100, [{ x: 0, y: 0, w: 300, text: 'הרגע שלך', size: 50, weight: 700, color: '#FDF2F8', font: 'Rubik', fx: { k: 'glow', c: '#EC4899', b: 45, o: 90 } }, { x: 0, y: 70, w: 300, text: 'לנשום · להרגיש · להיות', size: 16, weight: 500, color: '#EC4899', font: 'Rubik' }]],
+  ['מסורת', 320, 96, [{ x: 0, y: 0, w: 320, text: 'מתכוני סבתא', size: 44, weight: 400, color: '#8B5E3C', font: 'Miriam' }, { x: 0, y: 68, w: 320, text: 'טעמים של פעם, בריאים של היום', size: 15, weight: 400, color: '#3E4C59', font: 'Tahoma' }]],
+  ['הד', 300, 100, [{ x: 0, y: 0, w: 300, text: 'השראה', size: 58, weight: 900, color: '#1F2933', font: 'Heebo', fx: { k: 'echo', c: '#F2A541', d: 30, a: 45 } }, { x: 0, y: 76, w: 300, text: 'רעיונות לחיים בריאים', size: 16, weight: 500, color: '#52606D', font: 'Heebo' }]]
+];
+function comboGroup(i) { const [, w, h, parts] = COMBOS[+i]; return { t: 'group', x: (440 - w) / 2, y: (440 - h) / 2, w, h, parts: parts.map((p) => mk({ align: 'center', italic: false, ...p })) }; }
+function addCombo(i) { addLib(comboGroup(i), 'כותרת: ' + COMBOS[+i][0]); }
+function combosHtml() {
+  return `<h3>שילובי כותרות</h3><div class="combos">${COMBOS.map((c, i) => {
+    const g = mk(comboGroup(i)), k = Math.min(116 / g.w, 80 / g.h), n = elNode({ ...g, x: 0, y: 0 }, true);
+    return `<button class="combo" data-act="addCombo" data-arg="${i}" aria-label="שילוב כותרת: ${esc(c[0])}"><span style="width:${g.w * k}px;height:${g.h * k}px"><span style="transform:scale(${k});transform-origin:0 0;position:absolute;inset:0">${n.outerHTML}</span></span></button>`;
+  }).join('')}</div>`;
+}
+
+/* חלונית: ריווח, אפקטים ועיקול לטקסט הנבחר */
+function textFxProps(e) {
+  const rng = (id, label, act, min, max, step, val, unit, arg) => `<label class="lbl" for="${id}">${label}: <span>${Math.round(val * 100) / 100}${unit || ''}</span></label><input id="${id}" type="range" min="${min}" max="${max}" step="${step}" value="${val}" data-in="${act}"${arg ? ` data-arg="${arg}"` : ''}>`;
+  const f = fxOf(e);
+  const prevStyle = (k) => { const s = {}; textCss({ size: 24, color: '#1F2933', fx: { k } }, s); return Object.entries(s).filter(([, v]) => v).map(([p, v]) => p.replace(/[A-Z]/g, (m) => '-' + m.toLowerCase()).replace(/^webkit/, '-webkit') + ':' + v).join(';'); };
+  let h = `<h3>ריווח</h3>${rng('pls', 'בין אותיות', 'tls', -10, 60, 1, e.ls || 0)}${rng('plh', 'בין שורות', 'tlh', 0.8, 2.5, 0.05, e.lh || LH)}
+    <h3>אפקטים</h3><div class="fxgrid">${Object.entries(FX).map(([k, v]) => `<button data-act="fxSet" data-arg="${k}" aria-pressed="${f.k === k}"><span style="font-family:Rubik,sans-serif;font-weight:800;font-size:24px;line-height:1.2;color:#1F2933;${prevStyle(k)}">אב</span>${v.n}</button>`).join('')}</div>`;
+  if (f.k !== 'none') {
+    h += '<div class="fxctl">';
+    for (const p of Object.keys(FX[f.k].d)) {
+      const [lab, min, max] = FX_CTRL[p];
+      if (p === 'c') h += `<label class="lbl" for="fxc">${lab}</label><input id="fxc" type="color" class="field" style="padding:2px" value="${/^#[0-9a-f]{6}$/i.test(f.v.c || '') ? f.v.c : e.color}" data-in="fxP" data-arg="c">`;
+      else h += rng('fx' + p, lab, 'fxP', min, max, 1, f.v[p], p === 'a' ? '°' : '', p);
+    }
+    h += '</div>';
+  }
+  h += `<h3>עיקול</h3>${rng('pcv', 'עיקול', 'tcurve', -100, 100, 1, e.curve || 0)}
+    <div class="row" style="margin-top:6px">${[[-50, 'קערה'], [0, 'ישר'], [50, 'קשת']].map(([v, l]) => `<button class="btn sm" data-act="curveSet" data-arg="${v}" aria-pressed="${(e.curve || 0) === v}">${l}</button>`).join('')}</div>
+    ${e.curve ? '<p class="note">טקסט מעוקל הוא שורה אחת. לעריכת התוכן השתמשו בתיבת "תוכן" למעלה.</p>' : ''}`;
+  return h;
+}
+function curvePatch(e, v) {
+  const o = { curve: v };
+  if (v) { const g = curveGeom({ ...e, curve: v }); if (!e.curve) o.pw = e.w; o.x = r1(e.x + (e.w - g.w) / 2); o.w = r1(g.w); }
+  else if (e.curve) {
+    const c = cnv(1, 1).getContext('2d'); setFont(c, e); c.letterSpacing = e.ls ? e.size * e.ls / 100 + 'px' : '0px';
+    const w = Math.max(e.pw || 0, Math.ceil(c.measureText(String(e.text)).width + e.size * 0.6)); o.x = r1(e.x + (e.w - w) / 2); o.w = w; o.pw = null;
+  }
+  return o;
+}
+
 /* ---------- אפליקציה מותקנת (PWA) ---------- */
 const IS_HTTP = /^https?:$/.test(location.protocol);
 const IS_APP = matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: window-controls-overlay)').matches;
@@ -2525,7 +2713,7 @@ A.installApp = async () => {
 };
 
 /* ---------- גרסה ועדכונים ---------- */
-const APP_VERSION = '1.6.0';
+const APP_VERSION = '1.7.0';
 const verNum = (v) => String(v).split('.').map((x) => +x || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 const UPD = { ver: null, files: null, dismissed: null, last: 0 };
