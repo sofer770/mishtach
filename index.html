@@ -320,6 +320,7 @@ dialog h2{margin:0 0 6px;font-family:Rubik,"Segoe UI",sans-serif;font-size:20px}
 .pxb:focus-visible{outline:3px solid var(--blue,#2563EB);outline-offset:2px}
 .pxwait{position:absolute;inset:0;display:grid;place-items:center;background:rgba(31,41,51,.55);color:#fff;font-size:13px;font-weight:700;z-index:1}
 .pxchips{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0 0}.pxchips .chip{padding:5px 10px;font-size:12px}
+.pxsrc .btn{flex-direction:column;height:auto;padding:6px 4px;line-height:1.2}.pxsrc small{font-size:10px;font-weight:400;opacity:.75}
 .pxsteps{margin:6px 0 10px;padding-inline-start:20px;font-size:14px;line-height:1.7}
 .pxcard{display:flex;flex-direction:column;gap:2px;width:100%;text-align:start;padding:12px 14px;margin:4px 0 6px;border:0;border-radius:12px;cursor:pointer;color:#fff;background:linear-gradient(120deg,#2E7D63,#1F2933)}
 .pxcard span{font-size:12px;opacity:.85}.pxcard:hover{filter:brightness(1.1)}
@@ -1318,10 +1319,11 @@ const A = {
   pxKey: () => pxSaveKey($('#pxk').value),
   pxGo: () => { const f = $('#pxq'); PX.q = f ? f.value.trim() : PX.q; pxSearch(); },
   pxTopic: (h) => { PX.q = h; pxSearch(); },
-  pxOr: (v) => { PX.or = v; if (PX.q) pxSearch(); else pxRefresh(); },
+  pxOr: (v) => { PX.or = v; pxSearch(); },
   pxMore: () => { PX.page++; pxSearch(true); },
   pxAdd: (i) => pxAdd(i),
-  pxReset: () => { if (!confirm('למחוק את מפתח Pexels השמור ולהזין חדש?')) return; PX.key = ''; PX.items = []; PX.started = false; localStorage.removeItem('mishtach:pexels'); pxRefresh(); },
+  pxReset: () => { const n = PX_SRC[PX.src].name; if (!confirm('למחוק את מפתח ' + n + ' השמור ולהזין חדש?')) return; PX.keys[PX.src] = ''; PX.items = []; PX.started = false; localStorage.removeItem('mishtach:key:' + PX.src); if (PX.src === 'pexels') localStorage.removeItem('mishtach:pexels'); pxRefresh(); },
+  pxSrc: (k) => { if (PX.src === k) return; PX.src = k; localStorage.setItem('mishtach:photoSrc', k); PX.items = []; PX.err = ''; PX.keyMsg = ''; PX.started = false; PX.seq++; PX.loading = false; if (pxNeedsKey()) pxRefresh(); else pxSearch(); },
   elView: (v) => { S.elView = v || ''; render(); if (v === 'tabler') tbLoad(); },
   tbRetry: () => { TB.err = ''; tbLoad(); tbRefresh(); },
   tbStyle: (v) => { TB.filled = v === '1'; TB.limit = 120; tbRefresh(); },
@@ -2173,13 +2175,27 @@ function elementsHtml() {
   const grids = GRIDS.map(([n, cells], i) => b('addGrid', i, 'רשת: ' + n, `<span class="gridpv">${cells.map(([x, y, w, h]) => `<i style="left:${x * 100}%;top:${y * 100}%;width:${w * 100}%;height:${h * 100}%"></i>`).join('')}</span>`));
   const html = sec('צורות', shapes) + sec('קווים וחיצים', lines) + sec('אייקונים', icons) + (q ? '' : tbCard) + ILL_CATS.map((c) => sec('איורים: ' + c, illsOf(c))).join('') + sec('מדבקות', stick) + sec('מסגרות לתמונות', frames) + sec('רשתות לתמונות', grids);
   return `<h2>אלמנטים</h2><label class="lbl sr" for="elq">חיפוש אלמנט</label><input id="elq" class="field" placeholder="חיפוש: לב, חץ, עלה, מסגרת…" value="${esc(S.elQ || '')}" data-in="elQ">
-    ${q ? '' : '<button class="pxcard" data-act="tab" data-arg="photos"><b>תמונות אמיתיות</b><span>צילומים באיכות גבוהה: פירות, צמחי מרפא, טבע, מדיטציה ועוד</span></button>'}
+    ${q ? '' : '<button class="pxcard" data-act="tab" data-arg="photos"><b>תמונות אמיתיות</b><span>צילומים: פירות, צמחי מרפא, טבע, מדיטציה ועוד</span></button>'}
     ${html || '<p class="note">לא נמצאו אלמנטים.</p>'}
     <p class="note">לחיצה מוסיפה לעמוד. במסגרת: בחרו אותה ולחצו "תמונה", או גררו תמונה מהמחשב אל המסגרת.</p>`;
 }
 
-/* ---------- תמונות מ-Pexels (צילומים אמיתיים, חינם) ---------- */
-const PX = { key: localStorage.getItem('mishtach:pexels') || '', q: '', en: '', or: '', page: 1, items: [], total: 0, loading: false, err: '', busy: '', keyMsg: '' };
+/* ---------- תמונות אמיתיות: Openverse, Pixabay, Pexels ---------- */
+const PX_SRC = {
+  openverse: { name: 'Openverse', tag: 'בלי מפתח', key: false, ors: [['', 'הכול'], ['wide', 'לרוחב'], ['tall', 'לאורך'], ['square', 'ריבוע']], per: 20,
+    req: (en, page, or) => ['https://api.openverse.org/v1/images/?page_size=20&category=photograph&license_type=commercial&page=' + page + '&q=' + encodeURIComponent(en || 'healthy food') + (or ? '&aspect_ratio=' + or : '')],
+    parse: (j) => ({ items: (j.results || []).map((p) => ({ w: p.width || 1, h: p.height || 1, color: '#E4E7EB', thumb: p.thumbnail, full: p.url, alt: p.title || '', by: (p.creator || 'לא ידוע') + ' · ' + String(p.license || '').toUpperCase() })), next: (j.page_count || 0) > (j.page || 1) }) },
+  pixabay: { name: 'Pixabay', tag: 'מפתח חינם', key: true, ors: [['', 'הכול'], ['horizontal', 'לרוחב'], ['vertical', 'לאורך']], per: 30,
+    req: (en, page, or, k) => ['https://pixabay.com/api/?image_type=photo&safesearch=true&per_page=30&key=' + encodeURIComponent(k) + '&page=' + page + (en ? '&q=' + encodeURIComponent(en.slice(0, 100)) : '&editors_choice=true') + (or ? '&orientation=' + or : '')],
+    parse: (j, page) => ({ items: (j.hits || []).map((p) => ({ w: p.imageWidth || p.webformatWidth, h: p.imageHeight || p.webformatHeight, color: '#E4E7EB', thumb: p.webformatURL, full: p.largeImageURL || p.webformatURL, alt: p.tags || '', by: p.user + ' · Pixabay' })), next: page * 30 < Math.min(j.totalHits || 0, 500) }) },
+  pexels: { name: 'Pexels', tag: 'מפתח', key: true, ors: [['', 'הכול'], ['landscape', 'לרוחב'], ['portrait', 'לאורך'], ['square', 'ריבוע']], per: 30,
+    req: (en, page, or, k) => [en ? 'https://api.pexels.com/v1/search?per_page=30&page=' + page + '&query=' + encodeURIComponent(en) + (or ? '&orientation=' + or : '') : 'https://api.pexels.com/v1/curated?per_page=30&page=' + page, { headers: { Authorization: k } }],
+    parse: (j) => ({ items: (j.photos || []).map((p) => ({ w: p.width, h: p.height, color: p.avg_color || '#E4E7EB', thumb: p.src.medium, full: p.src.large2x || p.src.original, alt: p.alt || '', by: p.photographer + ' · Pexels' })), next: !!j.next_page }) }
+};
+if (localStorage.getItem('mishtach:pexels') && !localStorage.getItem('mishtach:key:pexels')) localStorage.setItem('mishtach:key:pexels', localStorage.getItem('mishtach:pexels'));
+const PX = { src: localStorage.getItem('mishtach:photoSrc') || 'openverse', keys: { pixabay: localStorage.getItem('mishtach:key:pixabay') || '', pexels: localStorage.getItem('mishtach:key:pexels') || '' }, q: '', en: '', or: '', page: 1, items: [], loading: false, err: '', busy: '', keyMsg: '', seq: 0 };
+if (!PX_SRC[PX.src]) PX.src = 'openverse';
+const pxNeedsKey = () => PX_SRC[PX.src].key && !PX.keys[PX.src];
 const PX_TOPICS = [['פירות', 'fresh fruits'], ['ירקות', 'fresh vegetables'], ['צמחי מרפא', 'medicinal herbs'], ['תה צמחים', 'herbal tea'], ['מדיטציה', 'meditation'], ['יוגה', 'yoga'], ['אגוזים וזרעים', 'nuts and seeds'], ['תזונה בריאה', 'healthy food bowl'], ['טבע', 'nature landscape'], ['עלים ירוקים', 'green leaves'], ['שמנים אתריים', 'essential oils'], ['ספא ומגע', 'spa massage'], ['מטבח ביתי', 'home cooking vegetables'], ['שתייה ומים', 'glass of water'], ['שקיעה', 'sunset'], ['פרחים', 'flowers']];
 /* מילון: עברית > אנגלית לחיפוש תמונות */
 const PX_HE = { תפוח: 'apple', תפוחים: 'apples', בננה: 'banana', לימון: 'lemon', תפוז: 'orange fruit', אבוקדו: 'avocado', ענבים: 'grapes', תות: 'strawberry', תותים: 'strawberries', דובדבן: 'cherries', אגס: 'pear', רימון: 'pomegranate', תאנה: 'fig', תמר: 'dates fruit', תמרים: 'dates fruit', מנגו: 'mango', אננס: 'pineapple', אבטיח: 'watermelon', מלון: 'melon', קיווי: 'kiwi', פרי: 'fruit', פירות: 'fruits', ירק: 'vegetable', ירקות: 'vegetables', גזר: 'carrot', עגבנייה: 'tomato', עגבניות: 'tomatoes', מלפפון: 'cucumber', ברוקולי: 'broccoli', כרוב: 'cabbage', חסה: 'lettuce', תרד: 'spinach', סלק: 'beetroot', בטטה: 'sweet potato', 'תפוח אדמה': 'potato', בצל: 'onion', שום: 'garlic', פלפל: 'bell pepper', קישוא: 'zucchini', דלעת: 'pumpkin', חציל: 'eggplant', פטריות: 'mushrooms', 'ג׳ינג׳ר': 'ginger', 'ג\'ינג\'ר': 'ginger', זנגביל: 'ginger', כורכום: 'turmeric', קינמון: 'cinnamon', נענע: 'mint leaves', מנטה: 'mint leaves', בזיליקום: 'basil', פטרוזיליה: 'parsley', כוסברה: 'coriander', לבנדר: 'lavender', קמומיל: 'chamomile', רוזמרין: 'rosemary', מרווה: 'sage herb', טימין: 'thyme', זעתר: 'oregano', עשבי: 'herbs', עשבים: 'herbs', 'צמחי מרפא': 'medicinal herbs', תבלינים: 'spices', תה: 'tea', 'תה צמחים': 'herbal tea', קפה: 'coffee', מיץ: 'fresh juice', שייק: 'smoothie', סמותי: 'smoothie', מים: 'water', דבש: 'honey', 'שמן זית': 'olive oil', זית: 'olives', זיתים: 'olives', אגוז: 'walnut', אגוזים: 'nuts', שקדים: 'almonds', שקד: 'almond', זרעים: 'seeds', 'צ׳יה': 'chia seeds', פשתן: 'flaxseed', קטניות: 'legumes', עדשים: 'lentils', חומוס: 'chickpeas', שעועית: 'beans', אורז: 'rice', לחם: 'bread', קינואה: 'quinoa', 'שיבולת שועל': 'oatmeal', סלט: 'salad', מרק: 'soup', קערה: 'healthy bowl', ארוחה: 'healthy meal', אוכל: 'food', 'אוכל בריא': 'healthy food', תזונה: 'nutrition healthy food', טבעוני: 'vegan food', צמחוני: 'vegetarian food', נבטים: 'sprouts', ויטמינים: 'vitamins', תוספים: 'supplements', כמוסות: 'capsules', בריאות: 'health wellness', רפואה: 'natural medicine', טבעי: 'natural', מדיטציה: 'meditation', יוגה: 'yoga', נשימה: 'breathing', מנוחה: 'relaxation', שינה: 'sleep', רוגע: 'calm', שלווה: 'peaceful', ספא: 'spa', עיסוי: 'massage', דיקור: 'acupuncture', טיפול: 'therapy', מטפל: 'therapist', רופא: 'doctor', הליכה: 'walking', ריצה: 'running', כושר: 'fitness', ספורט: 'sport', אופניים: 'cycling', שחייה: 'swimming', אישה: 'woman', גבר: 'man', ילד: 'child', ילדים: 'children', משפחה: 'family', זוג: 'couple', אנשים: 'people', ידיים: 'hands', פנים: 'face', חיוך: 'smile', שמש: 'sun', ים: 'sea', חוף: 'beach', יער: 'forest', הר: 'mountain', הרים: 'mountains', נהר: 'river', אגם: 'lake', מדבר: 'desert', שדה: 'field', גן: 'garden', פרח: 'flower', פרחים: 'flowers', עלה: 'leaf', עלים: 'leaves', עץ: 'tree', עצים: 'trees', צמח: 'plant', צמחים: 'plants', שמיים: 'sky', ענן: 'clouds', עננים: 'clouds', גשם: 'rain', שלג: 'snow', שקיעה: 'sunset', זריחה: 'sunrise', לילה: 'night', ירח: 'moon', כוכבים: 'stars', אבנים: 'stones', אבן: 'stone', 'מים זורמים': 'water stream', טבע: 'nature', סתיו: 'autumn', אביב: 'spring', קיץ: 'summer', חורף: 'winter', מטבח: 'kitchen', בישול: 'cooking', שולחן: 'table', ספר: 'book', ספרים: 'books', מחשב: 'laptop', משרד: 'office', בית: 'home', נר: 'candle', נרות: 'candles', שמן: 'oil', שמנים: 'essential oils', סבון: 'soap', מגבת: 'towel', רקע: 'background', מרקם: 'texture', 'עץ מרקם': 'wood texture', לבן: 'white', ירוק: 'green', כחול: 'blue', צהוב: 'yellow', אדום: 'red', ורוד: 'pink', סגול: 'purple', כתום: 'orange', שחור: 'black', חום: 'brown', שבת: 'shabbat', חלה: 'challah', ירושלים: 'jerusalem', ישראל: 'israel', 'תל אביב': 'tel aviv', כלב: 'dog', חתול: 'cat', ציפור: 'bird', פרפר: 'butterfly', דבורה: 'bee', לב: 'heart', אהבה: 'love', מתנה: 'gift', חג: 'holiday', 'שולחן חג': 'festive table' };
@@ -2198,61 +2214,67 @@ function pxTranslate(q) {
   return { en: out.join(' '), miss };
 }
 async function pxSearch(more) {
-  if (!PX.key) return;
-  if (!more) { PX.page = 1; PX.items = []; PX.total = 0; }
+  if (pxNeedsKey()) { pxRefresh(); return; }
+  const P = PX_SRC[PX.src], seq = ++PX.seq;
+  if (!more) { PX.page = 1; PX.items = []; PX.next = false; }
   const { en, miss } = PX.q ? pxTranslate(PX.q) : { en: '', miss: [] };
   PX.en = en; PX.miss = miss;
   if (PX.q && !en) { PX.err = 'לא הכרתי את המילה "' + miss.join(' ') + '". נסו מילה אחרת או חפשו באנגלית.'; pxRefresh(); return; }
-  PX.loading = true; PX.err = ''; pxRefresh();
-  const url = en ? 'https://api.pexels.com/v1/search?per_page=30&page=' + PX.page + '&query=' + encodeURIComponent(en) + (PX.or ? '&orientation=' + PX.or : '') : 'https://api.pexels.com/v1/curated?per_page=30&page=' + PX.page;
+  PX.loading = true; PX.err = ''; PX.started = true; pxRefresh();
   try {
-    const r = await fetch(url, { headers: { Authorization: PX.key } });
-    if (r.status === 401 || r.status === 403) throw new Error('המפתח של Pexels לא התקבל. בדקו אותו בהגדרות למטה.');
-    if (r.status === 429) throw new Error('הגעתם למגבלת החיפושים של Pexels לשעה הזו. נסו שוב מאוחר יותר.');
-    if (!r.ok) throw new Error('Pexels החזיר שגיאה ' + r.status + '.');
-    const j = await r.json();
-    PX.items = PX.items.concat(j.photos || []); PX.total = j.total_results || PX.items.length; PX.next = !!j.next_page;
-  } catch (e) { PX.err = e.message === 'Failed to fetch' ? 'אין חיבור לאינטרנט, או ש-Pexels לא זמין כרגע.' : e.message; }
+    const r = await fetch(...P.req(en, PX.page, PX.or, PX.keys[PX.src]));
+    if (seq !== PX.seq) return;
+    if (r.status === 401 || r.status === 403 || (PX.src === 'pixabay' && r.status === 400)) throw new Error('המפתח של ' + P.name + ' לא התקבל. החליפו אותו בכפתור שלמטה.');
+    if (r.status === 429) throw new Error('הגעתם למגבלת החיפושים של ' + P.name + ' לזמן הקרוב. נסו שוב בעוד כמה דקות, או בחרו מקור אחר.');
+    if (!r.ok) throw new Error(P.name + ' החזיר שגיאה ' + r.status + '. נסו שוב או בחרו מקור אחר.');
+    const o = P.parse(await r.json(), PX.page);
+    PX.items = PX.items.concat(o.items); PX.next = o.next;
+  } catch (e) { if (seq !== PX.seq) return; PX.err = e.message === 'Failed to fetch' ? 'אין חיבור ל-' + P.name + ' כרגע. בדקו את האינטרנט או בחרו מקור אחר.' : e.message; }
   PX.loading = false; pxRefresh();
 }
 async function pxSaveKey(k) {
   k = (k || '').trim(); if (!k) return;
-  PX.keyMsg = 'בודק את המפתח…'; pxRefresh();
+  const P = PX_SRC[PX.src]; PX.keyMsg = 'בודק את המפתח…'; pxRefresh();
   try {
-    const r = await fetch('https://api.pexels.com/v1/curated?per_page=1', { headers: { Authorization: k } });
-    if (!r.ok) throw new Error(r.status === 401 || r.status === 403 ? 'המפתח לא תקין. ודאו שהעתקתם אותו במלואו.' : 'Pexels החזיר שגיאה ' + r.status + '.');
-    PX.key = k; localStorage.setItem('mishtach:pexels', k); PX.keyMsg = ''; toast('המפתח נשמר. אפשר לחפש תמונות.'); pxSearch();
-  } catch (e) { PX.keyMsg = e.message === 'Failed to fetch' ? 'אין חיבור ל-Pexels. בדקו את החיבור לאינטרנט.' : e.message; pxRefresh(); }
+    const r = await fetch(...P.req('flower', 1, '', k));
+    if (!r.ok) throw new Error(r.status === 401 || r.status === 403 || r.status === 400 ? 'המפתח לא תקין. ודאו שהעתקתם אותו במלואו.' : P.name + ' החזיר שגיאה ' + r.status + '.');
+    PX.keys[PX.src] = k; localStorage.setItem('mishtach:key:' + PX.src, k); PX.keyMsg = ''; toast('המפתח נשמר. אפשר לחפש תמונות.'); pxSearch();
+  } catch (e) { PX.keyMsg = e.message === 'Failed to fetch' ? 'אין חיבור ל-' + P.name + '. בדקו את החיבור לאינטרנט.' : e.message; pxRefresh(); }
 }
 function photosHtml() {
   if (!IS_HTTP) return `<h2>תמונות</h2><p class="note">ספריית התמונות עובדת כשמשטח פתוח מהאתר או מהאפליקציה המותקנת.</p>`;
-  if (!PX.key) return `<h2>תמונות</h2>
-    <p>מיליוני צילומים אמיתיים באיכות גבוהה מ-Pexels, חינם, גם לשימוש מסחרי.</p>
-    <h3>הגדרה חד־פעמית (כ-2 דקות)</h3>
-    <ol class="pxsteps"><li>היכנסו ל-<a href="https://www.pexels.com/api/" target="_blank" rel="noopener">pexels.com/api</a> והירשמו (חינם).</li><li>לחצו "Your API Key" והעתיקו את המפתח.</li><li>הדביקו אותו כאן ולחצו "שמירה".</li></ol>
-    <label class="lbl" for="pxk">מפתח Pexels</label><input id="pxk" class="field" dir="ltr" autocomplete="off" placeholder="הדביקו כאן את המפתח">
+  const P = PX_SRC[PX.src];
+  const srcs = Object.entries(PX_SRC).filter(([k]) => k !== 'pexels' || PX.keys.pexels || PX.src === 'pexels');
+  const head = `<h2>תמונות</h2><div class="segs pxsrc" role="group" aria-label="מקור התמונות">${srcs.map(([k, v]) => `<button class="btn sm" data-act="pxSrc" data-arg="${k}" aria-pressed="${PX.src === k}">${v.name}<small>${PX.keys[k] ? 'מחובר' : v.tag}</small></button>`).join('')}</div>`;
+  if (pxNeedsKey()) {
+    const steps = PX.src === 'pixabay'
+      ? `<li>הירשמו בחינם ב-<a href="https://pixabay.com/accounts/register/" target="_blank" rel="noopener">pixabay.com</a> (או התחברו).</li><li>פתחו את <a href="https://pixabay.com/api/docs/#api_search_images" target="_blank" rel="noopener">דף ה-API</a>. המפתח מופיע שם מודגש בירוק, ליד המילה key.</li><li>העתיקו אותו, הדביקו כאן ולחצו "שמירה".</li>`
+      : `<li>הנפקת מפתחות חדשים ב-Pexels מושהית כרגע. אם יש לכם מפתח קיים, הדביקו אותו כאן.</li>`;
+    return head + `<p>${P.name}: צילומים באיכות גבוהה, חינם גם לשימוש מסחרי. צריך להגדיר אותו פעם אחת.</p>
+    <ol class="pxsteps">${steps}</ol>
+    <label class="lbl" for="pxk">מפתח ${P.name}</label><input id="pxk" class="field" dir="ltr" autocomplete="off" placeholder="הדביקו כאן את המפתח">
     <button class="btn amber wide" style="margin-top:8px" data-act="pxKey">שמירה</button>
     ${PX.keyMsg ? `<p class="note" role="status">${esc(PX.keyMsg)}</p>` : ''}
-    <p class="note">המפתח נשמר רק בדפדפן שלך, במחשב הזה.</p>`;
+    <p class="note">המפתח נשמר רק בדפדפן שלך, במחשב הזה. עד אז אפשר לבחור למעלה Openverse, שעובד בלי מפתח.</p>`;
+  }
   if (!PX.items.length && !PX.loading && !PX.err && !PX.started) { PX.started = true; setTimeout(() => pxSearch(), 0); }
   const fe = selEl(), toFrame = fe && fe.t === 'frame';
   const cols = [[], []], hgt = [0, 0];
-  PX.items.forEach((p, i) => { const c = hgt[0] <= hgt[1] ? 0 : 1; cols[c].push([p, i]); hgt[c] += p.height / p.width; });
-  const card = ([p, i]) => `<button class="pxb" data-act="pxAdd" data-arg="${i}" style="aspect-ratio:${p.width}/${p.height};background:${esc(p.avg_color || '#E4E7EB')}" title="${esc((p.alt || '') + ' · צילום: ' + p.photographer)}" aria-label="${esc(p.alt || 'תמונה')}, צילום ${esc(p.photographer)}">${PX.busy === String(i) ? '<span class="pxwait">מוסיף…</span>' : ''}<img src="${esc(p.src.medium)}" alt="" loading="lazy"></button>`;
-  const ors = [['', 'הכול'], ['landscape', 'לרוחב'], ['portrait', 'לאורך'], ['square', 'ריבוע']];
-  return `<h2>תמונות</h2>
-    <div class="row" style="gap:6px;flex:none"><input id="pxq" class="field" placeholder="חיפוש: תפוחים, יוגה, תה צמחים…" value="${esc(PX.q)}" data-chg="pxQ" aria-label="חיפוש תמונה"><button class="btn" style="flex:0 0 auto" data-act="pxGo">חיפוש</button></div>
+  PX.items.forEach((p, i) => { const c = hgt[0] <= hgt[1] ? 0 : 1; cols[c].push([p, i]); hgt[c] += p.h / p.w; });
+  const card = ([p, i]) => `<button class="pxb" data-act="pxAdd" data-arg="${i}" style="aspect-ratio:${p.w}/${p.h};background:${esc(p.color)}" title="${esc((p.alt ? p.alt + ' · ' : '') + 'צילום: ' + p.by)}" aria-label="${esc(p.alt || 'תמונה')}, צילום ${esc(p.by)}">${PX.busy === String(i) ? '<span class="pxwait">מוסיף…</span>' : ''}<img src="${esc(p.thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.style.display='none'"></button>`;
+  if (!P.ors.some(([v]) => v === PX.or)) PX.or = '';
+  return head + `
+    <div class="row" style="gap:6px;flex:none;margin-top:8px"><input id="pxq" class="field" placeholder="חיפוש: תפוחים, יוגה, תה צמחים…" value="${esc(PX.q)}" data-chg="pxQ" aria-label="חיפוש תמונה"><button class="btn" style="flex:0 0 auto" data-act="pxGo">חיפוש</button></div>
     <div class="pxchips">${PX_TOPICS.map(([h]) => `<button class="chip" data-act="pxTopic" data-arg="${esc(h)}" aria-pressed="${PX.q === h}">${esc(h)}</button>`).join('')}</div>
-    <div class="segs" style="margin:8px 0">${ors.map(([v, l]) => `<button class="btn sm" data-act="pxOr" data-arg="${v}" aria-pressed="${PX.or === v}">${l}</button>`).join('')}</div>
+    <div class="segs" style="margin:8px 0">${P.ors.map(([v, l]) => `<button class="btn sm" data-act="pxOr" data-arg="${v}" aria-pressed="${PX.or === v}">${l}</button>`).join('')}</div>
     ${toFrame ? '<p class="note" style="color:var(--ink)">נבחרה מסגרת: התמונה שתבחרו תיכנס אליה.</p>' : ''}
     ${PX.q && PX.en && PX.en !== PX.q ? `<p class="note" style="margin:0 0 6px">מחפש: <span dir="ltr">${esc(PX.en)}</span>${PX.miss && PX.miss.length ? ' (לא הכרתי: ' + esc(PX.miss.join(', ')) + ')' : ''}</p>` : ''}
-    ${!PX.q && PX.items.length ? '<p class="note" style="margin:0 0 6px">תמונות נבחרות מ-Pexels. חפשו או בחרו נושא.</p>' : ''}
     ${PX.err ? `<p class="note" role="alert" style="color:#B42318">${esc(PX.err)}</p>` : ''}
-    ${PX.q && !PX.loading && !PX.err && !PX.items.length ? '<p class="note">לא נמצאו תמונות. נסו מילה אחרת.</p>' : ''}
+    ${PX.started && !PX.loading && !PX.err && !PX.items.length ? '<p class="note">לא נמצאו תמונות. נסו מילה אחרת או מקור אחר.</p>' : ''}
     <div class="pxgrid">${cols.map((c) => `<div>${c.map(card).join('')}</div>`).join('')}</div>
     ${PX.loading ? '<p class="note" role="status">טוען תמונות…</p>' : PX.next ? '<button class="btn wide" style="margin-top:8px" data-act="pxMore">עוד תמונות</button>' : ''}
-    <p class="note" style="margin-top:12px">התמונות מ-<a href="https://www.pexels.com" target="_blank" rel="noopener">Pexels</a>, חינם לשימוש. שם הצלם מופיע כשמעבירים את העכבר על התמונה.</p>
-    <button class="btn sm" style="margin-top:4px" data-act="pxReset">החלפת מפתח Pexels</button>`;
+    <p class="note" style="margin-top:12px">${PX.src === 'openverse' ? 'Openverse אוסף צילומים ברישיונות Creative Commons שמותרים גם לשימוש מסחרי. בחלקם (CC BY) צריך לציין את שם הצלם: השם והרישיון נשמרים בשם השכבה, ומופיעים כשמעבירים את העכבר על התמונה.' : 'התמונות מ-' + P.name + ', חינם לשימוש. שם הצלם מופיע כשמעבירים את העכבר על התמונה.'}</p>
+    ${P.key ? `<button class="btn sm" style="margin-top:4px" data-act="pxReset">החלפת מפתח ${P.name}</button>` : ''}`;
 }
 function pxRefresh() {
   if (S.tab !== 'photos') return;
@@ -2260,20 +2282,19 @@ function pxRefresh() {
   side.innerHTML = photosHtml(); side.scrollTop = st;
   if (had) { const n = side.querySelector('#pxq'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }
 }
+async function pxFetchBlob(url) { const r = await fetch(url, { mode: 'cors', referrerPolicy: 'no-referrer' }); if (!r.ok) throw new Error(r.status); const b = await r.blob(); if (!b.type.startsWith('image/')) throw new Error('type'); return b; }
 async function pxAdd(i) {
   const p = PX.items[+i]; if (!p || PX.busy) return;
   PX.busy = String(i); pxRefresh();
   try {
-    const r = await fetch(p.src.large2x || p.src.original, { mode: 'cors' });
-    if (!r.ok) throw new Error();
-    const blob = await r.blob();
-    const res = await readImage(new File([blob], (p.alt || 'pexels') + '.jpg', { type: blob.type || 'image/jpeg' }));
+    let blob; try { blob = await pxFetchBlob(p.full); } catch (e) { blob = await pxFetchBlob(p.thumb); toast('התמונה המלאה לא זמינה להורדה, ולכן נוספה בגודל מוקטן.'); }
+    const res = await readImage(new File([blob], 'photo.' + (blob.type.split('/')[1] || 'jpg'), { type: blob.type }));
     if (!res) return;
-    res.nm = (p.alt ? p.alt.slice(0, 40) : 'תמונה') + ' · ' + p.photographer;
+    res.nm = (p.alt ? p.alt.slice(0, 40) + ' · ' : '') + p.by;
     const fe = selEl();
     if (fe && fe.t === 'frame') { const img = await loadImg(res.src); fillFrame(fe.id, res.src, img.naturalWidth, img.naturalHeight); }
     else addEl({ t: 'image', ...res });
-  } catch (e) { toast('הורדת התמונה נכשלה. בדקו את החיבור ונסו שוב.'); }
+  } catch (e) { toast('הורדת התמונה נכשלה. נסו תמונה אחרת או מקור אחר.'); }
   finally { PX.busy = ''; pxRefresh(); }
 }
 
@@ -2295,7 +2316,7 @@ A.installApp = async () => {
 };
 
 /* ---------- גרסה ועדכונים ---------- */
-const APP_VERSION = '1.5.0';
+const APP_VERSION = '1.5.1';
 const verNum = (v) => String(v).split('.').map((x) => +x || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 const UPD = { ver: null, files: null, dismissed: null, last: 0 };
