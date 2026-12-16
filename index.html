@@ -117,6 +117,10 @@ input[type=range]{width:100%;accent-color:var(--ink)}
 .dcolors .sw[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:2px}
 .dcustom{position:relative;cursor:pointer;display:block}.dcustom input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
 .dprev{margin-top:10px}
+.cathead{display:flex;align-items:center;justify-content:space-between;margin-top:14px}.cathead h3{margin:0}.cathead .btn{flex:0 0 auto;height:28px}
+.libgrid.catrow{grid-template-columns:repeat(4,1fr);margin-top:6px}
+.frch{font:800 44px Rubik,Heebo,sans-serif;color:#9AA5B1;line-height:1}
+.lpv{position:relative;display:block;width:48px;height:48px}.lpv .el{position:absolute}
 .fxgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .fxgrid button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px 6px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:11px;font-weight:600;cursor:pointer;overflow:hidden}
 .fxgrid button span{display:block;padding:2px 6px}.fxgrid button[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
@@ -553,7 +557,7 @@ const ICONS = {
 };
 const TABS = [['ai', 'AI'], ['templates', 'תבניות'], ['text', 'טקסט'], ['elements', 'אלמנטים'], ['photos', 'תמונות'], ['draw', 'ציור'], ['uploads', 'העלאות'], ['bg', 'רקע'], ['fonts', 'גופנים'], ['layers', 'שכבות']];
 const svg = (d) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
-const KIND = { text: 'טקסט', rect: 'מלבן', circle: 'עיגול', image: 'תמונה', flat: 'תמונה שטוחה (הדגמה)' , shape: 'צורה', line: 'קו', icon: 'אייקון', ill: 'איור', frame: 'מסגרת', group: 'קבוצה', draw: 'ציור'};
+const KIND = { text: 'טקסט', rect: 'מלבן', circle: 'עיגול', image: 'תמונה', flat: 'תמונה שטוחה (הדגמה)' , shape: 'צורה', line: 'קו', icon: 'אייקון', ill: 'איור', frame: 'מסגרת', group: 'קבוצה', draw: 'ציור', deco: 'קישוט'};
 const isRtlChar = /[֐-ࣿיִ-﷿ﹰ-﻿]/;
 const isLtrChar = /[A-Za-zÀ-ɏͰ-ϿЀ-ӿ]/;
 function paraDir(s) { for (const ch of s) { if (isRtlChar.test(ch)) return 'rtl'; if (isLtrChar.test(ch)) return 'ltr'; } return 'rtl'; }
@@ -1201,11 +1205,12 @@ function typeProps(e) {
   if (e.t === 'line') return `<h3>קו</h3>${rng('psw', 'עובי', 'psw', 1, Math.round(30 * K0), 0.5, e.sw || 4)}
     <label class="lbl">סגנון</label><div class="segs">${[['', 'רציף'], ['dash', 'מקווקו'], ['dot', 'מנוקד']].map(([v, l]) => `<button class="btn sm" data-act="lineSet" data-arg="dash:${v}" aria-pressed="${(e.dash || '') === v}">${l}</button>`).join('')}</div>
     ${[['ar', 'קצה ימני'], ['al', 'קצה שמאלי']].map(([k, l]) => `<label class="lbl">${l}</label><div class="segs">${[['', 'ללא'], ['arrow', 'חץ'], ['dot', 'עיגול']].map(([v, t]) => `<button class="btn sm" data-act="lineSet" data-arg="${k}:${v}" aria-pressed="${(e[k] || '') === v}">${t}</button>`).join('')}</div>`).join('')}`;
+  if (e.t === 'deco') return DECOR[e.dk] && DECOR[e.dk][2] === 's' ? rng('pdsw', 'עובי הקו', 'pdsw', 0.5, 20, 0.5, e.dsw || DECOR[e.dk][3]) : '';
   if (e.t === 'draw') return `<h3>${DRAW_TOOLS[e.tool] ? DRAW_TOOLS[e.tool].name : 'ציור'}</h3>` + rng('pbw', 'עובי', 'pbw', 1, 120, 0.5, e.bw || 4) + '<p class="note">כדי לצייר עוד, פתחו את לשונית "ציור".</p>';
   if (e.t === 'icon' && e.filled) return '';
   if (e.t === 'icon') return rng('pisw', 'עובי הקו', 'pisw', 0.75, 3.5, 0.25, e.isw || 2);
   if (e.t === 'frame') {
-    let h = `<h3>צורת המסגרת</h3><div class="fshapes">${FRAME_SHAPES.map((k) => `<button data-act="frameShape" data-arg="${k}" aria-pressed="${e.sh === k}" title="${SHAPES[k][0]}" aria-label="${SHAPES[k][0]}">${primSvg([{ d: SHAPES[k][1], m: [0.3, 0, 0, 0.3, 0, 0], fill: '#9AA5B1', fr: SHAPES[k][3] ? 'evenodd' : null }], 30, 30)}</button>`).join('')}</div>
+    let h = e.fd || e.ch ? (e.fd && FRAME_D[e.fd] && FRAME_D[e.fd].A ? `<label class="lbl" for="pfc">צבע המסגרת</label><input id="pfc" type="color" class="field" style="padding:2px" value="${hex(e.fc || FRAME_D[e.fd].A)}" data-in="pcolor" data-arg="fc">` : '') + `<div class="fshapes" style="display:none">` : `<h3>צורת המסגרת</h3><div class="fshapes">${FRAME_SHAPES.map((k) => `<button data-act="frameShape" data-arg="${k}" aria-pressed="${e.sh === k}" title="${SHAPES[k][0]}" aria-label="${SHAPES[k][0]}">${primSvg([{ d: SHAPES[k][1], m: [0.3, 0, 0, 0.3, 0, 0], fill: '#9AA5B1', fr: SHAPES[k][3] ? 'evenodd' : null }], 30, 30)}</button>`).join('')}</div>
       <div class="row" style="margin-top:10px"><button class="btn sm amber" data-act="replaceImg">${e.src ? 'החלפת תמונה' : 'הוספת תמונה'}</button>${e.src ? '<button class="btn sm" data-act="frameClear">הסרת התמונה</button>' : ''}</div>`;
     if (e.src) h += `<h3>מיקום התמונה במסגרת</h3>${rng('pfz', 'הגדלה', 'pframe', 100, 300, 1, e.fz || 100, '%')}${rng('pfx', 'אופקי', 'pframe', 0, 100, 1, e.fx ?? 50, '%')}${rng('pfy', 'אנכי', 'pframe', 0, 100, 1, e.fy ?? 50, '%')}`;
     return h;
@@ -1360,7 +1365,12 @@ const A = {
   drawColor: (c) => { DRW.cfg[DRW.tool].c = c; drawSave(); $('#side').innerHTML = drawHtml(); },
   drawPause: () => { DRW.paused = true; $('#side').innerHTML = drawHtml(); drawLayerSync(); },
   drawResume: () => { DRW.paused = false; S.sel = null; render(); $('#side').innerHTML = drawHtml(); },
-  elView: (v) => { S.elView = v || ''; render(); if (v === 'tabler') tbLoad(); },
+  elView: (v) => { S.elView = v || ''; S.elLim = 160; render(); $('#side').scrollTop = 0; if (v === 'tabler') tbLoad(); },
+  elMore: () => { S.elLim = (S.elLim || 160) + 320; elRefresh(); },
+  letSt: (k) => { S.letSt = k; elRefresh(); },
+  frJump: (k) => { const h = $('#frc-' + k); if (h) h.scrollIntoView({ block: 'start', behavior: 'smooth' }); },
+  addEmoji: (a) => addEmoji(a), add3d: (i) => add3d(i), addDecor: (k) => addDecor(k), addFrameD: (k) => addFrameD(k), addFrameCh: (ch) => addFrameCh(ch),
+  addLetter: (a) => { const [ch, i] = a.split('|'); addLetter(ch, S.letSt || 'circle', +i); },
   tbRetry: () => { TB.err = ''; tbLoad(); tbRefresh(); },
   tbStyle: (v) => { TB.filled = v === '1'; TB.limit = 120; tbRefresh(); },
   tbMore: () => { TB.limit += 240; tbRefresh(); },
@@ -1411,6 +1421,7 @@ const IN = {
   drawOp: (v) => { DRW.cfg[DRW.tool].op = +v / 100; $('#dopv').textContent = v + '%'; drawSave(); drawRefreshSide(); },
   drawEr: (v) => { DRW.er = +v; $('#dszv').textContent = v; drawSave(); },
   drawColorPick: (v) => { DRW.cfg[DRW.tool].c = v.toUpperCase(); drawSave(); drawRefreshSide(); document.querySelectorAll('.dcolors [aria-pressed]').forEach((b) => b.setAttribute('aria-pressed', 'false')); },
+  pdsw: (v, el) => { patchEl(S.sel, { dsw: +v }, 'dsw'); el.previousElementSibling.querySelector('span').textContent = v; },
   pbw: (v) => { patchEl(S.sel, { bw: +v }, 'bw'); const l = $('#props label[for=pbw] span'); if (l) l.textContent = v; },
   pxQ: (v) => { PX.q = v.trim(); pxSearch(); },
   elQ: (v) => { S.elQ = v; const side = $('#side'); const pos = side.querySelector('#elq').selectionStart; side.innerHTML = elementsHtml(); const f = side.querySelector('#elq'); f.focus(); f.setSelectionRange(pos, pos); },
@@ -1538,7 +1549,7 @@ $('#pagewrap').addEventListener('pointermove', (ev) => {
     let { x, y, w, h } = o; const c = drag.c;
     if (c.includes('e')) w = o.w + dx; if (c.includes('w')) { w = o.w - dx; x = o.x + dx; }
     if (c.includes('s')) h = o.h + dy; if (c.includes('n')) { h = o.h - dy; y = o.y + dy; }
-    if ((ev.shiftKey || KEEP_RATIO.has(o.t)) && o.t !== 'text' && o.t !== 'line') { const ratio = o.w / o.h; if (Math.abs(w / o.w) > Math.abs(h / o.h)) h = w / ratio; else w = h * ratio; if (c.includes('w')) x = o.x + o.w - w; if (c.includes('n')) y = o.y + o.h - h; }
+    if ((ev.shiftKey || KEEP_RATIO.has(o.t) || frameKeepRatio(o)) && o.t !== 'text' && o.t !== 'line') { const ratio = o.w / o.h; if (Math.abs(w / o.w) > Math.abs(h / o.h)) h = w / ratio; else w = h * ratio; if (c.includes('w')) x = o.x + o.w - w; if (c.includes('n')) y = o.y + o.h - h; }
     w = Math.max(8, w); h = Math.max(2, h);
     if (o.t === 'line') { h = o.h; y = o.y; }
     if (o.t === 'group' && n.firstChild) n.firstChild.style.transform = `scale(${w / o.w},${h / o.h})`;
@@ -2158,23 +2169,37 @@ function drawPrims(ctx, list) {
 }
 /* מסגרת: תמונה בתוך צורה. fx, fy = מיקום התמונה (0-100), fz = זום (100 ומעלה) */
 function frameImgRect(e) {
-  const ir = e.ir || 1, fz = (e.fz || 100) / 100;
-  let w = e.w, h = e.w * ir; if (h < e.h) { h = e.h; w = h / ir; }
+  const [bx, by, bw, bh] = frameBox(e), ir = e.ir || 1, fz = (e.fz || 100) / 100;
+  let w = bw, h = bw * ir; if (h < bh) { h = bh; w = h / ir; }
   w *= fz; h *= fz;
-  return { x: (e.w - w) * ((e.fx ?? 50) / 100), y: (e.h - h) * ((e.fy ?? 50) / 100), w, h };
+  return { x: bx + (bw - w) * ((e.fx ?? 50) / 100), y: by + (bh - h) * ((e.fy ?? 50) / 100), w, h };
 }
+const primInner = (list) => primSvg(list, 1, 1).replace(/^<svg[^>]*>|<\/svg>$/g, '');
 function frameSvg(e, forPrint) {
-  const s = SHAPES[e.sh] || SHAPES.rect, id = 'cp' + uid();
-  const r = e.src ? frameImgRect(e) : null;
-  return `<svg width="${e.w}" height="${e.h}" viewBox="0 0 ${e.w} ${e.h}" style="display:block;overflow:visible" aria-hidden="true"><defs><clipPath id="${id}"><path d="${s[1]}" transform="matrix(${e.w / 100} 0 0 ${e.h / 100} 0 0)"${s[3] ? ' clip-rule="evenodd"' : ''}/></clipPath></defs><g clip-path="url(#${id})"><rect width="${e.w}" height="${e.h}" fill="${e.fill || '#D9E2EC'}"/>${r ? `<image href="${e.src}" x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" preserveAspectRatio="none"/>` : ''}</g></svg>`
-    + (!e.src && !forPrint ? `<div class="fph" style="font-size:${Math.max(10, Math.min(e.w, e.h) / 9)}px">${svg(ICONS.uploads)}<span>תמונה</span></div>` : '');
+  const c = frameClip(e), id = 'cp' + uid(), D = e.fd && FRAME_D[e.fd];
+  const r = e.src ? frameImgRect(e) : null, [bx, by, bw, bh] = frameBox(e);
+  const clip = c.text ? `<text x="0" y="0" transform="matrix(${c.m.join(' ')})" style="font:${esc(GLYPH_FONT(e))}" direction="ltr">${esc(c.text)}</text>` : `<path d="${c.d}" transform="matrix(${c.m.join(' ')})"${c.eo ? ' clip-rule="evenodd"' : ''}/>`;
+  return `<svg width="${e.w}" height="${e.h}" viewBox="0 0 ${e.w} ${e.h}" style="display:block;overflow:visible" aria-hidden="true"><defs><clipPath id="${id}">${clip}</clipPath></defs>${D ? primInner(framePrims(e, D.under)) : ''}<g clip-path="url(#${id})"><rect width="${e.w}" height="${e.h}" fill="${e.fill || '#D9E2EC'}"/>${r ? `<image href="${e.src}" x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" preserveAspectRatio="none"/>` : ''}</g>${D ? primInner(framePrims(e, D.over)) : ''}</svg>`
+    + (!e.src && !forPrint ? `<div class="fph" style="font-size:${Math.max(10, Math.min(bw, bh) / 9)}px;left:${bx}px;top:${by}px;width:${bw}px;height:${bh}px;right:auto;bottom:auto">${svg(ICONS.uploads)}<span>תמונה</span></div>` : '');
 }
 async function drawFrame(ctx, e) {
-  const s = SHAPES[e.sh] || SHAPES.rect;
+  const c = frameClip(e), D = e.fd && FRAME_D[e.fd];
   ctx.translate(e.x, e.y);
-  const clip = new Path2D(); clip.addPath(p2d(s[1]), new DOMMatrix([e.w / 100, 0, 0, e.h / 100, 0, 0])); ctx.clip(clip, s[3] ? 'evenodd' : 'nonzero');
-  ctx.fillStyle = e.fill || '#D9E2EC'; ctx.fillRect(0, 0, e.w, e.h);
-  if (e.src) { const img = await loadImg(e.src); const r = frameImgRect(e); ctx.drawImage(img, r.x, r.y, r.w, r.h); }
+  if (D) drawPrims(ctx, framePrims(e, D.under));
+  const img = e.src ? await loadImg(e.src) : null, r = img ? frameImgRect(e) : null;
+  if (c.text) {
+    const T = ctx.getTransform(), k = Math.max(1, Math.sqrt(Math.abs(T.a * T.d - T.b * T.c)));
+    const t = cnv(e.w * k, e.h * k), x = t.getContext('2d'); x.scale(k, k);
+    x.fillStyle = e.fill || '#D9E2EC'; x.fillRect(0, 0, e.w, e.h); if (img) x.drawImage(img, r.x, r.y, r.w, r.h);
+    x.globalCompositeOperation = 'destination-in'; x.transform(...c.m); x.font = GLYPH_FONT(e); x.textAlign = 'left'; x.textBaseline = 'alphabetic'; x.direction = 'ltr'; x.fillStyle = '#000'; x.fillText(c.text, 0, 0);
+    ctx.drawImage(t, 0, 0, e.w, e.h);
+  } else {
+    ctx.save();
+    const clip = new Path2D(); clip.addPath(p2d(c.d), new DOMMatrix(c.m)); ctx.clip(clip, c.eo ? 'evenodd' : 'nonzero');
+    ctx.fillStyle = e.fill || '#D9E2EC'; ctx.fillRect(0, 0, e.w, e.h); if (img) ctx.drawImage(img, r.x, r.y, r.w, r.h);
+    ctx.restore();
+  }
+  if (D) drawPrims(ctx, framePrims(e, D.over));
 }
 function scaleParts(parts, k) {
   return parts.map((p) => { const o = { ...p, x: r1(p.x * k), y: r1(p.y * k), w: r1(p.w * k), h: r1(p.h * k) }; if (p.size) o.size = r1(p.size * k); if (p.r) o.r = r1(p.r * k); if (p.sw) o.sw = r1(p.sw * k); if (p.parts) o.parts = scaleParts(p.parts, k); return o; });
@@ -2205,27 +2230,6 @@ function fillFrame(id, src, w, h, nm) { patchEl(id, { src, ir: h / w, fx: 50, fy
 
 /* ---------- לשונית האלמנטים ---------- */
 function libPreview(list) { return primSvg(list, 56, 56); }
-function elementsHtml() {
-  if (S.elView === 'tabler') { tbLoad(); return tablerHtml(); }
-  const q = (S.elQ || '').trim();
-  const hit = (n) => !q || n.includes(q);
-  const sec = (title, items) => { const l = items.filter((x) => hit(x[0] + ' ' + title)); return l.length ? `<h3>${title}</h3><div class="libgrid">${l.map((x) => x[1]).join('')}</div>` : ''; };
-  const b = (act, arg, label, inner, cls) => [label, `<button class="libb${cls ? ' ' + cls : ''}" data-act="${act}" data-arg="${arg}" title="${esc(label)}" aria-label="${esc(label)}">${inner}</button>`];
-  const basic = [b('addShape', 'rect', 'ריבוע', '<span style="width:44px;height:44px;background:#1F2933;display:block"></span>'), b('addShape', 'round', 'מלבן מעוגל', '<span style="width:44px;height:44px;background:#F2A541;border-radius:12px;display:block"></span>'), b('addShape', 'circle', 'עיגול', '<span style="width:44px;height:44px;background:#2563EB;border-radius:50%;display:block"></span>')];
-  const shapes = basic.concat(LIB_SHAPES.map((k) => b('addShapeX', k, SHAPES[k][0], libPreview(PRIM.shape({ sh: k, w: 56, h: 56, fill: '#52606D' })))));
-  const lines = LINES.map(([n, o], i) => b('addLine', i, n, libPreview(PRIM.line({ w: 56, h: 56, stroke: '#1F2933', ...o, sw: Math.min(o.sw, 6) })), 'wide'));
-  const icons = Object.entries(ICONS2).map(([k, v]) => b('addIcon', k, v[0], libPreview(PRIM.icon({ ic: k, w: 56, h: 56, stroke: '#1F2933', isw: 2 }))));
-  const illsOf = (c) => Object.entries(ILLS).filter(([, v]) => v[3] === c).map(([k, v]) => b('addIll', k, v[0] + ' ' + c, libPreview(PRIM.ill({ ill: k, w: 56, h: 56, fill: v[1] }))));
-  const tbCard = `<button class="btn amber wide" style="margin-top:8px" data-act="elView" data-arg="tabler">עוד 5,683 אייקונים (Tabler)</button>`;
-  const stick = STICKERS.map((s, i) => b('addSticker', i, 'מדבקה ' + s[0], `<span class="stk" style="background:${s[3][0].fill};${s[3][0].fill === '#FFFFFF' ? 'color:#1F2933;box-shadow:inset 0 0 0 2px #1F2933' : ''}">${esc(s[0])}</span>`));
-  const frames = FRAME_SHAPES.map((k) => b('addFrame', k, 'מסגרת ' + SHAPES[k][0], libPreview([{ d: SHAPES[k][1], m: [0.56, 0, 0, 0.56, 0, 0], fill: '#CBD2D9', fr: SHAPES[k][3] ? 'evenodd' : null }])));
-  const grids = GRIDS.map(([n, cells], i) => b('addGrid', i, 'רשת: ' + n, `<span class="gridpv">${cells.map(([x, y, w, h]) => `<i style="left:${x * 100}%;top:${y * 100}%;width:${w * 100}%;height:${h * 100}%"></i>`).join('')}</span>`));
-  const html = sec('צורות', shapes) + sec('קווים וחיצים', lines) + sec('אייקונים', icons) + (q ? '' : tbCard) + ILL_CATS.map((c) => sec('איורים: ' + c, illsOf(c))).join('') + sec('מדבקות', stick) + sec('מסגרות לתמונות', frames) + sec('רשתות לתמונות', grids);
-  return `<h2>אלמנטים</h2><label class="lbl sr" for="elq">חיפוש אלמנט</label><input id="elq" class="field" placeholder="חיפוש: לב, חץ, עלה, מסגרת…" value="${esc(S.elQ || '')}" data-in="elQ">
-    ${q ? '' : '<button class="pxcard" data-act="tab" data-arg="photos"><b>תמונות אמיתיות</b><span>צילומים: פירות, צמחי מרפא, טבע, מדיטציה ועוד</span></button>'}
-    ${html || '<p class="note">לא נמצאו אלמנטים.</p>'}
-    <p class="note">לחיצה מוסיפה לעמוד. במסגרת: בחרו אותה ולחצו "תמונה", או גררו תמונה מהמחשב אל המסגרת.</p>`;
-}
 
 /* ---------- תמונות אמיתיות: Openverse, Pixabay, Pexels ---------- */
 const PX_SRC = {
@@ -2695,6 +2699,271 @@ function curvePatch(e, v) {
   return o;
 }
 
+/* ---------- מסגרות מעוצבות: מכשירים, נייר, פרחים, כתמים, רטרו, אותיות ומספרים ---------- */
+const f1 = (v) => Math.round(v * 100) / 100;
+const rrP = (x, y, w, h, r) => { r = Math.min(r, w / 2, h / 2); return `M${x + r} ${y}H${x + w - r}A${r} ${r} 0 0 1 ${x + w} ${y + r}V${y + h - r}A${r} ${r} 0 0 1 ${x + w - r} ${y + h}H${x + r}A${r} ${r} 0 0 1 ${x} ${y + h - r}V${y + r}A${r} ${r} 0 0 1 ${x + r} ${y}Z`; };
+const ellP = (cx, cy, rx, ry) => `M${cx - rx} ${cy}a${rx} ${ry} 0 1 0 ${2 * rx} 0a${rx} ${ry} 0 1 0 ${-2 * rx} 0Z`;
+function rng32(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+/* עקומה חלקה וסגורה דרך נקודות (Catmull-Rom) */
+function smoothClosed(P) {
+  const n = P.length; let d = `M${f1(P[0][0])} ${f1(P[0][1])}`;
+  for (let i = 0; i < n; i++) {
+    const p0 = P[(i - 1 + n) % n], p1 = P[i], p2 = P[(i + 1) % n], p3 = P[(i + 2) % n];
+    d += `C${f1(p1[0] + (p2[0] - p0[0]) / 6)} ${f1(p1[1] + (p2[1] - p0[1]) / 6)} ${f1(p2[0] - (p3[0] - p1[0]) / 6)} ${f1(p2[1] - (p3[1] - p1[1]) / 6)} ${f1(p2[0])} ${f1(p2[1])}`;
+  }
+  return d + 'Z';
+}
+function polar(fr, n = 180, cx = 50, cy = 50) { const P = []; for (let i = 0; i < n; i++) { const t = i / n * Math.PI * 2, r = fr(t); P.push([cx + r * Math.sin(t), cy - r * Math.cos(t)]); } return P; }
+const polyP = (P) => 'M' + P.map((p) => f1(p[0]) + ' ' + f1(p[1])).join('L') + 'Z';
+function blobP(seed) { const R = rng32(seed), a = [R(), R(), R(), R(), R(), R()]; return smoothClosed(polar((t) => 44 * (0.82 + 0.1 * Math.sin(2 * t + a[0] * 6) + 0.07 * Math.sin(3 * t + a[1] * 6) + 0.05 * Math.sin(5 * t + a[2] * 6)), 14)); }
+function flowerP(n, depth, sharp) { return polyP(polar((t) => { const c = Math.abs(Math.cos(n * t / 2)); return 48 * (1 - depth + depth * Math.pow(c, sharp)); }, 360)); }
+function tornP(x, y, w, h, seed, amp) {
+  const R = rng32(seed), P = [], step = 3;
+  for (let i = 0; i <= w; i += step) P.push([x + i, y + R() * amp]);
+  for (let i = 0; i <= h; i += step) P.push([x + w - R() * amp, y + i]);
+  for (let i = w; i >= 0; i -= step) P.push([x + i, y + h - R() * amp]);
+  for (let i = h; i >= 0; i -= step) P.push([x + R() * amp, y + i]);
+  return polyP(P);
+}
+function stampP(x, y, w, h, r) { let d = `M${x} ${y}`; const nx = Math.round(w / (r * 3)), ny = Math.round(h / (r * 3)), sx = w / nx, sy = h / ny;
+  for (let i = 0; i < nx; i++) d += `L${x + i * sx + sx / 2 - r} ${y}A${r} ${r} 0 0 0 ${x + i * sx + sx / 2 + r} ${y}`; d += `L${x + w} ${y}`;
+  for (let i = 0; i < ny; i++) d += `L${x + w} ${y + i * sy + sy / 2 - r}A${r} ${r} 0 0 0 ${x + w} ${y + i * sy + sy / 2 + r}`; d += `L${x + w} ${y + h}`;
+  for (let i = nx - 1; i >= 0; i--) d += `L${x + i * sx + sx / 2 + r} ${y + h}A${r} ${r} 0 0 0 ${x + i * sx + sx / 2 - r} ${y + h}`; d += `L${x} ${y + h}`;
+  for (let i = ny - 1; i >= 0; i--) d += `L${x} ${y + i * sy + sy / 2 + r}A${r} ${r} 0 0 0 ${x} ${y + i * sy + sy / 2 - r}`; return d + 'Z'; }
+/* עיצוב מסגרת: vb = מידות, win = חלון התמונה (נתיב ותיבה), under / over = שכבות מתחת ומעל לתמונה. 'A' = צבע המסגרת */
+const FRAME_CATS = [['basic', 'צורות בסיסיות'], ['devices', 'מכשירים'], ['paper', 'נייר'], ['flowers', 'פרחים'], ['blobs', 'כתמים'], ['retro', 'רטרו'], ['letters', 'אותיות'], ['numbers', 'מספרים']];
+const FRAME_D = {};
+const fd = (k, n, cat, vb, win, box, under, over, A) => { FRAME_D[k] = { n, cat, vb, win, box, under: under || [], over: over || [], A }; };
+fd('phone', 'טלפון', 'devices', [50, 100], rrP(3, 3, 44, 94, 6), [3, 3, 44, 94], [{ d: rrP(0, 0, 50, 100, 8), fill: 'A' }], [{ d: rrP(18, 5, 14, 3.4, 1.7), fill: 'A' }], '#1F2933');
+fd('tablet', 'טאבלט', 'devices', [76, 100], rrP(5, 5, 66, 90, 3), [5, 5, 66, 90], [{ d: rrP(0, 0, 76, 100, 7), fill: 'A' }], [{ d: ellP(38, 2.6, 0.9, 0.9), fill: '#52606D' }], '#1F2933');
+fd('laptop', 'מחשב נייד', 'devices', [100, 64], rrP(13, 3, 74, 48, 1), [13, 3, 74, 48], [{ d: rrP(10, 0, 80, 55, 3), fill: 'A' }, { d: 'M0 56H100L96 62.5Q95.5 64 94 64H6Q4.5 64 4 62.5Z', fill: '#9AA5B1' }, { d: rrP(42, 56, 16, 2.2, 1.1), fill: '#7B8794' }], [], '#1F2933');
+fd('monitor', 'מסך', 'devices', [100, 84], rrP(3, 3, 94, 56, 1), [3, 3, 94, 56], [{ d: rrP(0, 0, 100, 62, 3), fill: 'A' }, { d: 'M44 62H56L58 76H42Z', fill: '#9AA5B1' }, { d: rrP(30, 75, 40, 5, 2.5), fill: '#9AA5B1' }], [], '#1F2933');
+fd('watch', 'שעון חכם', 'devices', [60, 100], rrP(9, 25, 42, 50, 9), [9, 25, 42, 50], [{ d: rrP(14, 0, 32, 26, 4), fill: '#52606D' }, { d: rrP(14, 74, 32, 26, 4), fill: '#52606D' }, { d: rrP(4, 20, 52, 60, 13), fill: 'A' }], [{ d: rrP(56, 40, 3, 10, 1.5), fill: 'A' }], '#1F2933');
+fd('browser', 'חלון דפדפן', 'devices', [100, 70], 'M0 10H100V66Q100 70 96 70H4Q0 70 0 66Z', [0, 10, 100, 60], [{ d: 'M4 0H96Q100 0 100 4V10H0V4Q0 0 4 0Z', fill: 'A' }], [{ d: ellP(5, 5, 1.6, 1.6), fill: '#E4572E' }, { d: ellP(10, 5, 1.6, 1.6), fill: '#F2A541' }, { d: ellP(15, 5, 1.6, 1.6), fill: '#22C55E' }, { d: rrP(22, 2.6, 56, 4.8, 2.4), fill: '#FFFFFF' }], '#E4E7EB');
+fd('polaroid', 'פולארויד', 'paper', [88, 104], rrP(6, 6, 76, 76, 0.5), [6, 6, 76, 76], [{ d: 'M1 2H89V106H1Z', fill: 'rgba(31,41,51,.12)' }, { d: 'M0 0H88V104H0Z', fill: 'A', stroke: '#CBD2D9', sw: 0.6 }], [], '#FFFFFF');
+fd('torn', 'נייר קרוע', 'paper', [100, 100], tornP(6, 6, 88, 88, 7, 3), [6, 6, 88, 88], [{ d: tornP(0, 0, 100, 100, 3, 3.5), fill: 'A', stroke: '#CBD2D9', sw: 0.6 }], [], '#FFFFFF');
+fd('taped', 'תמונה עם סלוטייפ', 'paper', [100, 86], 'M5 11H95V81H5Z', [5, 11, 90, 70], [{ d: 'M0 6H100V86H0Z', fill: 'A', stroke: '#CBD2D9', sw: 0.6 }], [{ d: 'M6 0L24 4L20 16L2 12Z', fill: 'rgba(242,227,179,.85)' }, { d: 'M76 4L94 0L98 12L80 16Z', fill: 'rgba(242,227,179,.85)' }], '#FFFFFF');
+fd('corners', 'פינות צילום', 'paper', [100, 75], 'M0 0H100V75H0Z', [0, 0, 100, 75], [], [{ d: 'M0 0H16L0 16Z', fill: 'A' }, { d: 'M100 0V16L84 0Z', fill: 'A' }, { d: 'M0 75V59L16 75Z', fill: 'A' }, { d: 'M100 75H84L100 59Z', fill: 'A' }], '#1F2933');
+fd('envelope', 'מעטפה', 'paper', [100, 80], 'M12 0H88V60H12Z', [12, 0, 76, 60], [{ d: 'M0 24L50 50L100 24V80H0Z', fill: '#C9B79C' }], [{ d: 'M0 30L50 58L100 30V80H0Z', fill: 'A' }, { d: 'M0 80L42 52Q50 47 58 52L100 80Z', fill: 'rgba(0,0,0,.08)' }], '#E9D8C4');
+fd('note', 'פתק', 'paper', [100, 100], 'M10 10H90V78H10Z', [10, 10, 80, 68], [{ d: 'M0 0H100V84L84 100H0Z', fill: 'A' }], [{ d: 'M84 100V88Q84 84 88 84H100Z', fill: 'rgba(0,0,0,.12)' }], '#FDE68A');
+fd('stamp', 'בול', 'paper', [80, 100], 'M8 8H72V92H8Z', [8, 8, 64, 84], [{ d: stampP(0, 0, 80, 100, 2.4), fill: 'A', stroke: '#CBD2D9', sw: 0.6 }], [], '#FFFFFF');
+[[5, 0.35, 1], [6, 0.3, 1.2], [8, 0.22, 1], [10, 0.4, 3], [12, 0.12, 1], [16, 0.08, 1], [4, 0.45, 0.6], [7, 0.5, 2]].forEach(([n, dp, sh], i) => fd('flower' + i, 'פרח ' + (i + 1), 'flowers', [100, 100], flowerP(n, dp, sh), [0, 0, 100, 100]));
+for (let i = 0; i < 10; i++) fd('blob' + i, 'כתם ' + (i + 1), 'blobs', [100, 100], blobP(11 + i * 7), [0, 0, 100, 100]);
+fd('tv', 'טלוויזיה ישנה', 'retro', [100, 86], 'M14 22Q14 16 20 16H66Q72 16 72 22V74Q72 80 66 80H20Q14 80 14 74Z', [14, 16, 58, 64], [{ d: 'M32 12L22 0M50 12L62 0', fill: 'none', stroke: '#52606D', sw: 1.6 }, { d: rrP(6, 10, 88, 76, 8), fill: 'A' }], [{ d: ellP(84, 30, 5, 5), fill: '#F2E3B3' }, { d: ellP(84, 46, 5, 5), fill: '#F2E3B3' }, { d: 'M78 60H90M78 64H90M78 68H90', fill: 'none', stroke: '#3B2A20', sw: 1.2 }], '#8B5E3C');
+fd('film', 'סרט צילום', 'retro', [100, 62], 'M4 10H96V52H4Z', [4, 10, 92, 42], [{ d: 'M0 0H100V62H0Z', fill: 'A' }], [...Array(12)].map((_, i) => ({ d: rrP(3 + i * 8.2, 2.5, 4.4, 4.4, 0.8) + rrP(3 + i * 8.2, 55, 4.4, 4.4, 0.8), fill: '#FFFFFF' })), '#1F2933');
+fd('arch', 'חלון קשת', 'retro', [80, 100], 'M8 92V42A32 32 0 0 1 72 42V92Z', [8, 10, 64, 82], [{ d: 'M0 100V40A40 40 0 0 1 80 40V100Z', fill: 'A' }], [], '#E4572E');
+fd('sunburst', 'תג קרניים', 'retro', [100, 100], ellP(50, 50, 33, 33), [17, 17, 66, 66], [{ d: polyP(polar((t) => (Math.round(t / (Math.PI * 2) * 48) % 2 ? 50 : 41), 96)), fill: 'A' }], [], '#F2A541');
+fd('ticket', 'כרטיס', 'retro', [100, 56], 'M8 8H70V48H8Z', [8, 8, 62, 40], [{ d: 'M0 0H100V20A8 8 0 0 0 100 36V56H0V36A8 8 0 0 0 0 20Z', fill: 'A' }], [{ d: 'M78 6V50', fill: 'none', stroke: '#FFFFFF', sw: 1.2, dash: [2.5, 2.5] }], '#E4572E');
+fd('oval', 'מסגרת אובלית', 'retro', [80, 100], ellP(40, 50, 32, 42), [8, 8, 64, 84], [{ d: ellP(40, 50, 40, 50), fill: 'A' }, { d: ellP(40, 50, 36, 46), fill: 'none', stroke: '#FFFFFF', sw: 0.8 }], [], '#C8A165');
+const FRAME_LETTERS = 'אבגדהוזחטיכלמנסעפצקרשת'.split('').concat('ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split(''));
+const FRAME_DIGITS = '0123456789'.split('');
+const GLYPH_FONT = (e) => `800 100px ${fontCss(e.gfont || 'Rubik')}`;
+function glyphBox(e) {
+  const c = cnv(1, 1).getContext('2d'); c.font = GLYPH_FONT(e); c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.direction = 'ltr';
+  const m = c.measureText(e.ch); const L = m.actualBoundingBoxLeft, Rr = m.actualBoundingBoxRight, A = m.actualBoundingBoxAscent, D = m.actualBoundingBoxDescent;
+  return { L, A, w: Math.max(1, L + Rr), h: Math.max(1, A + D) };
+}
+/* חלון התמונה (תיבה) ביחידות האלמנט */
+function frameBox(e) {
+  const D = e.fd && FRAME_D[e.fd]; if (!D) return [0, 0, e.w, e.h];
+  const sx = e.w / D.vb[0], sy = e.h / D.vb[1]; return [D.box[0] * sx, D.box[1] * sy, D.box[2] * sx, D.box[3] * sy];
+}
+function framePrims(e, list) { const D = FRAME_D[e.fd], m = [e.w / D.vb[0], 0, 0, e.h / D.vb[1], 0, 0], k = mScale(m); return list.map((p) => ({ d: p.d, m, fill: p.fill === 'A' ? e.fc || D.A : p.fill, stroke: p.stroke === 'A' ? e.fc || D.A : p.stroke, sw: (p.sw || 0) * k, dash: p.dash ? p.dash.map((v) => v * k) : null })); }
+function frameClip(e) {
+  if (e.ch) { const g = glyphBox(e); return { text: e.ch, m: [e.w / g.w, 0, 0, e.h / g.h, g.L * e.w / g.w, g.A * e.h / g.h] }; }
+  if (e.fd && FRAME_D[e.fd]) { const D = FRAME_D[e.fd]; return { d: D.win, m: [e.w / D.vb[0], 0, 0, e.h / D.vb[1], 0, 0] }; }
+  const s = SHAPES[e.sh] || SHAPES.rect; return { d: s[1], m: [e.w / 100, 0, 0, e.h / 100, 0, 0], eo: !!s[3] };
+}
+const frameKeepRatio = (e) => e.t === 'frame' && !!(e.fd || e.ch);
+function addFrameD(k) { const D = FRAME_D[k], s = 240 / Math.max(D.vb[0], D.vb[1]); addLib({ t: 'frame', fd: k, x: (440 - D.vb[0] * s) / 2, y: (440 - D.vb[1] * s) / 2, w: D.vb[0] * s, h: D.vb[1] * s, fill: '#D9E2EC', src: null, ir: 1 }, 'מסגרת: ' + D.n); }
+function addFrameCh(ch) { const g = glyphBox({ ch }), h = 220, w = h * g.w / g.h; addLib({ t: 'frame', ch, x: (440 - w) / 2, y: (440 - h) / 2, w, h, fill: '#D9E2EC', src: null, ir: 1 }, 'מסגרת: ' + ch); }
+function framePreview(e) { const k = 56 / Math.max(e.w, e.h), n = frameSvg({ ...e, w: e.w * k, h: e.h * k, fill: '#CBD2D9' }, true); return n; }
+
+/* ---------- אלמנטים דקורטיביים ---------- */
+function wavyP(n, amp) { let d = 'M0 50'; const s = 100 / n; for (let i = 0; i < n; i++) d += `Q${f1(i * s + s / 4)} ${50 - amp} ${f1(i * s + s / 2)} 50T${f1((i + 1) * s)} 50`; return d; }
+function zigP(n, amp) { let d = 'M0 50'; const s = 100 / n; for (let i = 0; i < n; i++) d += `L${f1(i * s + s / 2)} ${i % 2 ? 50 + amp : 50 - amp}`; return d + 'L100 50'; }
+function spiralP(turns) { let d = ''; const N = turns * 60; for (let i = 0; i <= N; i++) { const t = i / 60 * Math.PI * 2, r = 46 * i / N; d += (i ? 'L' : 'M') + f1(50 + r * Math.cos(t)) + ' ' + f1(50 + r * Math.sin(t)); } return d; }
+function sparkle(cx, cy, r) { const k = r * 0.22; return `M${cx} ${cy - r}Q${cx + k} ${cy - k} ${cx + r} ${cy}Q${cx + k} ${cy + k} ${cx} ${cy + r}Q${cx - k} ${cy + k} ${cx - r} ${cy}Q${cx - k} ${cy - k} ${cx} ${cy - r}Z`; }
+function dotsGrid(n, r) { let d = ''; const s = 100 / n; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) d += ellP(s / 2 + i * s, s / 2 + j * s, r, r); return d; }
+function laurelP() {
+  const lf = (x, y, a) => { const c = Math.cos(a), sn = Math.sin(a), P = []; for (let i = 0; i < 16; i++) { const t = i / 16 * Math.PI * 2, u = 7 * Math.cos(t), v = 2.6 * Math.sin(t); P.push([x + u * c - v * sn, y + u * sn + v * c]); } return polyP(P); };
+  const R = []; for (let i = 0; i < 7; i++) { const th = (165 - i * 19) * Math.PI / 180, x = 50 + 38 * Math.sin(th), y = 52 - 38 * Math.cos(th), tg = Math.atan2(-Math.sin(th), -Math.cos(th)); for (const o of [0.55, -0.55]) { const a = tg + o; R.push([x + 6.5 * Math.cos(a), y + 6.5 * Math.sin(a), a]); } }
+  return R.map(([x, y, a]) => lf(x, y, a) + lf(100 - x, y, Math.PI - a)).join('');
+}
+function confettiP() { const R = rng32(5); let d = ''; for (let i = 0; i < 22; i++) { const x = 6 + R() * 88, y = 6 + R() * 88, a = R() * Math.PI, l = 3 + R() * 4; if (i % 3 === 0) d += ellP(x, y, 2.2, 2.2); else { const dx = Math.cos(a) * l, dy = Math.sin(a) * l, nx = -Math.sin(a) * 1.3, ny = Math.cos(a) * 1.3; d += `M${f1(x - dx + nx)} ${f1(y - dy + ny)}L${f1(x + dx + nx)} ${f1(y + dy + ny)}L${f1(x + dx - nx)} ${f1(y + dy - ny)}L${f1(x - dx - nx)} ${f1(y - dy - ny)}Z`; } } return d; }
+function brushP() { const R = rng32(9), top = [], bot = []; for (let i = 0; i <= 20; i++) { const x = 2 + i * 4.8; top.push([x, 34 + R() * 6 + (i === 0 || i === 20 ? 8 : 0)]); bot.push([x, 66 - R() * 6 - (i === 0 || i === 20 ? 8 : 0)]); } return polyP(top.concat(bot.reverse())); }
+/* [שם, נתיב, 'f' מילוי או 's' קו, עובי קו, evenodd] */
+const DECOR = {
+  sun: ['קרני שמש', polyP(polar((t) => (Math.round(t / (Math.PI * 2) * 32) % 2 ? 50 : 20), 64)), 'f'],
+  starb: ['תג כוכב', polyP(polar((t) => (Math.round(t / (Math.PI * 2) * 48) % 2 ? 50 : 42), 96)), 'f'],
+  scallop: ['עיגול גלי', flowerP(18, 0.07, 1), 'f'],
+  sparkles: ['נצנוצים', sparkle(38, 42, 30) + sparkle(78, 22, 14) + sparkle(76, 76, 18), 'f'],
+  sparkle1: ['נצנוץ', sparkle(50, 50, 48), 'f'],
+  confetti: ['קונפטי', confettiP(), 'f'],
+  dots: ['רשת נקודות', dotsGrid(6, 3), 'f'],
+  rings: ['טבעות', ellP(50, 50, 48, 48) + ellP(50, 50, 40, 40) + ellP(50, 50, 32, 32) + ellP(50, 50, 24, 24) + ellP(50, 50, 16, 16) + ellP(50, 50, 8, 8), 'f', 0, true],
+  brush: ['משיחת מכחול', brushP(), 'f'],
+  halfc: ['חצי עיגול פסים', 'M2 80A48 48 0 0 1 98 80H86A36 36 0 0 0 14 80ZM26 80A24 24 0 0 1 74 80H62A12 12 0 0 0 38 80Z', 'f'],
+  laurel: ['זר עלים', laurelP(), 'f'],
+  wave: ['קו גלי', wavyP(4, 14), 's', 5],
+  wave2: ['גלים עדינים', wavyP(8, 8), 's', 3],
+  zig: ['זיגזג', zigP(10, 12), 's', 4],
+  squig: ['קשקוש', 'M5 60C15 20 25 20 30 50S45 80 50 50 65 20 70 50 85 80 95 40', 's', 5],
+  spiral: ['ספירלה', spiralP(3), 's', 3],
+  dcircle: ['עיגול מקווקו', ellP(50, 50, 46, 46), 's', 3, false, [6, 5]],
+  dline: ['קו נקודות', 'M2 50H98', 's', 6, false, [0.1, 10]],
+  bracket: ['סוגריים מעוצבים', 'M30 4Q14 4 14 20V40Q14 50 4 50Q14 50 14 60V80Q14 96 30 96M70 4Q86 4 86 20V40Q86 50 96 50Q86 50 86 60V80Q86 96 70 96', 's', 4],
+  corner: ['פינה מעוטרת', 'M4 96V30Q4 4 30 4H96M16 96V36Q16 16 36 16H96', 's', 3],
+  frameL: ['מסגרת כפולה', 'M3 3H97V97H3ZM10 10H90V90H10Z', 's', 2],
+  divider: ['קו מפריד עם יהלום', 'M2 50H40M60 50H98M50 40L60 50L50 60L40 50Z', 's', 3],
+  arrowc: ['חץ מעוגל', 'M12 78C20 30 60 18 84 36M84 36L70 34M84 36L80 50', 's', 4],
+  heartl: ['לב מצויר', 'M50 86C20 66 6 50 10 30C14 14 36 10 50 30C64 10 86 14 90 30C94 50 80 66 50 86Z', 's', 4],
+  underline: ['קו הדגשה', 'M4 60C30 48 70 46 96 52M14 70C40 62 64 60 88 64', 's', 4]
+};
+PRIM.deco = (e) => { const D = DECOR[e.dk] || DECOR.sun, m = [e.w / 100, 0, 0, e.h / 100, 0, 0]; return D[2] === 'f' ? [{ d: D[1], m, fill: e.fill, fr: D[4] ? 'evenodd' : null }] : [{ d: D[1], m, fill: 'none', stroke: e.fill, sw: (e.dsw || D[3]) * mScale(m), dash: D[5] ? D[5].map((v) => v * mScale(m)) : null }]; };
+function addDecor(k) { const D = DECOR[k], wide = /^(wave|wave2|zig|dline|divider|underline)$/.test(k); addLib({ t: 'deco', dk: k, x: wide ? 70 : 140, y: wide ? 190 : 140, w: wide ? 300 : 160, h: wide ? 60 : 160, fill: ['#F2A541', '#2E7D63', '#E4572E', '#2563EB', '#7C3AED'][Object.keys(DECOR).indexOf(k) % 5] }, D[0]); }
+
+/* ---------- אותיות ומספרים מעוצבים ---------- */
+const LETTER_STYLES = [['עיגול', 'circle'], ['ריבוע', 'tile'], ['קו מתאר', 'outline'], ['צל צבעוני', 'echo'], ['מדבקה', 'sticker']];
+const LETTER_COLORS = ['#E4572E', '#F2A541', '#2E7D63', '#2563EB', '#7C3AED', '#EC4899', '#0EA5E9', '#22C55E'];
+const LETTER_SET = 'אבגדהוזחטיכלמנסעפצקרשתךםןףץ'.split('').concat('0123456789'.split(''), 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split(''), ['!', '?', '&', '#', '%', '+']);
+function letterGroup(ch, st, i) {
+  const c = LETTER_COLORS[i % LETTER_COLORS.length], T = { x: 0, y: 10, w: 120, text: ch, size: 80, weight: 800, font: 'Rubik', align: 'center', italic: false };
+  if (st === 'circle') return [{ t: 'circle', x: 0, y: 0, w: 120, h: 120, fill: c }, { ...T, y: 10, color: '#FFFFFF' }];
+  if (st === 'tile') return [{ t: 'rect', x: 0, y: 0, w: 120, h: 120, r: 24, fill: c }, { ...T, y: 10, color: '#FFFFFF' }];
+  if (st === 'outline') return [{ ...T, size: 110, y: -8, color: c, fx: { k: 'hollow', t: 45 } }];
+  if (st === 'echo') return [{ ...T, size: 110, y: -8, color: c, fx: { k: 'echo', c: LETTER_COLORS[(i + 3) % 8], d: 40, a: 45 } }];
+  return [{ ...T, size: 100, y: 0, color: c, fx: { k: 'outline', c: '#FFFFFF', t: 60 } }];
+}
+function addLetter(ch, st, i) { const parts = letterGroup(ch, st, i); addLib({ t: 'group', x: 160, y: 160, w: 120, h: 120, parts: parts.map((p) => mk({ ...p })) }, 'אות: ' + ch); }
+
+/* ---------- קטלוג האלמנטים: קטגוריות כמו ב-Canva ---------- */
+const EMO = {}, EMO_LOADING = {};
+function emoLoad(cat) {
+  if (EMO[cat] || EMO_LOADING[cat]) return EMO_LOADING[cat] || Promise.resolve();
+  EMO_LOADING[cat] = fetch('emoji/' + cat + '.json').then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then((d) => { EMO[cat] = d; if (cat !== '3d') d.forEach((x) => { x.s = (x[1] + ' ' + x[2]).toLowerCase(); }); else d.forEach((x) => { x.s = (x[1] + ' ' + x[2]).toLowerCase(); }); })
+    .catch(() => { EMO[cat] = []; EMO[cat].err = true; })
+    .finally(() => { delete EMO_LOADING[cat]; if (S.tab === 'elements') elRefresh(); });
+  return EMO_LOADING[cat];
+}
+const EMO_CATS = ['people', 'animals', 'food', 'life', 'edu', 'symbols', 'letters'];
+const svgUrlCache = new Map();
+function emoUrl(cat, i) { const k = cat + i; let u = svgUrlCache.get(k); if (!u) { u = 'data:image/svg+xml,' + encodeURIComponent(EMO[cat][i][3]); svgUrlCache.set(k, u); } return u; }
+const EL_CATS = [
+  ['deco', 'צורות ואלמנטים דקורטיביים'], ['3d', 'תלת מימד'], ['symbols', 'סמלים ומדבקות'], ['life', 'עבודה וסגנון חיים'], ['people', "דמויות ואימוג'י"],
+  ['animals', 'בעלי חיים וטבע'], ['edu', 'חינוך'], ['letters', 'אותיות ומספרים'], ['food', 'אוכל ושתייה'], ['ills', 'איורי בריאות טבעית'],
+  ['lines', 'קווים וחיצים'], ['icons', 'אייקונים'], ['frames', 'מסגרות לתמונות'], ['grids', 'רשתות לתמונות']
+];
+const SHOW3D = { '3d': ['herb', 'person_in_lotus_position', 'green_apple', 'sparkling_heart'], people: ['smiling_face_with_heart_eyes', 'grinning_face_with_big_eyes', 'person_in_lotus_position', 'thumbs_up'], animals: ['butterfly', 'seedling', 'dog_face', 'sunflower'], food: ['red_apple', 'avocado', 'green_salad', 'teacup_without_handle'], life: ['house_with_garden', 'laptop', 'camera', 'airplane'], edu: ['books', 'graduation_cap', 'pencil', 'microscope'], symbols: ['red_heart', 'sparkles', 'check_mark_button', 'glowing_star'] };
+const libBtn = (act, arg, label, inner, cls) => [label, `<button class="libb${cls ? ' ' + cls : ''}" data-act="${act}" data-arg="${esc(String(arg))}" title="${esc(label)}" aria-label="${esc(label)}">${inner}</button>`];
+const img3d = (id) => `<img src="emoji/3d/${encodeURIComponent(id)}.webp" alt="" loading="lazy" draggable="false" style="width:50px;height:50px;object-fit:contain">`;
+function emoItems(cat) { const d = EMO[cat]; if (!d) { emoLoad(cat); return null; } return d.map((x, i) => libBtn('addEmoji', cat + ':' + i, x[1], `<img src="${emoUrl(cat, i)}" alt="" loading="lazy" draggable="false" style="width:44px;height:44px">`)); }
+function d3Items() { const d = EMO['3d']; if (!d) { emoLoad('3d'); return null; } return d.map((x, i) => libBtn('add3d', i, x[1], img3d(x[0]))); }
+function letterPreview(ch, st, i) { const parts = letterGroup(ch, st, i).map((p) => mk(p)), g = mk({ t: 'group', x: 0, y: 0, w: 120, h: 120, parts }); return `<span class="lpv"><span style="transform:scale(.4);transform-origin:0 0;position:absolute;inset:0">${elNode(g, true).outerHTML}</span></span>`; }
+function catItems(key, full) {
+  const illB = (filter) => Object.entries(ILLS).filter(([, v]) => filter(v[3])).map(([k, v]) => libBtn('addIll', k, v[0], libPreview(PRIM.ill({ ill: k, w: 56, h: 56, fill: v[1] }))));
+  const shapeB = () => [libBtn('addShape', 'rect', 'ריבוע', '<span style="width:44px;height:44px;background:#1F2933;display:block"></span>'), libBtn('addShape', 'round', 'מלבן מעוגל', '<span style="width:44px;height:44px;background:#F2A541;border-radius:12px;display:block"></span>'), libBtn('addShape', 'circle', 'עיגול', '<span style="width:44px;height:44px;background:#2563EB;border-radius:50%;display:block"></span>')].concat(LIB_SHAPES.map((k) => libBtn('addShapeX', k, SHAPES[k][0], libPreview(PRIM.shape({ sh: k, w: 56, h: 56, fill: '#52606D' })))));
+  const decoB = () => Object.entries(DECOR).map(([k, v]) => libBtn('addDecor', k, v[0], libPreview(PRIM.deco({ dk: k, w: 56, h: 56, fill: '#2E7D63' }))));
+  const sticks = () => STICKERS.map((s, i) => libBtn('addSticker', i, 'מדבקה ' + s[0], `<span class="stk" style="background:${s[3][0].fill};${s[3][0].fill === '#FFFFFF' ? 'color:#1F2933;box-shadow:inset 0 0 0 2px #1F2933' : ''}">${esc(s[0])}</span>`));
+  const join = (...l) => (l.some((x) => x === null) ? null : [].concat(...l));
+  if (key === 'deco') return full ? decoB().concat(shapeB()) : decoB();
+  if (key === 'lines') return LINES.map(([n, o], i) => libBtn('addLine', i, n, libPreview(PRIM.line({ w: 56, h: 56, stroke: '#1F2933', ...o, sw: Math.min(o.sw, 6) })), 'wide'));
+  if (key === 'icons') return Object.entries(ICONS2).map(([k, v]) => libBtn('addIcon', k, v[0], libPreview(PRIM.icon({ ic: k, w: 56, h: 56, stroke: '#1F2933', isw: 2 }))));
+  if (key === 'ills') return illB(() => true);
+  if (key === '3d') return d3Items();
+  if (key === 'symbols') return full ? join(sticks(), emoItems('symbols')) : sticks().concat(emoItems('symbols') || []);
+  if (key === 'animals') return join(emoItems('animals'), illB((c) => c === 'צמחים ועלים' || c === 'טבע וכללי'));
+  if (key === 'food') return join(emoItems('food'), illB((c) => c === 'פירות וירקות' || c === 'אגוזים וזרעים' || c === 'עשבי מרפא ותה'));
+  if (key === 'people' || key === 'life' || key === 'edu') return emoItems(key);
+  if (key === 'letters') { const st = S.letSt || 'circle'; const l = LETTER_SET.map((ch, i) => libBtn('addLetter', ch + '|' + i, 'אות ' + ch, letterPreview(ch, st, i))); return full ? join(l, emoItems('letters')) : l; }
+  if (key === 'frames') {
+    const out = FRAME_SHAPES.map((k) => libBtn('addFrame', k, 'מסגרת ' + SHAPES[k][0], libPreview([{ d: SHAPES[k][1], m: [0.56, 0, 0, 0.56, 0, 0], fill: '#CBD2D9', fr: SHAPES[k][3] ? 'evenodd' : null }])));
+    return out;
+  }
+  if (key === 'grids') return GRIDS.map(([n, cells], i) => libBtn('addGrid', i, 'רשת: ' + n, `<span class="gridpv">${cells.map(([x, y, w, h]) => `<i style="left:${x * 100}%;top:${y * 100}%;width:${w * 100}%;height:${h * 100}%"></i>`).join('')}</span>`));
+  return [];
+}
+function framesCatHtml(only) {
+  const sec = (k, title) => {
+    let items;
+    if (k === 'basic') items = catItems('frames');
+    else if (k === 'letters') items = FRAME_LETTERS.map((ch) => libBtn('addFrameCh', ch, 'מסגרת באות ' + ch, `<span class="frch">${esc(ch)}</span>`));
+    else if (k === 'numbers') items = FRAME_DIGITS.map((ch) => libBtn('addFrameCh', ch, 'מסגרת במספר ' + ch, `<span class="frch">${esc(ch)}</span>`));
+    else items = Object.entries(FRAME_D).filter(([, v]) => v.cat === k).map(([id, v]) => libBtn('addFrameD', id, v.n, framePreview({ t: 'frame', fd: id, w: v.vb[0], h: v.vb[1] })));
+    return `<h3 id="frc-${k}">${title}</h3><div class="libgrid">${items.map((x) => x[1]).join('')}</div>`;
+  };
+  return `<div class="pxchips" style="margin-bottom:6px">${FRAME_CATS.map(([k, t]) => `<button class="chip" data-act="frJump" data-arg="${k}">${t}</button>`).join('')}</div>` + FRAME_CATS.map(([k, t]) => sec(k, t)).join('');
+}
+function elRefresh() {
+  const side = $('#side'); if (S.tab !== 'elements' || S.elView === 'tabler') return;
+  const f = side.querySelector('#elq'), had = f && document.activeElement === f, pos = had ? f.selectionStart : 0, st = side.scrollTop;
+  side.innerHTML = elementsHtml(); side.scrollTop = st;
+  if (had) { const n = side.querySelector('#elq'); n.focus(); n.setSelectionRange(pos, pos); }
+}
+function elSearch(q) {
+  q = q.toLowerCase(); const res = [];
+  for (const [k] of EL_CATS) {
+    if (k === 'frames' || k === 'grids') continue;
+    const l = (['people', 'animals', 'food', 'life', 'edu', 'symbols'].includes(k) ? null : catItems(k, true)) || [];
+    l.forEach((x) => { if (x[0].toLowerCase().includes(q)) res.push(x); });
+  }
+  for (const c of EMO_CATS) { if (!EMO[c]) { emoLoad(c); continue; } EMO[c].forEach((x, i) => { if (x.s.includes(q)) res.push(libBtn('addEmoji', c + ':' + i, x[1], `<img src="${emoUrl(c, i)}" alt="" loading="lazy" style="width:44px;height:44px">`)); }); }
+  if (!EMO['3d']) emoLoad('3d'); else EMO['3d'].forEach((x, i) => { if (x.s.includes(q)) res.push(libBtn('add3d', i, x[1] + ' (תלת מימד)', img3d(x[0]))); });
+  Object.entries(FRAME_D).forEach(([id, v]) => { if (('מסגרת ' + v.n).includes(q)) res.push(libBtn('addFrameD', id, v.n, framePreview({ t: 'frame', fd: id, w: v.vb[0], h: v.vb[1] }))); });
+  return res;
+}
+function elementsHtml() {
+  if (S.elView === 'tabler') { tbLoad(); return tablerHtml(); }
+  const v = S.elView || '';
+  if (v.startsWith('cat:')) {
+    const key = v.slice(4), title = (EL_CATS.find((c) => c[0] === key) || ['', 'אלמנטים'])[1];
+    const head = `<div class="row" style="justify-content:space-between;flex:none;margin-bottom:8px"><h2 style="margin:0">${esc(title)}</h2><button class="btn sm" style="flex:0 0 auto" data-act="elView" data-arg="">חזרה</button></div>`;
+    if (key === 'frames') return head + framesCatHtml() + '<p class="note">בחרו מסגרת ואז לחצו "תמונה", או גררו תמונה מהמחשב אל המסגרת.</p>';
+    let pre = '';
+    if (key === 'letters') pre = `<div class="segs" style="margin-bottom:8px">${LETTER_STYLES.map(([l, k]) => `<button class="btn sm" data-act="letSt" data-arg="${k}" aria-pressed="${(S.letSt || 'circle') === k}">${l}</button>`).join('')}</div>`;
+    if (key === 'icons') pre = `<button class="btn amber wide" style="margin-bottom:8px" data-act="elView" data-arg="tabler">עוד 5,683 אייקונים (Tabler)</button>`;
+    const items = catItems(key, true);
+    if (!items) return head + pre + '<p class="note" role="status">טוען…</p>';
+    const lim = S.elLim || 160;
+    return head + pre + `<p class="note" style="margin:0 0 6px">${items.length.toLocaleString('he-IL')} פריטים</p><div class="libgrid">${items.slice(0, lim).map((x) => x[1]).join('')}</div>`
+      + (items.length > lim ? `<button class="btn wide" style="margin-top:8px" data-act="elMore">עוד (${items.length - lim})</button>` : '')
+      + (['3d', 'people', 'animals', 'food', 'life', 'edu', 'symbols', 'letters'].includes(key) ? '<p class="note" style="margin-top:10px">האימוג\'י והאיורים בתלת מימד מתוך Fluent Emoji של מיקרוסופט, ברישיון MIT החינמי.</p>' : '');
+  }
+  const q = (S.elQ || '').trim();
+  const top = `<h2>אלמנטים</h2><label class="lbl sr" for="elq">חיפוש אלמנט</label><input id="elq" class="field" placeholder="חיפוש: לב, תפוח, ספר, חתול, טלפון…" value="${esc(S.elQ || '')}" data-in="elQ">`;
+  if (q) {
+    const res = elSearch(q), loading = EMO_CATS.some((c) => !EMO[c]) || !EMO['3d'];
+    return top + `<p class="note" style="margin:8px 0 6px">${res.length} תוצאות${loading ? ' (ממשיך לחפש…)' : ''}</p><div class="libgrid">${res.slice(0, 240).map((x) => x[1]).join('')}</div>`;
+  }
+  if (!EMO['3d']) emoLoad('3d');
+  const prev = (key) => {
+    if (key === 'frames') return Object.keys(FRAME_D).filter((k, i) => ['phone', 'polaroid', 'flower2', 'blob1'].includes(k)).map((id) => libBtn('addFrameD', id, FRAME_D[id].n, framePreview({ t: 'frame', fd: id, w: FRAME_D[id].vb[0], h: FRAME_D[id].vb[1] })));
+    if (SHOW3D[key]) { const d = EMO['3d']; if (!d) return []; let ids = SHOW3D[key].filter((id) => d.some((x) => x[0] === id)); if (ids.length < 4) ids = ids.concat(d.filter((x) => key === '3d' || x[3] === key).slice(0, 4 - ids.length).map((x) => x[0])); return ids.map((id) => { const i = d.findIndex((x) => x[0] === id); return libBtn(key === '3d' ? 'add3d' : 'elView', key === '3d' ? i : 'cat:' + key, d[i][1], img3d(id)); }); }
+    return (catItems(key) || []).slice(0, 4);
+  };
+  return top + `<button class="pxcard" data-act="tab" data-arg="photos"><b>תמונות אמיתיות</b><span>צילומים: פירות, צמחי מרפא, טבע, מדיטציה ועוד</span></button>`
+    + EL_CATS.map(([k, t]) => `<div class="cathead"><h3>${t}</h3><button class="btn sm" data-act="elView" data-arg="cat:${k}">הכול</button></div><div class="libgrid catrow">${prev(k).map((x) => x[1]).join('')}</div>`).join('')
+    + '<p class="note">לחיצה מוסיפה לעמוד. במסגרת: בחרו אותה ולחצו "תמונה", או גררו תמונה מהמחשב אל המסגרת.</p>';
+}
+async function addEmoji(arg) {
+  const [cat, i] = arg.split(':'), x = EMO[cat] && EMO[cat][+i]; if (!x) return;
+  let svg = x[3]; const vb = /viewBox="([\d.\s-]+)"/.exec(svg), p = vb ? vb[1].trim().split(/\s+/).map(Number) : [0, 0, 32, 32];
+  svg = svg.replace(/<svg([^>]*?)\swidth="[^"]*"/, '<svg$1').replace(/<svg([^>]*?)\sheight="[^"]*"/, '<svg$1').replace('<svg', `<svg width="${p[2] * 16}" height="${p[3] * 16}"`);
+  const src = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svg)));
+  const w = S.doc.w * 0.3, h = w * p[3] / p[2];
+  const fe = selEl(); if (fe && fe.t === 'frame') { fillFrame(fe.id, src, p[2], p[3], x[1]); return; }
+  addEl({ t: 'image', src, x: r1((S.doc.w - w) / 2), y: r1((S.doc.h - h) / 2), w: r1(w), h: r1(h), nm: x[1] });
+}
+async function add3d(i) {
+  const x = EMO['3d'] && EMO['3d'][+i]; if (!x) return;
+  try {
+    const b = await (await fetch('emoji/3d/' + encodeURIComponent(x[0]) + '.webp')).blob();
+    const src = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(b); });
+    const w = S.doc.w * 0.3; addEl({ t: 'image', src, x: r1((S.doc.w - w) / 2), y: r1((S.doc.h - w) / 2), w: r1(w), h: r1(w), nm: x[1] });
+  } catch (e) { toast('הוספת האלמנט נכשלה. בדקו את החיבור לאינטרנט.'); }
+}
+
 /* ---------- אפליקציה מותקנת (PWA) ---------- */
 const IS_HTTP = /^https?:$/.test(location.protocol);
 const IS_APP = matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: window-controls-overlay)').matches;
@@ -2713,7 +2982,7 @@ A.installApp = async () => {
 };
 
 /* ---------- גרסה ועדכונים ---------- */
-const APP_VERSION = '1.7.0';
+const APP_VERSION = '1.8.0';
 const verNum = (v) => String(v).split('.').map((x) => +x || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 const UPD = { ver: null, files: null, dismissed: null, last: 0 };
