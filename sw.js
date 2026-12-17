@@ -1,5 +1,6 @@
 /* Canvas: עובד גם בלי השרת המקומי, מהעותק השמור */
-const V = 'mishtach-v17';
+const V = 'mishtach-v19';
+const VEND = 'mishtach-vendor-1';
 const FONTS = 'mishtach-fonts';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/tabler.json'];
 
@@ -9,7 +10,7 @@ self.addEventListener('install', (e) => {
 
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys()
-    .then((ks) => Promise.all(ks.filter((k) => k !== V && k !== FONTS).map((k) => caches.delete(k))))
+    .then((ks) => Promise.all(ks.filter((k) => k !== V && k !== FONTS && k !== VEND).map((k) => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 
@@ -18,6 +19,10 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET') return;
   const u = new URL(req.url);
   if (u.origin === location.origin && u.searchParams.has('v-check')) return; // בדיקת גרסה: ישר מהשרת
+  if (u.origin === location.origin && u.pathname.includes('/vendor/')) {
+    e.respondWith((async () => { const c = await caches.open(VEND); const hit = await c.match(req, { ignoreSearch: true }); if (hit) return hit; const r = await fetch(req); if (r.ok) await c.put(req, r.clone()); return r; })());
+    return;
+  }
   if (u.origin === location.origin) {
     const key = req.mode === 'navigate' ? './index.html' : req;
     const net = fetch(req).then(async (r) => {

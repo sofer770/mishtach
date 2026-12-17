@@ -117,6 +117,16 @@ input[type=range]{width:100%;accent-color:var(--ink)}
 .dcolors .sw[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:2px}
 .dcustom{position:relative;cursor:pointer;display:block}.dcustom input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
 .dprev{margin-top:10px}
+.iehead{display:flex;align-items:center;justify-content:space-between}.iehead .xclose{position:static}
+.iegrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 6px;margin-bottom:6px}
+.ietool{border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13px;color:var(--ink);padding:4px 2px;border-radius:12px;text-align:center;line-height:1.25}
+.ietool:hover{background:var(--soft)}
+.iec{width:66px;height:66px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:1px solid var(--line);overflow:hidden}
+.iec img{width:46px;height:46px;object-fit:contain}.iec svg.i{width:26px;height:26px}
+.ieback{border:0;background:transparent;display:inline-flex;align-items:center;gap:4px;font-weight:700;padding:6px 4px;margin-bottom:4px;color:var(--ink)}
+.iebusy{display:flex;gap:10px;align-items:center;background:#F3F0FF;border-radius:12px;padding:10px 12px;margin:6px 0 10px}.iebusy small{display:block;color:var(--muted);font-size:12px}
+.spin{width:20px;height:20px;border-radius:50%;border:3px solid #C9BCF5;border-top-color:#6D4AFF;animation:sp 0.8s linear infinite;flex:0 0 20px}@keyframes sp{to{transform:rotate(360deg)}}
+.adjrow{display:grid;grid-template-columns:1fr auto;align-items:center;margin-top:6px}.adjrow input{grid-column:1/3}.adjv{font-size:12px;color:var(--muted);direction:ltr}
 .tplcats{flex-wrap:nowrap!important;overflow-x:auto;padding-bottom:6px;scrollbar-width:thin}.tplcats .chip{flex:0 0 auto;white-space:nowrap}
 .tplgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;align-items:start}.tplc{display:flex;flex-direction:column;gap:4px}
 .tplb{border:1px solid #E4E7EB;border-radius:10px;padding:0;overflow:hidden;background:#fff;cursor:pointer;display:block;width:100%}.tplb:hover{box-shadow:0 0 0 2px #F2A541}
@@ -1081,8 +1091,9 @@ function elH(e) { return e.t === 'text' ? (textH[e.id] || e.size * LH) : e.h; }
 function ftoolHtml(e) {
   const col = e[colorKey(e)];
   const hasCol = !['image', 'flat', 'group'].includes(e.t);
-  return `<button data-act="tab" data-arg="ai" title="כלי AI">${svg(ICONS.ai)}כלי AI</button><span class="sep"></span>
-    <button data-act="openProps" title="חלונית המאפיינים">עריכה</button>
+  return (e.t === 'image' && e.tl ? `<button data-act="toText" title="המרת שכבת הטקסט לטקסט שאפשר לערוך">${svg('M5 6h14M12 6v13M9 19h6')}המרה לטקסט לעריכה</button><span class="sep"></span>` : '') + (e.t === 'image' && e.src ? `<button data-act="openImgEdit" title="עריכת תמונה: התאמות, הסרת רקע, טשטוש ועוד">${svg(ICONS.ai)}עריכה</button><span class="sep"></span>
+    <button data-act="openProps" title="חלונית המאפיינים">מאפיינים</button>` : `<button data-act="tab" data-arg="ai" title="כלי AI">${svg(ICONS.ai)}כלי AI</button><span class="sep"></span>
+    <button data-act="openProps" title="חלונית המאפיינים">עריכה</button>`) + `
     ${e.t === 'image' ? '<button data-act="replaceImg">החלפה</button>' : ''}${e.t === 'frame' ? `<button data-act="replaceImg">${e.src ? 'החלפת תמונה' : 'תמונה'}</button>` : ''}${e.t === 'group' ? '<button data-act="ungroup">פירוק</button>' : ''}
     ${e.t === 'text' ? '<button data-act="editText">עריכת טקסט</button>' : ''}
     ${hasCol ? `<button class="dot" style="background:${esc(col)}" data-act="openColor" title="צבע" aria-label="צבע"></button>` : ''}
@@ -1152,6 +1163,7 @@ function render() {
   $('#dkind').textContent = S.doc.kind ? '- ' + S.doc.kind : '';
   const side = $('#side');
   side._nextKey = S.tab + (S.elView || '') + '|' + (S.tab === 'draw' ? '' : e ? e.t : '') + '|' + S.ai.running + S.ai.step + '|' + S.fonts.source + '|' + S.ai.sugs.length;
+  side._nextKey += S.tab === 'imgedit' ? '|' + (e ? e.id : '') + IE.ver + IE.tool : '';
   side._nextKey += S.tab === 'colors' ? '|' + (S.colorFor ? 'P' : 'S') + CP.ver : '';
   if (!CP.drag) keepFocus(side, sideHtml);
   const props = $('#props');
@@ -1162,6 +1174,7 @@ function render() {
 
 function sideHtml() {
   const e = selEl(); const t = S.tab;
+  if (t === 'imgedit') return imgEditHtml();
   if (t === 'ai') {
     const isFlat = e && e.t === 'flat', isImg = e && e.t === 'image' && e.src;
     const STEPS = ['מזהה טקסט בעברית ובאנגלית', 'מפריד אובייקטים וצורות', 'משחזר את הרקע שמאחורי האובייקטים', 'מתאים גופנים וצבעים'];
@@ -1172,7 +1185,8 @@ function sideHtml() {
       ${isImg ? `<p><b style="color:#F2A541">תמונה שהעלית:</b> פירוק לפי אזורי צבע, ישירות במחשב שלך. כל צבע הופך לשכבה נפרדת. מתאים במיוחד ללוגואים, איורים וגרפיקה שטוחה.</p>
         <label class="lbl" for="aik" style="color:#D9E2EC">מספר שכבות: ${S.ai.k}</label>
         <input id="aik" type="range" min="2" max="8" value="${S.ai.k}" data-in="aiK">
-        <button class="btn amber wide" style="margin-top:8px" data-act="colorLayers" ${S.ai.running ? 'disabled' : ''}>${S.ai.running ? 'מפרק…' : 'פירוק לשכבות לפי צבע'}</button>`
+        <button class="btn amber wide" style="margin-top:8px" data-act="colorLayers" ${S.ai.running ? 'disabled' : ''}>${S.ai.running ? 'מפרק…' : 'פירוק לשכבות לפי צבע'}</button>
+        <button class="btn amber wide" style="margin-top:8px" data-act="openMagic">פירוק לאובייקטים (שכבות קסם)</button>`
       : isFlat ? `<button class="btn amber wide" data-act="decompose" ${S.ai.running ? 'disabled' : ''}>${S.ai.running ? 'מפרק לשכבות…' : 'פירוק לשכבות'}</button>`
       : `<p style="color:#F2A541">בחרו תמונה בעמוד, או הוסיפו את התמונה לדוגמה.</p><button class="btn amber wide" disabled>פירוק לשכבות</button>`}
       <button class="btn wide" style="margin-top:8px;background:transparent;color:#fff;border:1px solid #52606D" data-act="addFlat">הוספת תמונה שטוחה לדוגמה</button>
@@ -1312,7 +1326,7 @@ function propsHtml() {
     </div>`;
   if (!['flat', 'group', 'chart', 'table'].includes(e.t)) h += `<h3>${e.t === 'frame' ? 'צבע רקע (כשאין תמונה)' : 'צבע'}</h3><div class="grid5">${SW.map((c) => `<button class="sw" style="background:${c}" data-act="color" data-arg="${c}" aria-label="צבע ${c}" aria-pressed="${col === c}"></button>`).join('')}</div>
     <button class="btn wide" style="margin-top:8px" data-act="openColor"><span class="cdot" style="background:${esc(col)}"></span>עוד צבעים, טפטפת וצבעי המסמך</button>`;
-  if (e.t === 'image') h += `<div class="row" style="margin-top:10px"><button class="btn sm" data-act="replaceImg">החלפת תמונה</button><button class="btn sm" data-act="tab" data-arg="ai">כלי AI</button></div>`;
+  if (e.t === 'image') h += `<div class="row" style="margin-top:10px"><button class="btn sm" data-act="replaceImg">החלפת תמונה</button><button class="btn sm" data-act="openImgEdit">עריכת תמונה</button></div>`;
   if (e.t === 'flat') h += `<button class="btn amber wide" data-act="tab" data-arg="ai">פירוק לשכבות</button>`;
   if (isT) h += textFxProps(e);
   if (e.t === 'chart') h += chartProps(e);
@@ -4621,6 +4635,421 @@ async function importPptx(file) {
 A.importPptx = () => $('#filePptx').click();
 $('#filePptx').addEventListener('change', (ev) => { const f = ev.target.files[0]; ev.target.value = ''; if (f) importPptx(f); });
 
+/* ---------- עריכת תמונה: כלים מבוססי AI שרצים במחשב ---------- */
+const IE = { tool: '', ver: 0, busy: '', prog: '', blur: 14, blurMode: 'bg', focus: 60, ret: 55, adj: null };
+const ADJ0 = { br: 0, ct: 0, sat: 0, warm: 0, tint: 0, hl: 0, sh: 0, vig: 0, sharp: 0, auto: 0 };
+const ADJ_UI = [['br', 'בהירות', -100, 100], ['ct', 'ניגודיות', -100, 100], ['sat', 'רוויה', -100, 100], ['warm', 'חום', -100, 100], ['tint', 'גוון', -100, 100], ['hl', 'אזורים בהירים', -100, 100], ['sh', 'צללים', -100, 100], ['sharp', 'חדות', 0, 100], ['vig', 'הצללת שוליים', 0, 100]];
+const AIM = { tf: null, pipes: {}, masks: new Map(), depth: new Map() };
+const ieBump = () => { IE.ver++; render(); };
+function ieProg(t) { IE.prog = t; const n = document.getElementById('ieprog'); if (n) n.textContent = t; }
+async function aiLib() {
+  if (!AIM.tf) AIM.tf = import(new URL('vendor/transformers.min.js', location.href).href).then((m) => { m.env.allowLocalModels = false; m.env.backends.onnx.wasm.wasmPaths = new URL('vendor/', location.href).href; return m; }).catch((e) => { AIM.tf = null; throw e; });
+  return AIM.tf;
+}
+async function aiPipe(task, model, opts = {}) {
+  const key = task + '|' + model;
+  if (!AIM.pipes[key]) AIM.pipes[key] = (async () => {
+    const T = await aiLib(), files = {};
+    return T.pipeline(task, model, { device: 'wasm', ...opts, progress_callback: (p) => {
+      if (p.status === 'progress' && p.total) { files[p.file] = [p.loaded, p.total]; const v = Object.values(files), L = v.reduce((a, b) => a + b[0], 0), Tt = v.reduce((a, b) => a + b[1], 0); ieProg('מוריד מודל AI (פעם אחת בלבד): ' + Math.round(L / 1048576) + ' מתוך ' + Math.round(Tt / 1048576) + ' MB'); }
+      else if (p.status === 'ready') ieProg('המודל מוכן, מעבד…');
+    } });
+  })().catch((e) => { delete AIM.pipes[key]; throw e; });
+  return AIM.pipes[key];
+}
+async function ieCanvas(src, max = 2400) { const img = await loadImg(src); const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight)); const c = cnv(img.naturalWidth * k, img.naturalHeight * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); return c; }
+function cAlpha(c) { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; for (let i = 3; i < d.length; i += 4 * 97) if (d[i] < 250) return true; return false; }
+const cUrl = (c) => (cAlpha(c) ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', 0.92));
+function ieSave(e, c, extra = {}) { patchEl(e.id, { src: cUrl(c), orig: e.orig || e.src, adj: undefined, adjBase: undefined, ...extra }); }
+async function ieRun(label, fn) {
+  if (IE.busy) return; const e = selEl(); if (!e || e.t !== 'image' || !e.src) { toast('בחרו תמונה בעמוד.'); return; }
+  IE.busy = label; IE.prog = ''; ieBump(); await new Promise((r) => setTimeout(r, 30));
+  try { await fn(e); } catch (er) { console.error(er); toast(label + ' נכשל: ' + (er && er.message ? er.message : er)); }
+  IE.busy = ''; IE.prog = ''; ieBump();
+}
+/* מסכת הנושא (AI להסרת רקע) */
+async function subjectMask(src) {
+  if (AIM.masks.has(src)) return AIM.masks.get(src);
+  const seg = await aiPipe('background-removal', 'briaai/RMBG-1.4', { dtype: 'q8' });
+  ieProg('ה-AI מזהה את הנושא בתמונה…');
+  const base = await ieCanvas(src), out = await seg(base.toDataURL('image/png'));
+  const r = (Array.isArray(out) ? out[0] : out), oc = r.toCanvas(), m = cnv(base.width, base.height); m.getContext('2d').drawImage(oc, 0, 0, m.width, m.height);
+  AIM.masks.set(src, m); return m;
+}
+function maskCut(base, mask) { const o = cnv(base.width, base.height), x = o.getContext('2d'); x.drawImage(base, 0, 0); x.globalCompositeOperation = 'destination-in'; x.drawImage(mask, 0, 0, o.width, o.height); return o; }
+function blurC(c, r) { const o = cnv(c.width, c.height), x = o.getContext('2d'); x.drawImage(c, 0, 0); if (r > 0) { x.filter = `blur(${r}px)`; x.drawImage(c, 0, 0); x.drawImage(c, 0, 0); } return o; }
+async function ieRemoveBg(e) {
+  let m;
+  try { m = await subjectMask(e.src); } catch (er) { console.error(er); toast('מודל ה-AI לא נטען (צריך חיבור לאינטרנט בפעם הראשונה). עוברים להסרת רקע אחיד.'); await removeBg(); return; }
+  const base = await ieCanvas(e.src); ieSave(e, maskCut(base, m), { nobg: true }); toast('הרקע הוסר. Ctrl+Z מחזיר.');
+}
+async function ieBlur(e) {
+  const base = await ieCanvas(e.src), r = Math.max(1, Math.round(IE.blur / 100 * Math.max(base.width, base.height) * 0.03)), bl = blurC(base, r);
+  if (IE.blurMode === 'all') { ieSave(e, bl); return; }
+  const m = await subjectMask(e.src), x = bl.getContext('2d'); x.drawImage(maskCut(base, blurC(m, 1)), 0, 0); ieSave(e, bl); toast('הרקע טושטש. Ctrl+Z מחזיר.');
+}
+async function ieFocus(e) {
+  const base = await ieCanvas(e.src, 2000), W = base.width, H = base.height;
+  let dm = AIM.depth.get(e.src);
+  if (!dm) { const dp = await aiPipe('depth-estimation', 'onnx-community/depth-anything-v2-small', { dtype: 'q8' }); ieProg('ה-AI מחשב עומק…'); const o = await dp(base.toDataURL('image/jpeg', 0.9)); const dc = (o.depth || o[0].depth).toCanvas(); dm = cnv(W, H); dm.getContext('2d').drawImage(dc, 0, 0, W, H); AIM.depth.set(e.src, dm); }
+  const D = dm.getContext('2d').getImageData(0, 0, W, H).data;
+  let f = 0; { const v = []; for (let i = 0; i < D.length; i += 4 * 13) v.push(D[i]); v.sort((a, b) => a - b); f = v[Math.floor(v.length * 0.93)]; }
+  const R = Math.max(2, Math.round(IE.focus / 100 * Math.max(W, H) * 0.025)), L = [base, blurC(base, R / 3), blurC(base, R * 2 / 3), blurC(base, R)].map((c) => c.getContext('2d').getImageData(0, 0, W, H).data);
+  const out = cnv(W, H), ox = out.getContext('2d'), od = ox.createImageData(W, H), O = od.data;
+  for (let i = 0; i < O.length; i += 4) {
+    const t = Math.min(3, Math.max(0, (f - D[i]) / 255 * 3 * 2.2)), a = Math.floor(t), b = Math.min(3, a + 1), w = t - a;
+    for (let k = 0; k < 4; k++) O[i + k] = L[a][i + k] * (1 - w) + L[b][i + k] * w;
+  }
+  ox.putImageData(od, 0, 0); ieSave(e, out); toast('פוקוס אוטומטי הוחל. Ctrl+Z מחזיר.');
+}
+async function ieRetouch(e) {
+  const base = await ieCanvas(e.src, 2400), W = base.width, H = base.height, s = IE.ret / 100;
+  const bx = base.getContext('2d'), B = bx.getImageData(0, 0, W, H), P = B.data, sm = blurC(base, Math.max(2, Math.round(Math.max(W, H) / 260))).getContext('2d').getImageData(0, 0, W, H).data;
+  const mk0 = cnv(W, H), mx = mk0.getContext('2d'), md = mx.createImageData(W, H), M = md.data;
+  for (let i = 0; i < P.length; i += 4) { const r = P[i], g = P[i + 1], b = P[i + 2], cb = 128 - 0.169 * r - 0.331 * g + 0.5 * b, cr = 128 + 0.5 * r - 0.419 * g - 0.081 * b; M[i + 3] = cr > 133 && cr < 178 && cb > 80 && cb < 132 && r > 70 && r > b ? 255 : 0; }
+  mx.putImageData(md, 0, 0); const MS = blurC(mk0, Math.max(2, Math.round(Math.max(W, H) / 200))).getContext('2d').getImageData(0, 0, W, H).data;
+  let n = 0;
+  for (let i = 0; i < P.length; i += 4) {
+    const m = MS[i + 3] / 255; if (m < 0.02) continue; n++;
+    const d = Math.abs(P[i] - sm[i]) + Math.abs(P[i + 1] - sm[i + 1]) + Math.abs(P[i + 2] - sm[i + 2]), w = s * m * Math.max(0, 1 - d / 120);
+    for (let k = 0; k < 3; k++) P[i + k] = Math.min(255, (P[i + k] * (1 - w) + sm[i + k] * w) * (1 + 0.04 * s * m));
+  }
+  if (n < W * H * 0.005) { toast('לא זוהה עור בתמונה.'); return; }
+  bx.putImageData(B, 0, 0); ieSave(e, base); toast('הריטוש הוחל. Ctrl+Z מחזיר.');
+}
+/* התאמות צבע ותאורה */
+function adjCanvas(base, p) {
+  const W = base.width, H = base.height, o = cnv(W, H), x = o.getContext('2d'); x.drawImage(base, 0, 0);
+  const id = x.getImageData(0, 0, W, H), d = id.data;
+  let lo = [0, 0, 0], hi = [255, 255, 255];
+  if (p.auto) { for (let c = 0; c < 3; c++) { const h = new Uint32Array(256); let n = 0; for (let i = c; i < d.length; i += 4 * 7) { h[d[i]]++; n++; } let a = 0, s = 0; while (a < 255 && s + h[a] < n * 0.005) s += h[a++]; let b = 255; s = 0; while (b > 0 && s + h[b] < n * 0.005) s += h[b--]; if (b - a > 30) { lo[c] = a; hi[c] = b; } } }
+  const cf = (259 * (p.ct * 1.28 + 255)) / (255 * (259 - p.ct * 1.28)), sat = 1 + p.sat / 100, br = p.br * 0.9, cx = W / 2, cy = H / 2, R2 = cx * cx + cy * cy, vg = p.vig / 100;
+  for (let i = 0; i < d.length; i += 4) {
+    let r = d[i], g = d[i + 1], b = d[i + 2];
+    if (p.auto) { r = (r - lo[0]) * 255 / (hi[0] - lo[0]); g = (g - lo[1]) * 255 / (hi[1] - lo[1]); b = (b - lo[2]) * 255 / (hi[2] - lo[2]); }
+    r += br; g += br; b += br;
+    if (p.hl || p.sh) { const L = (0.299 * r + 0.587 * g + 0.114 * b) / 255, dl = (p.hl / 100) * 60 * Math.max(0, L - 0.5) * 2 + (p.sh / 100) * 60 * Math.max(0, 0.5 - L) * 2; r += dl; g += dl; b += dl; }
+    r = cf * (r - 128) + 128; g = cf * (g - 128) + 128; b = cf * (b - 128) + 128;
+    const gy = 0.299 * r + 0.587 * g + 0.114 * b; r = gy + (r - gy) * sat; g = gy + (g - gy) * sat; b = gy + (b - gy) * sat;
+    r += p.warm * 0.35; b -= p.warm * 0.35; g -= p.tint * 0.3; r += p.tint * 0.12; b += p.tint * 0.12;
+    if (vg) { const px = (i / 4) % W, py = (i / 4 - px) / W, f = 1 - vg * 0.75 * Math.pow(((px - cx) ** 2 + (py - cy) ** 2) / R2, 1.4); r *= f; g *= f; b *= f; }
+    d[i] = r; d[i + 1] = g; d[i + 2] = b;
+  }
+  x.putImageData(id, 0, 0);
+  if (p.sharp > 0) { const bl = blurC(o, Math.max(1, W / 900)).getContext('2d').getImageData(0, 0, W, H).data, s2 = x.getImageData(0, 0, W, H), q = s2.data, a = p.sharp / 100 * 1.6; for (let i = 0; i < q.length; i += 4) for (let k = 0; k < 3; k++) q[i + k] = q[i + k] + (q[i + k] - bl[i + k]) * a; x.putImageData(s2, 0, 0); }
+  return o;
+}
+const ADJ = { base: null, prev: null, raf: 0, id: null };
+async function adjPrepare(e) {
+  if (ADJ.id === e.id && ADJ.base) return;
+  ADJ.id = e.id; ADJ.base = await ieCanvas(e.adjBase || e.src, 2400); const k = Math.min(1, 900 / Math.max(ADJ.base.width, ADJ.base.height)); ADJ.prev = cnv(ADJ.base.width * k, ADJ.base.height * k); ADJ.prev.getContext('2d').drawImage(ADJ.base, 0, 0, ADJ.prev.width, ADJ.prev.height);
+}
+function adjPreview() {
+  cancelAnimationFrame(ADJ.raf);
+  ADJ.raf = requestAnimationFrame(async () => {
+    const e = selEl(); if (!e || e.t !== 'image') return; await adjPrepare(e);
+    const n = nodeCache.get(e), im = n && n.querySelector('img'); if (im) im.src = adjCanvas(ADJ.prev, IE.adj).toDataURL('image/png');
+  });
+}
+async function adjCommit() {
+  const e = selEl(); if (!e || e.t !== 'image') return; await adjPrepare(e);
+  const c = adjCanvas(ADJ.base, IE.adj), base = e.adjBase || e.src;
+  patchEl(e.id, { src: cUrl(c), adjBase: base, adj: { ...IE.adj }, orig: e.orig || e.src }, 'adj'); ADJ.id = selEl() && selEl().id; ADJ.base = await ieCanvas(base, 2400);
+}
+/* ממשק */
+const IE_TOOLS = [
+  ['שיפור', [['adjust', 'התאם', null, '#fff'], ['bg', 'מסיר רקע', 'scissors', 'linear-gradient(135deg,#7FB5FF,#C8E0FF)'], ['blur', 'טשטוש', 'fog', 'linear-gradient(135deg,#6F4BD8,#A78BFA)'], ['focus', 'פוקוס אוטומטי', 'camera_with_flash', 'linear-gradient(135deg,#F7C95C,#FCE7A8)'], ['retouch', 'ריטוש פנים', 'sparkles', 'linear-gradient(135deg,#F28CA8,#FBD3DE)']]],
+  ['לדמיין מחדש', [['layers', 'שכבות קסם', 'card_index_dividers', 'linear-gradient(135deg,#B9A6E3,#E9E1FB)']]]];
+function ieToolBtn([k, l, emo, bg]) { return `<button class="ietool" data-act="ieTool" data-arg="${k}"><span class="iec" style="background:${bg}">${emo ? `<img src="emoji/3d/${emo}.webp" alt="" draggable="false">` : svg('M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M14 4v4M8 10v4M16 16v4')}</span><span>${l}</span></button>`; }
+function imgEditHtml() {
+  const e = selEl(), ok = e && e.t === 'image' && e.src;
+  const head = `<div class="iehead"><h2>ערוך תמונה</h2><button class="xclose" data-act="tab" data-arg="ai" aria-label="סגירה" title="סגירה">${svg('M6 6l12 12M18 6L6 18')}</button></div>`;
+  if (!ok) return head + '<p class="note">בחרו תמונה בעמוד כדי לערוך אותה. אפשר גם ללחוץ על "עריכה" בסרגל שמעל התמונה.</p>';
+  const busy = IE.busy ? `<div class="iebusy"><span class="spin"></span><div><b>${esc(IE.busy)}…</b><small id="ieprog">${esc(IE.prog)}</small></div></div>` : '';
+  const foot = e.orig ? `<button class="btn wide" style="margin-top:14px" data-act="ieRestore" ${IE.busy ? 'disabled' : ''}>החזרת התמונה המקורית</button>` : '';
+  const dis = IE.busy ? 'disabled' : '';
+  if (!IE.tool) return head + busy + IE_TOOLS.map(([t, l]) => `<h3>${t}</h3><div class="iegrid">${l.map(ieToolBtn).join('')}</div>`).join('') + foot + '<p class="note" style="margin-top:12px">הכלים רצים במחשב שלכם. בשימוש הראשון בכלי AI יורד מודל (עשרות MB) ונשמר בדפדפן.</p>';
+  const back = `<button class="ieback" data-act="ieTool" data-arg="">${svg('M9 6l6 6-6 6')}כלים</button>`;
+  let body = '';
+  if (IE.tool === 'adjust') {
+    const p = IE.adj || (IE.adj = { ...ADJ0, ...(e.adj || {}) });
+    body = `<h3>התאם</h3><button class="btn wide ${p.auto ? 'primary' : ''}" data-act="adjAuto">${svg('M12 3l1.8 4.7L18 9l-4.2 1.3L12 15l-1.8-4.7L6 9l4.2-1.3z')} שיפור אוטומטי</button>
+      ${ADJ_UI.map(([k, l, a, b]) => `<div class="adjrow"><label class="lbl" for="adj_${k}">${l}</label><span class="adjv" id="adjv_${k}">${p[k]}</span><input id="adj_${k}" type="range" min="${a}" max="${b}" value="${p[k]}" data-in="adjIn" data-chg="adjChg" data-arg="${k}"></div>`).join('')}
+      <button class="btn wide" style="margin-top:10px" data-act="adjReset">איפוס ההתאמות</button>`;
+  } else if (IE.tool === 'bg') body = `<h3>מסיר רקע</h3><p class="note">ה-AI מזהה את הנושא המרכזי (אדם, חפץ, בעל חיים) ומסיר את כל השאר.</p><button class="btn primary wide" data-act="ieDo" data-arg="bg" ${dis}>הסרת הרקע</button>`;
+  else if (IE.tool === 'blur') body = `<h3>טשטוש</h3><div class="segs" style="margin-bottom:10px"><button class="btn sm" data-act="ieSet" data-arg="blurMode:bg" aria-pressed="${IE.blurMode === 'bg'}">רקע בלבד</button><button class="btn sm" data-act="ieSet" data-arg="blurMode:all" aria-pressed="${IE.blurMode === 'all'}">כל התמונה</button></div>
+      <label class="lbl" for="ieblur">עוצמה: <span id="ieblurv">${IE.blur}</span></label><input id="ieblur" type="range" min="1" max="100" value="${IE.blur}" data-in="ieNum" data-arg="blur">
+      <button class="btn primary wide" style="margin-top:10px" data-act="ieDo" data-arg="blur" ${dis}>החלת טשטוש</button>`;
+  else if (IE.tool === 'focus') body = `<h3>פוקוס אוטומטי</h3><p class="note">ה-AI מחשב את עומק התמונה ומטשטש בהדרגה את מה שרחוק מהנושא, כמו צילום בעדשה מקצועית.</p>
+      <label class="lbl" for="iefocus">עוצמת הטשטוש: <span id="iefocusv">${IE.focus}</span></label><input id="iefocus" type="range" min="5" max="100" value="${IE.focus}" data-in="ieNum" data-arg="focus">
+      <button class="btn primary wide" style="margin-top:10px" data-act="ieDo" data-arg="focus" ${dis}>החלת פוקוס</button>`;
+  else if (IE.tool === 'retouch') body = `<h3>ריטוש פנים</h3><p class="note">החלקת עור עדינה ששומרת על פרטים (עיניים, שיער, שפתיים).</p>
+      <label class="lbl" for="ieret">עוצמה: <span id="ieretv">${IE.ret}</span></label><input id="ieret" type="range" min="5" max="100" value="${IE.ret}" data-in="ieNum" data-arg="ret">
+      <button class="btn primary wide" style="margin-top:10px" data-act="ieDo" data-arg="retouch" ${dis}>החלת ריטוש</button>`;
+  else if (IE.tool === 'layers') body = `<h3>שכבות קסם</h3><p class="note">ה-AI מוצא את הטקסט שבתמונה ומפריד כל משפט לשכבה שלמה (העתק מדויק של המקור, בלי לשנות או להוסיף אותיות; אפשר להמיר אותה לטקסט לעריכה, אחרי בדיקה ואישור שלכם), מפריד כל גרפיקה ואובייקט לשכבה נפרדת שאפשר להזיז, להגדיל או למחוק, ומשחזר את הרקע שמאחוריהם.</p>
+      <button class="btn primary wide" data-act="ieDo" data-arg="layers" ${dis}>פירוק לשכבות</button>
+      <h3 style="margin-top:18px">ללוגואים ואיורים</h3><p class="note">פירוק לפי אזורי צבע: כל צבע הופך לשכבה.</p>
+      <label class="lbl" for="aik">מספר שכבות: ${S.ai.k}</label><input id="aik" type="range" min="2" max="8" value="${S.ai.k}" data-in="aiK">
+      <button class="btn wide" style="margin-top:8px" data-act="colorLayers" ${dis}>פירוק לפי צבע</button>`;
+  else if (IE.tool === 'totext') body = IE.tt && IE.tt.text != null ? `<h3>המרה לטקסט לעריכה</h3><p class="note">זה הטקסט שזוהה בשכבה. בדקו ותקנו אותו כך שיהיה זהה למקור, ורק אז אשרו. עד האישור שום דבר לא משתנה.</p>
+      <textarea id="ietxt" dir="auto" rows="${Math.max(3, IE.tt.text.split('\n').length + 1)}" style="width:100%;font-size:16px;padding:8px;border:1px solid var(--line);border-radius:8px;resize:vertical" data-in="ieTxt">${esc(IE.tt.text)}</textarea>
+      <div class="row" style="margin-top:10px;gap:8px"><button class="btn primary" data-act="toTextOk">אישור והמרה</button><button class="btn" data-act="ieTool" data-arg="">ביטול</button></div>` : `<h3>המרה לטקסט לעריכה</h3>`;
+  return head + back + busy + body + (IE.tool === 'totext' ? '' : foot);
+}
+Object.assign(A, {
+  openMagic: () => { IE.tool = 'layers'; S.tab = 'imgedit'; render(); },
+  openImgEdit: () => { IE.tool = ''; IE.adj = null; S.tab = 'imgedit'; render(); },
+  ieTool: (k) => { IE.tool = k || ''; IE.adj = null; ADJ.base = null; ieBump(); },
+  ieSet: (v) => { const [k, x] = v.split(':'); IE[k] = x; ieBump(); },
+  ieDo: (k) => ({ bg: () => ieRun('מסיר רקע', ieRemoveBg), blur: () => ieRun('מטשטש', ieBlur), focus: () => ieRun('פוקוס אוטומטי', ieFocus), retouch: () => ieRun('ריטוש', ieRetouch), layers: () => ieRun('שכבות קסם', magicLayers) })[k](),
+  ieRestore: () => { const e = selEl(); if (!e || !e.orig) return; patchEl(e.id, { src: e.orig, orig: undefined, adj: undefined, adjBase: undefined, nobg: undefined }); IE.adj = null; ADJ.base = null; toast('התמונה המקורית הוחזרה. Ctrl+Z מבטל.'); },
+  adjAuto: async () => { IE.adj = { ...(IE.adj || ADJ0), auto: IE.adj && IE.adj.auto ? 0 : 1 }; await adjCommit(); ieBump(); },
+  adjReset: async () => { IE.adj = { ...ADJ0 }; await adjCommit(); ieBump(); }
+});
+Object.assign(IN, {
+  adjIn: (v, n) => { const k = n.dataset.arg; IE.adj = { ...(IE.adj || ADJ0), [k]: +v }; const s = document.getElementById('adjv_' + k); if (s) s.textContent = v; adjPreview(); },
+  adjChg: (v, n) => { const k = n.dataset.arg; IE.adj = { ...(IE.adj || ADJ0), [k]: +v }; adjCommit(); },
+  ieNum: (v, n) => { const k = n.dataset.arg; IE[k] = +v; const s = document.getElementById('ie' + k + 'v'); if (s) s.textContent = v; }
+});
+
+/* ---------- שכבות קסם: טקסט נערך + אובייקטים נפרדים + רקע משוחזר, הכול במחשב ---------- */
+const absUrl = (p) => new URL(p, location.href).href;
+function loadScript(src) { return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('טעינת ' + src + ' נכשלה')); document.head.appendChild(s); }); }
+/* מילוי חורים: פירמידה עם הגדלה חלקה (push-pull) */
+function fillHoles(base, hole) {
+  const W = base.width, H = base.height, src = base.getContext('2d').getImageData(0, 0, W, H).data, hm = hole.getContext('2d').getImageData(0, 0, W, H).data;
+  const lv = [{ w: W, h: H, c: new Float32Array(W * H * 3), a: new Float32Array(W * H) }];
+  for (let i = 0; i < W * H; i++) { const k = hm[i * 4 + 3] > 16 ? 0 : 1; lv[0].a[i] = k; for (let c = 0; c < 3; c++) lv[0].c[i * 3 + c] = src[i * 4 + c] * k; }
+  while (lv[lv.length - 1].w > 1 || lv[lv.length - 1].h > 1) {
+    const p = lv[lv.length - 1], w = Math.max(1, Math.ceil(p.w / 2)), h = Math.max(1, Math.ceil(p.h / 2)), n = { w, h, c: new Float32Array(w * h * 3), a: new Float32Array(w * h) };
+    for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) { const i = y * p.w + x, j = (y >> 1) * w + (x >> 1), a = p.a[i]; n.a[j] += a; for (let c = 0; c < 3; c++) n.c[j * 3 + c] += p.c[i * 3 + c]; }
+    for (let j = 0; j < w * h; j++) if (n.a[j] > 0) { for (let c = 0; c < 3; c++) n.c[j * 3 + c] /= n.a[j]; n.a[j] = 1; }
+    lv.push(n);
+  }
+  for (let L = lv.length - 2; L >= 0; L--) {
+    const p = lv[L], q = lv[L + 1];
+    for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) {
+      const i = y * p.w + x;
+      if (p.a[i] > 0) { if (L) { for (let c = 0; c < 3; c++) p.c[i * 3 + c] /= p.a[i]; } else continue; p.a[i] = 1; continue; }
+      const fx = Math.min(q.w - 1, Math.max(0, (x + 0.5) / 2 - 0.5)), fy = Math.min(q.h - 1, Math.max(0, (y + 0.5) / 2 - 0.5)), x0 = Math.floor(fx), y0 = Math.floor(fy), x1 = Math.min(q.w - 1, x0 + 1), y1 = Math.min(q.h - 1, y0 + 1), ax = fx - x0, ay = fy - y0;
+      for (let c = 0; c < 3; c++) p.c[i * 3 + c] = (q.c[(y0 * q.w + x0) * 3 + c] * (1 - ax) + q.c[(y0 * q.w + x1) * 3 + c] * ax) * (1 - ay) + (q.c[(y1 * q.w + x0) * 3 + c] * (1 - ax) + q.c[(y1 * q.w + x1) * 3 + c] * ax) * ay;
+      p.a[i] = 1;
+    }
+  }
+  const o = cnv(W, H), x = o.getContext('2d'), od = x.createImageData(W, H), O = od.data, f = lv[0];
+  for (let i = 0; i < W * H; i++) { O[i * 4 + 3] = 255; for (let c = 0; c < 3; c++) O[i * 4 + c] = hm[i * 4 + 3] > 16 ? f.c[i * 3 + c] : src[i * 4 + c]; }
+  x.putImageData(od, 0, 0);
+  const sm = blurC(o, Math.max(2, Math.round(Math.max(W, H) / 300))), soft = blurC(hole, Math.max(1, Math.round(Math.max(W, H) / 400)));
+  const fill = cnv(W, H), fx = fill.getContext('2d'); fx.drawImage(sm, 0, 0); fx.globalCompositeOperation = 'destination-in'; fx.drawImage(soft, 0, 0);
+  const out = cnv(W, H), ox = out.getContext('2d'); ox.drawImage(o, 0, 0); ox.drawImage(fill, 0, 0); return out;
+}
+function maskBox(m, th = 40) { const W = m.width, H = m.height, d = m.getContext('2d').getImageData(0, 0, W, H).data; let x0 = W, y0 = H, x1 = -1, y1 = -1, n = 0; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3] > th) { n++; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } return n ? { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1, n } : null; }
+/* איתור טקסט בכל תמונה (מודל DB של PaddleOCR, רץ במחשב). התוכן לא מזוהה ולא משוכתב: רק המיקום */
+const cdist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+const OCRM = { ort: null, det: null };
+async function textDetLoad() {
+  if (OCRM.det) return;
+  ieProg('טוען מודל לאיתור טקסט…');
+  if (!OCRM.ort) { OCRM.ort = await import(absUrl('vendor/ort.webgpu.min.mjs')); OCRM.ort.env.wasm.wasmPaths = absUrl('vendor/'); OCRM.ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 2) : 1; }
+  OCRM.det = await OCRM.ort.InferenceSession.create(absUrl('vendor/ocr/text-det.onnx'), { executionProviders: ['wasm'] });
+}
+async function detectText(base) {
+  await textDetLoad(); ieProg('מאתר טקסט בתמונה…');
+  const W = base.width, H = base.height, k = Math.min(1, 1280 / Math.max(W, H)), dw = Math.max(32, Math.round(W * k / 32) * 32), dh = Math.max(32, Math.round(H * k / 32) * 32);
+  const c = cnv(dw, dh), x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(base, 0, 0, dw, dh);
+  const d = x.getImageData(0, 0, dw, dh).data, n = dw * dh, f = new Float32Array(3 * n), mean = [0.485, 0.456, 0.406], std = [0.229, 0.224, 0.225];
+  for (let i = 0; i < n; i++) for (let ch = 0; ch < 3; ch++) f[ch * n + i] = (d[i * 4 + 2 - ch] / 255 - mean[ch]) / std[ch];
+  const ort = OCRM.ort, ses = OCRM.det, out = await ses.run({ [ses.inputNames[0]]: new ort.Tensor('float32', f, [1, 3, dh, dw]) }), P = out[ses.outputNames[0]].data;
+  const lab = new Int32Array(n).fill(-1), boxes = [], st = [];
+  for (let i = 0; i < n; i++) {
+    if (lab[i] >= 0 || P[i] <= 0.3) continue;
+    let x0 = dw, y0 = dh, x1 = 0, y1 = 0, cnt = 0, sum = 0; st.length = 0; st.push(i); lab[i] = boxes.length;
+    while (st.length) { const j = st.pop(), jx = j % dw, jy = (j - jx) / dw; cnt++; sum += P[j]; if (jx < x0) x0 = jx; if (jx > x1) x1 = jx; if (jy < y0) y0 = jy; if (jy > y1) y1 = jy;
+      for (const q of [j - 1, j + 1, j - dw, j + dw]) { if (q < 0 || q >= n || lab[q] >= 0 || P[q] <= 0.3) continue; const qx = q % dw; if (Math.abs(qx - jx) > 1) continue; lab[q] = boxes.length; st.push(q); } }
+    boxes.push({ x0, y0, x1, y1, cnt, sc: sum / cnt });
+  }
+  const sx = W / dw, sy = H / dh;
+  return boxes.filter((b) => b.sc >= 0.6 && b.cnt >= 12 && b.y1 - b.y0 >= 2).map((b) => {
+    const w = b.x1 - b.x0 + 1, h = b.y1 - b.y0 + 1, u = (w * h * 1.6) / (2 * (w + h));
+    const X0 = Math.max(0, (b.x0 - u) * sx), Y0 = Math.max(0, (b.y0 - u) * sy), X1 = Math.min(W, (b.x1 + 1 + u) * sx), Y1 = Math.min(H, (b.y1 + 1 + u) * sy);
+    return { x: X0, y: Y0, w: X1 - X0, h: Y1 - Y0 };
+  }).filter((l) => l.h >= 6 && l.w >= 6).reduce((acc, b) => { acc.push(b); let ch = true; while (ch) { ch = false;
+    for (let i = 0; i < acc.length && !ch; i++) for (let j = i + 1; j < acc.length && !ch; j++) { const a = acc[i], c = acc[j], vo = Math.min(a.y + a.h, c.y + c.h) - Math.max(a.y, c.y), gap = Math.max(a.x, c.x) - Math.min(a.x + a.w, c.x + c.w);
+      if (vo > Math.min(a.h, c.h) * 0.6 && Math.max(a.h, c.h) / Math.min(a.h, c.h) < 1.4 && gap < Math.min(a.h, c.h) * 0.8) { const x = Math.min(a.x, c.x), y = Math.min(a.y, c.y); acc[i] = { x, y, w: Math.max(a.x + a.w, c.x + c.w) - x, h: Math.max(a.y + a.h, c.y + c.h) - y }; acc.splice(j, 1); ch = true; } } }
+    return acc; }, []);
+}
+function textStyle(base, l, pyf = 0.35, pxf = 0.6) {
+  const W = base.width, H = base.height, pad = Math.max(2, Math.round(l.h * pyf)), px = Math.max(2, Math.round(l.h * pxf)), x0 = Math.max(0, Math.floor(l.x - px)), y0 = Math.max(0, Math.floor(l.y - pad)), x1 = Math.min(W, Math.ceil(l.x + l.w + px)), y1 = Math.min(H, Math.ceil(l.y + l.h + pad)), bw = x1 - x0, bh = y1 - y0;
+  const d = base.getContext('2d').getImageData(x0, y0, bw, bh).data, n = bw * bh, lum = new Float32Array(n);
+  for (let i = 0; i < n; i++) lum[i] = d[i * 4] * 0.3 + d[i * 4 + 1] * 0.59 + d[i * 4 + 2] * 0.11;
+  const ord = Array.from(lum).sort((a, b) => a - b), K = 4, cen = [0.04, 0.35, 0.65, 0.96].map((q) => { const v = ord[Math.floor(q * (n - 1))]; let j = 0, bd = 1e9; for (let i = 0; i < n; i += 5) { const dd = Math.abs(lum[i] - v); if (dd < bd) { bd = dd; j = i; } } return [d[j * 4], d[j * 4 + 1], d[j * 4 + 2]]; }), as = new Uint8Array(n);
+  for (let it = 0; it < 10; it++) {
+    const sum = cen.map(() => [0, 0, 0, 0]);
+    for (let i = 0; i < n; i++) { const p = [d[i * 4], d[i * 4 + 1], d[i * 4 + 2]]; let bk = 0, bd = 1e9; for (let k = 0; k < K; k++) { const dd = cdist(p, cen[k]); if (dd < bd) { bd = dd; bk = k; } } as[i] = bk; sum[bk][0] += p[0]; sum[bk][1] += p[1]; sum[bk][2] += p[2]; sum[bk][3]++; }
+    sum.forEach((s, k) => { if (s[3]) cen[k] = [s[0] / s[3], s[1] / s[3], s[2] / s[3]]; });
+  }
+  const ring = new Float32Array(K), core = new Float32Array(K); let rn = 0, cn = 0;
+  for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) { const i = y * bw + x, gx = x + x0, gy = y + y0; if (gx >= l.x && gx <= l.x + l.w && gy >= l.y && gy <= l.y + l.h) { core[as[i]]++; cn++; } else { ring[as[i]]++; rn++; } }
+  let tk = 0, bs = 1e9; for (let k = 0; k < K; k++) { const c = core[k] / Math.max(1, cn); if (c < 0.03) continue; const sc = (ring[k] / Math.max(1, rn) + 0.01) / c; if (sc < bs) { bs = sc; tk = k; } }
+  /* רכיבים מחוברים: משאירים רק אותיות (לא נוגעות בשוליים, לא רעש זעיר) */
+  const lab = new Int32Array(n).fill(-1), keepC = [], st = [];
+  for (let i = 0; i < n; i++) {
+    if (as[i] !== tk || lab[i] >= 0) continue;
+    const id = keepC.length; let cnt = 0, edge = false, inBox = 0, cx0 = 1e9, cx1 = -1, cy0 = 1e9, cy1 = -1; st.push(i); lab[i] = id;
+    while (st.length) { const j = st.pop(), jx = j % bw, jy = (j - jx) / bw; cnt++; const gx = jx + x0, gy = jy + y0; if ((jx === 0 && gx > 0) || (jy === 0 && gy > 0) || (jx === bw - 1 && gx < W - 1) || (jy === bh - 1 && gy < H - 1)) edge = true; if (gx >= l.x && gx <= l.x + l.w && gy >= l.y && gy <= l.y + l.h) inBox++; if (jx < cx0) cx0 = jx; if (jx > cx1) cx1 = jx; if (jy < cy0) cy0 = jy; if (jy > cy1) cy1 = jy;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const qx = jx + dx, qy = jy + dy; if (qx < 0 || qy < 0 || qx >= bw || qy >= bh) continue; const q = qy * bw + qx; if (as[q] === tk && lab[q] < 0) { lab[q] = id; st.push(q); } } }
+    const cw = cx1 - cx0 + 1, chh = cy1 - cy0 + 1, streak = cw > l.h * 1.2 && chh < l.h * 0.3 && cnt < cw * chh * 0.6;
+    keepC.push(cnt < 3 || !inBox || streak ? 0 : !edge || (inBox > cnt * 0.85 && chh < l.h * 1.6) ? 1 : inBox > cnt * 0.3 ? 2 : 0);
+  }
+  const hard = new Uint8Array(n); let on = 0;
+  const mg = l.h * 0.1;
+  for (let i = 0; i < n; i++) { if (lab[i] < 0) continue; const kc = keepC[lab[i]]; if (!kc) continue; if (kc === 2) { const gx = (i % bw) + x0, gy = Math.floor(i / bw) + y0; if (gx < l.x - mg || gx > l.x + l.w + mg || gy < l.y - mg || gy > l.y + l.h + mg) continue; } hard[i] = 1; on++; }
+  /* טקסט עם קו מתאר: ממלאים את פנים האותיות (אזורים סגורים שלא מחוברים לשוליים) */
+  { const out = new Uint8Array(n), q = []; for (let x = 0; x < bw; x++) { q.push(x, (bh - 1) * bw + x); } for (let y = 0; y < bh; y++) { q.push(y * bw, y * bw + bw - 1); }
+    while (q.length) { const j = q.pop(); if (out[j] || hard[j]) continue; out[j] = 1; const jx = j % bw; if (jx > 0) q.push(j - 1); if (jx < bw - 1) q.push(j + 1); if (j >= bw) q.push(j - bw); if (j < n - bw) q.push(j + bw); }
+    let enc = 0; for (let i = 0; i < n; i++) if (!out[i] && !hard[i]) enc++;
+    if (on && enc > on * 0.6) { for (let i = 0; i < n; i++) if (!out[i] && !hard[i]) { hard[i] = 1; on++; } } }
+  /* קצוות רכים: פיקסל סמוך לאות מקבל שקיפות לפי קרבתו לצבע הטקסט */
+  const tc = cen[tk], m = cnv(bw, bh), mx = m.getContext('2d'), md = mx.createImageData(bw, bh);
+  for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) {
+    const i = y * bw + x; let a = 0;
+    if (hard[i]) a = 255;
+    else { let near = false; for (let dy = -1; dy <= 1 && !near; dy++) for (let dx = -1; dx <= 1; dx++) { const qx = x + dx, qy = y + dy; if (qx >= 0 && qy >= 0 && qx < bw && qy < bh && hard[qy * bw + qx]) { near = true; break; } }
+      if (near) { const p = [d[i * 4], d[i * 4 + 1], d[i * 4 + 2]], dt = cdist(p, tc); let dn = 1e9; for (let k = 0; k < K; k++) if (k !== tk) dn = Math.min(dn, cdist(p, cen[k])); a = Math.max(0, Math.min(255, (dn / (dn + dt + 1e-3) - 0.25) * 2 * 255)); } }
+    md.data[i * 4 + 3] = a;
+  }
+  mx.putImageData(md, 0, 0);
+  const dens = on / Math.max(1, l.w * l.h), bb = maskBox(m, 128);
+  return { color: rgb2hex(...tc.map(Math.round)), x0, y0, mask: m, weight: dens > 0.42 ? 800 : dens > 0.28 ? 700 : 400, dens, ink: bb ? bb.h : l.h };
+}
+/* איחוד שורות של אותו טקסט (משפט שנשבר לכמה שורות) לשכבה אחת */
+function mergeLines(ts) {
+  const L = ts.map((t) => { const bb = maskBox(t.mask, 128); return { ...t, mx0: t.x0 + bb.x, my0: t.y0 + bb.y, mx1: t.x0 + bb.x + bb.w, my1: t.y0 + bb.y + bb.h, rows: [bb.h], parts: [t] }; });
+  const join = (a, b, rows) => {
+    const x0 = Math.min(a.x0, b.x0), y0 = Math.min(a.y0, b.y0), x1 = Math.max(a.x0 + a.mask.width, b.x0 + b.mask.width), y1 = Math.max(a.y0 + a.mask.height, b.y0 + b.mask.height), m = cnv(x1 - x0, y1 - y0), mx = m.getContext('2d');
+    mx.globalCompositeOperation = 'lighter'; mx.drawImage(a.mask, a.x0 - x0, a.y0 - y0); mx.drawImage(b.mask, b.x0 - x0, b.y0 - y0);
+    return { ...a, x0, y0, mask: m, mx0: Math.min(a.mx0, b.mx0), my0: Math.min(a.my0, b.my0), mx1: Math.max(a.mx1, b.mx1), my1: Math.max(a.my1, b.my1), rows, parts: [...a.parts, ...b.parts] };
+  };
+  const pass = (test, rowsOf) => { let ch = true; while (ch) { ch = false; for (let i = 0; i < L.length && !ch; i++) for (let j = 0; j < L.length && !ch; j++) { if (i !== j && test(L[i], L[j])) { L[i] = join(L[i], L[j], rowsOf(L[i], L[j])); L.splice(j, 1); ch = true; } } } };
+  const sameCol = (a, b, lim) => cdist(hex2rgb(a.color), hex2rgb(b.color)) < lim;
+  /* מילים באותה שורה */
+  pass((a, b) => { const ha = a.my1 - a.my0, hb = b.my1 - b.my0, vo = Math.min(a.my1, b.my1) - Math.max(a.my0, b.my0), gap = Math.max(a.mx0, b.mx0) - Math.min(a.mx1, b.mx1); return a.rows.length === 1 && b.rows.length === 1 && vo > Math.min(ha, hb) * 0.6 && Math.abs(ha - hb) / Math.max(ha, hb) < 0.35 && gap < Math.min(ha, hb) * 1.3 && sameCol(a, b, 60); }, (a, b) => [Math.max(a.my1, b.my1) - Math.min(a.my0, b.my0)]);
+  /* שורות של אותה פסקה */
+  pass((a, b) => { if (b.my0 < a.my0) return false; const ha = a.rows[a.rows.length - 1], hb = b.rows[0], gap = b.my0 - a.my1, ov = Math.min(a.mx1, b.mx1) - Math.max(a.mx0, b.mx0); return Math.abs(ha - hb) / Math.max(ha, hb) < 0.18 && sameCol(a, b, 40) && gap < Math.min(ha, hb) * 0.6 && gap > -Math.min(ha, hb) * 0.3 && ov > Math.min(a.mx1 - a.mx0, b.mx1 - b.mx0) * 0.3; }, (a, b) => [...a.rows, ...b.rows]);
+  return L;
+}
+async function textLines(base) {
+  const boxes = await detectText(base);
+  return mergeLines(boxes.map((l) => ({ ...l, ...textStyle(base, l, 0.4, 0.4) })).filter((t) => t.dens > 0.04 && t.dens < 0.85 && maskBox(t.mask, 128)));
+}
+/* "לפלח הכול" עם SAM */
+const SAMM = { m: null, p: null };
+async function samLoad() {
+  if (SAMM.m) return; const T = await aiLib(), id = 'Xenova/slimsam-77-uniform', files = {};
+  const cb = (p) => { if (p.status === 'progress' && p.total) { files[p.file] = [p.loaded, p.total]; const v = Object.values(files); ieProg('מוריד מודל AI לזיהוי אובייקטים (פעם אחת בלבד): ' + Math.round(v.reduce((a, b) => a + b[0], 0) / 1048576) + ' מתוך ' + Math.round(v.reduce((a, b) => a + b[1], 0) / 1048576) + ' MB'); } };
+  SAMM.p = await T.AutoProcessor.from_pretrained(id); SAMM.m = await T.SamModel.from_pretrained(id, { dtype: 'q8', device: 'wasm', progress_callback: cb });
+}
+async function samEverything(base, grid = 22) {
+  await samLoad(); const T = await aiLib();
+  ieProg('ה-AI מנתח את התמונה…');
+  const img = await T.RawImage.read(base.toDataURL('image/jpeg', 0.92)), inputs = await SAMM.p(img), emb = await SAMM.m.get_image_embeddings(inputs);
+  const [oh, ow] = inputs.original_sizes[0], [rh, rw] = inputs.reshaped_input_sizes[0], lw = Math.round(256 * rw / 1024), lh = Math.round(256 * rh / 1024);
+  const pts = []; for (let y = 0; y < grid; y++) for (let x = 0; x < grid; x++) pts.push([(x + 0.5) / grid * ow, (y + 0.5) / grid * oh]);
+  const out = [];
+  for (let s = 0; s < pts.length; s += 48) {
+    ieProg('ה-AI מזהה אובייקטים… ' + Math.round(s / pts.length * 100) + '%');
+    const b = pts.slice(s, s + 48), ip = SAMM.p.reshape_input_points([b.map((p) => [p])], inputs.original_sizes, inputs.reshaped_input_sizes);
+    const r = await SAMM.m({ ...emb, input_points: ip }), PM = r.pred_masks.data, IOU = r.iou_scores.data;
+    for (let j = 0; j < b.length; j++) {
+      let bk = 0; for (let k = 1; k < 3; k++) if (IOU[j * 3 + k] > IOU[j * 3 + bk]) bk = k;
+      const sc = IOU[j * 3 + bk]; if (sc < 0.86) continue;
+      const off = (j * 3 + bk) * 65536, lg = new Float32Array(lw * lh); let a1 = 0, a0 = 0, n = 0;
+      for (let y = 0; y < lh; y++) for (let x = 0; x < lw; x++) { const v = PM[off + y * 256 + x]; lg[y * lw + x] = v; if (v > 1) a1++; if (v > -1) a0++; if (v > 0) n++; }
+      if (!a0 || a1 / a0 < 0.9) continue;
+      out.push({ lg, n, sc, pt: b[j] });
+    }
+  }
+  return { list: out, lw, lh };
+}
+function lowMask(o, lw) { const m = new Uint8Array(o.lg.length); let x0 = lw, y0 = 1e9, x1 = -1, y1 = -1; for (let i = 0; i < m.length; i++) if (o.lg[i] > 0) { m[i] = 1; const x = i % lw, y = (i - x) / lw; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } o.m = m; o.bb = [x0, y0, x1, y1]; return o; }
+function overlap(a, b, lw) { const x0 = Math.max(a.bb[0], b.bb[0]), x1 = Math.min(a.bb[2], b.bb[2]), y0 = Math.max(a.bb[1], b.bb[1]), y1 = Math.min(a.bb[3], b.bb[3]); if (x0 > x1 || y0 > y1) return 0; let n = 0; for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const i = y * lw + x; if (a.m[i] && b.m[i]) n++; } return n; }
+function samToCanvas(o, lw, lh, W, H) { const c = cnv(lw, lh), x = c.getContext('2d'), d = x.createImageData(lw, lh); for (let i = 0; i < o.lg.length; i++) d.data[i * 4 + 3] = 255 / (1 + Math.exp(-o.lg[i] * 2)); x.putImageData(d, 0, 0); const big = cnv(W, H), bx = big.getContext('2d'); bx.imageSmoothingQuality = 'high'; bx.drawImage(c, 0, 0, W, H); const id = bx.getImageData(0, 0, W, H); for (let i = 3; i < id.data.length; i += 4) id.data[i] = Math.max(0, Math.min(255, (id.data[i] - 128) * 3 + 128)); bx.putImageData(id, 0, 0); return big; }
+async function magicLayers(e) {
+  const base = await ieCanvas(e.src, 1600), W = base.width, H = base.height, area = W * H;
+  /* 1. טקסט */
+  let lines = []; try { lines = await textLines(base); } catch (er) { console.error(er); }
+  const textHole = cnv(W, H), th = textHole.getContext('2d'), texts = [];
+  lines.forEach((t) => { const r = Math.max(1, Math.round(Math.max(W, H) / 700)); for (let dy = -r; dy <= r; dy += r) for (let dx = -r; dx <= r; dx += r) th.drawImage(t.mask, t.x0 + dx, t.y0 + dy); texts.push(t); });
+  const tmk = cnv(W, H), tmx = tmk.getContext('2d'); tmx.drawImage(textHole, 0, 0); tmx.filter = `blur(${Math.max(1.5, W / 700)}px)`; tmx.drawImage(textHole, 0, 0); tmx.drawImage(textHole, 0, 0);
+  /* 2. אובייקטים */
+  const { list, lw, lh } = await samEverything(base);
+  ieProg('מפריד לשכבות…');
+  const la = lw * lh, tl = (() => { const c = cnv(lw, lh), x = c.getContext('2d'); x.drawImage(tmk, 0, 0, lw, lh); const d = x.getImageData(0, 0, lw, lh).data, m = new Uint8Array(la); for (let i = 0; i < la; i++) m[i] = d[i * 4 + 3] > 60 ? 1 : 0; return m; })();
+  let cands = list.filter((o) => o.n > la * 0.002 && o.n < la * 0.2).map((o) => lowMask(o, lw)).filter((o) => { let t = 0; for (let i = 0; i < la; i++) if (o.m[i] && tl[i]) t++; return t < o.n * 0.35; });
+  cands.sort((a, b) => b.n * b.sc - a.n * a.sc);
+  const keep = [];
+  for (const o of cands) { if (keep.length >= 16) break; let dup = false; for (const k of keep) { const ov = overlap(o, k, lw); if (ov > o.n * 0.6 || ov > k.n * 0.8) { dup = true; break; } } if (!dup) keep.push(o); }
+  const objs = keep.map((o) => ({ name: 'אובייקט', m: samToCanvas(o, lw, lh, W, H) }));
+  if (!texts.length && !objs.length) { try { const sm = await subjectMask(e.src), b = maskBox(sm, 128); if (b && b.n > area * 0.02 && b.n < area * 0.9) objs.push({ name: 'נושא', m: sm }); } catch (er) { /* בלי מודל */ } }
+  if (!texts.length && !objs.length) { toast('לא נמצאו טקסט או אובייקטים נפרדים בתמונה.'); return; }
+  /* 3. רקע משוחזר */
+  ieProg('משחזר את מה שמאחורי הטקסט…');
+  const clean = texts.length ? fillHoles(base, tmk) : base;
+  const hole = cnv(W, H), hx = hole.getContext('2d'); objs.forEach((o) => { hx.drawImage(blurC(o.m, Math.max(1.5, W / 500)), 0, 0); hx.drawImage(o.m, 0, 0); });
+  ieProg('משחזר את הרקע…');
+  const bg = objs.length ? fillHoles(clean, hole) : clean;
+  const s = Math.max(e.w / W, e.h / H), ox = e.x - (W * s - e.w) / 2, oy = e.y - (H * s - e.h) / 2;
+  const els = [mk({ t: 'image', src: bg.toDataURL('image/jpeg', 0.92), x: e.x, y: e.y, w: e.w, h: e.h, r: e.r || 0, nm: 'רקע (שוחזר)' })];
+  objs.map((o) => ({ ...o, b: maskBox(o.m, 20) })).filter((o) => o.b && o.b.n > area * 0.001).sort((a, b) => b.b.n - a.b.n).forEach((o, i) => {
+    const c = cnv(o.b.w, o.b.h), x = c.getContext('2d'); x.drawImage(clean, -o.b.x, -o.b.y); x.globalCompositeOperation = 'destination-in'; x.drawImage(o.m, -o.b.x, -o.b.y);
+    els.push(mk({ t: 'image', src: c.toDataURL('image/png'), x: r1(ox + o.b.x * s), y: r1(oy + o.b.y * s), w: r1(o.b.w * s), h: r1(o.b.h * s), nm: o.name + ' ' + (i + 1), nobg: true }));
+  });
+  let wn = 0;
+  texts.forEach((t) => {
+    const bb = maskBox(t.mask, 10); if (!bb) return;
+    const c = cnv(bb.w, bb.h), cx = c.getContext('2d'); cx.drawImage(base, -(t.x0 + bb.x), -(t.y0 + bb.y)); cx.globalCompositeOperation = 'destination-in'; cx.drawImage(t.mask, -bb.x, -bb.y);
+    const gx = t.x0 + bb.x, gy = t.y0 + bb.y;
+    els.push(mk({ t: 'image', src: c.toDataURL('image/png'), x: r1(ox + gx * s), y: r1(oy + gy * s), w: r1(bb.w * s), h: r1(bb.h * s), nm: 'טקסט ' + (++wn), nobg: true, tl: { c: t.color, wt: t.weight, n: t.rows.length, hl: r1(t.rows.reduce((p, q) => p + q, 0) / t.rows.length * s) } }));
+  });
+  commit((pg) => { const i = pg.els.findIndex((x) => x.id === e.id); pg.els.splice(i, 1, ...els); });
+  S.sel = null; S.ms = [];
+  toast('התמונה פורקה ל-' + els.length + ' שכבות: רקע, ' + (els.length - 1 - wn) + ' אובייקטים ו-' + wn + ' שכבות טקסט (העתק מדויק של המקור). לעריכת טקסט: בחרו אותו ולחצו "המרה לטקסט לעריכה". Ctrl+Z מבטל.');
+}
+/* המרת שכבת טקסט לטקסט לעריכה: הטקסט שזוהה מוצג לבדיקה ולתיקון, ורק אחרי אישור הוא מחליף את השכבה */
+const TESS = {};
+async function tessWorker(lang) {
+  if (TESS[lang]) return TESS[lang];
+  if (!window.Tesseract) await loadScript(absUrl('vendor/tess/tesseract.min.js'));
+  TESS[lang] = await Tesseract.createWorker(lang.split('+'), 1, { workerPath: absUrl('vendor/tess/worker.min.js'), corePath: absUrl('vendor/tess/'), langPath: absUrl('vendor/tess'), gzip: true, workerBlobURL: false });
+  return TESS[lang];
+}
+async function ocrTextLayer(e) {
+  const img = await loadImg(e.src), W = img.naturalWidth, H = img.naturalHeight, n = (e.tl && e.tl.n) || 1, z = Math.min(4, Math.max(0.15, 48 / (H / n)));
+  const a = cnv(W, H), ax = a.getContext('2d'); ax.drawImage(img, 0, 0); const d = ax.getImageData(0, 0, W, H).data;
+  const c = cnv(W * z + 60, H * z + 60), x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+  const b = cnv(W, H), bx = b.getContext('2d'), bd = bx.createImageData(W, H);
+  for (let i = 0; i < W * H; i++) { const v = d[i * 4 + 3] > 110 ? 0 : 255; bd.data[i * 4] = bd.data[i * 4 + 1] = bd.data[i * 4 + 2] = v; bd.data[i * 4 + 3] = 255; }
+  bx.putImageData(bd, 0, 0); x.imageSmoothingQuality = 'high'; x.drawImage(b, 30, 30, W * z, H * z);
+  ieProg('טוען זיהוי טקסט…'); const w = await tessWorker('heb+eng'); await w.setParameters({ tessedit_pageseg_mode: n > 1 ? '6' : '7' });
+  ieProg('קורא את הטקסט…'); const r = await w.recognize(c);
+  return (r.data.text || '').split('\n').map((l) => l.trim()).filter(Boolean).join('\n');
+}
+function textLayerToText(e, text) {
+  const tl = e.tl || { c: '#222', wt: 700, n: 1, hl: e.h }, lines = text.split('\n'), font = 'Heebo';
+  let size = tl.hl * 1.2; mctx.font = `${tl.wt} ${size}px ${fontCss(font)}`;
+  const mw = Math.max(...lines.map((l) => mctx.measureText(l).width)); if (mw > 0) size = Math.max(size * 0.7, Math.min(size * 1.4, size * e.w / mw));
+  const h = size * LH * lines.length, w = e.w + size * 0.6;
+  return mk({ t: 'text', text, x: r1(e.x + e.w / 2 - w / 2), y: r1(e.y + e.h / 2 - h / 2), w: r1(w), size: r1(size), weight: tl.wt, color: tl.c, font, align: 'center', nm: lines[0].slice(0, 24) });
+}
+Object.assign(A, {
+  toText: () => { const e = selEl(); if (!e || e.t !== 'image') return; IE.tt = { id: e.id, text: null }; IE.tool = 'totext'; S.tab = 'imgedit'; render(); ieRun('קורא את הטקסט', async (el) => { IE.tt.text = await ocrTextLayer(el); }); },
+  toTextOk: () => {
+    const e = selEl(), ta = document.getElementById('ietxt'), t = ta ? ta.value.trim() : ''; if (!e || !IE.tt || e.id !== IE.tt.id) return; if (!t) { toast('הקלידו את הטקסט.'); return; }
+    const ne = textLayerToText(e, t); commit((pg) => { const i = pg.els.findIndex((x) => x.id === e.id); pg.els.splice(i, 1, ne); }); S.sel = ne.id; S.ms = []; IE.tt = null; IE.tool = ''; S.tab = 'text'; render(); toast('השכבה הומרה לטקסט שאפשר לערוך. Ctrl+Z מחזיר את המקור.');
+  }
+});
+Object.assign(IN, { ieTxt: (v) => { if (IE.tt) IE.tt.text = v; } });
+
 /* ---------- אפליקציה מותקנת (PWA) ---------- */
 const IS_HTTP = /^https?:$/.test(location.protocol);
 const IS_APP = matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: window-controls-overlay)').matches;
@@ -4639,7 +5068,7 @@ A.installApp = async () => {
 };
 
 /* ---------- גרסה ועדכונים ---------- */
-const APP_VERSION = '1.15.0';
+const APP_VERSION = '1.16.0';
 const verNum = (v) => String(v).split('.').map((x) => +x || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 const UPD = { ver: null, files: null, dismissed: null, last: 0 };
