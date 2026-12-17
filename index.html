@@ -1557,7 +1557,7 @@ function menuHtml(k) {
   const L = (t) => `<div class="mlabel">${t}</div>`;
   const e = selEl(), dis = e ? '' : 'disabled';
   if (k === 'file') return mi('showHome', 'דף הבית') + (installEvt && !IS_APP ? mi('installApp', 'התקנה כאפליקציה במחשב') : '') + mi('newDesign', 'עיצוב חדש…') + mi('openFile', 'פתיחת קובץ עיצוב…') + mi('importPptx', 'ייבוא מצגת PowerPoint…') + mi('designs', 'העיצובים שלי') + '<hr>' + L('תיקיית עבודה') + (FS.dir ? (FS.ok ? `<p class="note" style="padding:0 10px;margin:2px 0 4px">שומר אוטומטית ל: <b>${esc(FS.name)}</b></p>` : mi('connectFolder', 'חיבור לתיקייה "' + esc(FS.name) + '"')) + mi('pickFolder', 'החלפת תיקיית העבודה…') + mi('disconnectFolder', 'ניתוק תיקיית העבודה') : mi('pickFolder', 'בחירת תיקיית עבודה…')) + '<hr>' + mi('saveFile', 'שמירה לקובץ', null, 'Ctrl+S') + mi('saveAs', 'שמירה בשם…') + '<hr>' + mi('openExport', 'הורדה (PNG, JPEG, PDF)…') + mi('printAll', 'הדפסה…') + '<hr>' + mi('openResize', 'שינוי גודל…') + `<hr><div class="ver">Canvas · גרסה ${APP_VERSION}</div>`;
-  if (k === 'edit') return mi('undo', 'ביטול', null, 'Ctrl+Z', S.past.length ? '' : 'disabled') + mi('redo', 'חידוש', null, 'Ctrl+Shift+Z', S.future.length ? '' : 'disabled') + '<hr>' + mi('copySel', 'העתקה', null, 'Ctrl+C', dis) + mi('pasteClip', 'הדבקה', null, 'Ctrl+V', S.clip ? '' : 'disabled') + mi('dup', 'שכפול', null, 'Ctrl+D', selIds().length ? '' : 'disabled') + mi('del', 'מחיקה', null, 'Delete', selIds().length ? '' : 'disabled') + '<hr>' + mi('selectAll', 'בחירת הכול', null, 'Ctrl+A') + mi('groupSel', 'קיבוץ', null, 'Ctrl+G', S.ms.length > 1 ? '' : 'disabled') + mi('ungroup', 'פירוק קבוצה', null, 'Ctrl+Shift+G', e && e.t === 'group' ? '' : 'disabled') + '<hr>' + viewMenuHtml(L) + '<hr>' + mi(S.propsOpen ? 'closeProps' : 'openProps', S.propsOpen ? 'הסתרת חלונית המאפיינים' : 'הצגת חלונית המאפיינים') + mi('help', 'קיצורי מקלדת');
+  if (k === 'edit') return mi('undo', 'ביטול', null, 'Ctrl+Z', S.past.length ? '' : 'disabled') + mi('redo', 'חידוש', null, 'Ctrl+Shift+Z', S.future.length ? '' : 'disabled') + '<hr>' + mi('copySel', 'העתקה', null, 'Ctrl+C', dis) + mi('pasteClip', 'הדבקה', null, 'Ctrl+V', S.clip ? '' : 'disabled') + mi('dup', 'שכפול', null, 'Ctrl+D', selIds().length ? '' : 'disabled') + mi('del', 'מחיקה', null, 'Delete', selIds().length ? '' : 'disabled') + '<hr>' + mi('selectAll', 'בחירת הכול', null, 'Ctrl+A') + (e && e.t === 'image' && e.src ? '<hr>' + mi('openImgEdit', 'עריכת תמונה…') + mi('openMagic', 'שכבות קסם…') : '') + mi('groupSel', 'קיבוץ', null, 'Ctrl+G', S.ms.length > 1 ? '' : 'disabled') + mi('ungroup', 'פירוק קבוצה', null, 'Ctrl+Shift+G', e && e.t === 'group' ? '' : 'disabled') + '<hr>' + viewMenuHtml(L) + '<hr>' + mi(S.propsOpen ? 'closeProps' : 'openProps', S.propsOpen ? 'הסתרת חלונית המאפיינים' : 'הצגת חלונית המאפיינים') + mi('help', 'קיצורי מקלדת');
   if (k === 'present') return L('הצגה במסך מלא') + mi('present', 'מהדף הנוכחי', 'cur') + mi('present', 'מההתחלה', 'start') + mi('present', 'עם הערות לדובר', 'notes') + mi('present', 'הצגה אוטומטית', 'auto') + `<p class="note" style="padding:0 10px;margin:4px 0">את זמן ההצגה של כל דף קובעים ב"משך זמן" שבתחתית.</p>`;
   if (k === 'share') return L('הכול נשאר במחשב שלך') + mi('openExport', 'הורדה (PNG, JPEG, PDF)…') + mi('saveFile', 'שמירה לקובץ עיצוב', null, 'Ctrl+S') + mi('printAll', 'הדפסה…') + '<hr>' + mi('present', 'הצגה במסך מלא', 'start');
   if (k === 'addpage') return mi('addPage', 'דף ריק') + mi('dupPage', 'שכפול הדף הנוכחי') + mi('delPage', 'מחיקת הדף הנוכחי', null, null, S.doc.pages.length < 2 ? 'disabled' : '') + '<hr>' + L('דף חדש מפריסה') + LAYOUTS.map((l, i) => mi('layout', l.name, i)).join('');
@@ -1671,14 +1671,22 @@ function renderOverlay(guides, tmp) {
     const e = els[0], b = add('box', { left: (e.x + dx) * z - 2 + 'px', top: (e.y + dy) * z - 2 + 'px', width: e.w * z + 4 + 'px', height: elH(e) * z + 4 + 'px', transform: e.rot ? `rotate(${e.rot}deg)` : '' });
     if (!e.locked) ['nw', 'ne', 'sw', 'se'].forEach((c) => { const h = document.createElement('div'); h.className = 'hdl ' + c; h.dataset.h = c; b.appendChild(h); });
     const dm = document.createElement('div'); dm.className = 'dims'; dm.textContent = Math.round(e.w) + ' × ' + Math.round(elH(e)); b.appendChild(dm);
-    if (!drag) { const ft = add('', {}); ft.id = 'ftool'; ft.innerHTML = ftoolHtml(e); const top = e.y * z - 60; ft.style.left = (e.x + e.w / 2) * z + 'px'; ft.style.top = (top < -36 ? (e.y + elH(e)) * z + 34 : top) + 'px'; }
+    if (!drag) { const ft = add('', {}); ft.id = 'ftool'; ft.innerHTML = ftoolHtml(e); ft.style.left = (e.x + e.w / 2) * z + 'px'; placeFtool(ft, e.y * z, (e.y + elH(e)) * z); }
     return;
   }
   els.forEach((e) => { const bb = aabb(e); add('obox', { left: (bb.x + dx) * z + 'px', top: (bb.y + dy) * z + 'px', width: bb.w * z + 'px', height: bb.h * z + 'px' }); });
   const u = (tmp && tmp.box) || unionBox(els), b = add('box multi', { left: (u.x + dx) * z - 2 + 'px', top: (u.y + dy) * z - 2 + 'px', width: u.w * z + 4 + 'px', height: u.h * z + 4 + 'px' });
   if (!els.some((e) => e.locked)) ['nw', 'ne', 'sw', 'se'].forEach((c) => { const h = document.createElement('div'); h.className = 'hdl ' + c; h.dataset.h = c; b.appendChild(h); });
   const dm = document.createElement('div'); dm.className = 'dims'; dm.textContent = els.length + ' אלמנטים · ' + Math.round(u.w) + ' × ' + Math.round(u.h); b.appendChild(dm);
-  if (!drag) { const ft = add('', {}); ft.id = 'ftool'; ft.innerHTML = ftoolMulti(); const top = u.y * z - 60; ft.style.left = (u.x + u.w / 2) * z + 'px'; ft.style.top = (top < -36 ? (u.y + u.h) * z + 34 : top) + 'px'; }
+  if (!drag) { const ft = add('', {}); ft.id = 'ftool'; ft.innerHTML = ftoolMulti(); ft.style.left = (u.x + u.w / 2) * z + 'px'; placeFtool(ft, u.y * z, (u.y + u.h) * z); }
+}
+/* סרגל צף תמיד בתוך האזור הגלוי: מעל, מתחת, ואם אין מקום - בתוך הבחירה למעלה */
+function placeFtool(ft, top, bot) {
+  const vp = $('#viewport'), strip = $('#strip'); if (!vp) { ft.style.top = top - 60 + 'px'; return; }
+  const vr = vp.getBoundingClientRect(), sr = strip && strip.offsetParent ? strip.getBoundingClientRect() : null, lo = Math.min(vr.bottom, sr && sr.top > vr.top ? sr.top : vr.bottom) - 6, hi = vr.top + 6;
+  ft.style.top = '0px'; const base = ft.getBoundingClientRect().top, h = ft.offsetHeight || 44, fits = (t) => base + t >= hi && base + t + h <= lo;
+  const opts = [top - h - 14, bot + 34, top + 10, Math.max(hi - base, Math.min(lo - base - h, top + 10))];
+  ft.style.top = (opts.find(fits) ?? opts[3]) + 'px';
 }
 function ftoolMulti() {
   return `<span class="fcount">${selIds().length} נבחרו</span><span class="sep"></span>${cpTargets().length ? `<button class="dot" style="background:${esc(cpTargets()[0][colorKey(cpTargets()[0])])}" data-act="openColor" title="צבע לכל האלמנטים שנבחרו" aria-label="צבע"></button>` : ''}<button data-act="groupSel" title="קיבוץ (Ctrl+G)">קיבוץ</button>
@@ -5068,7 +5076,7 @@ A.installApp = async () => {
 };
 
 /* ---------- גרסה ועדכונים ---------- */
-const APP_VERSION = '1.16.0';
+const APP_VERSION = '1.16.1';
 const verNum = (v) => String(v).split('.').map((x) => +x || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 const UPD = { ver: null, files: null, dismissed: null, last: 0 };
