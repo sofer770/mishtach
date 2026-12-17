@@ -117,6 +117,11 @@ input[type=range]{width:100%;accent-color:var(--ink)}
 .dcolors .sw[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:2px}
 .dcustom{position:relative;cursor:pointer;display:block}.dcustom input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
 .dprev{margin-top:10px}
+.tplgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;align-items:start}.tplc{display:flex;flex-direction:column;gap:4px}
+.tplb{border:1px solid #E4E7EB;border-radius:10px;padding:0;overflow:hidden;background:#fff;cursor:pointer;display:block;width:100%}.tplb:hover{box-shadow:0 0 0 2px #F2A541}
+.tpv{position:relative;overflow:hidden;margin:auto}.tpv>div{position:absolute;left:0;top:0;transform-origin:0 0;overflow:hidden}.tpv .fph{display:none}
+.tpln{display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:12px;color:var(--muted)}.tpln span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip[aria-pressed=true]{background:var(--ink);color:#fff}
 .cpwrap{margin-top:4px}.cpsv{position:relative;height:150px;border-radius:10px;cursor:crosshair;touch-action:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
 .cpsv i{position:absolute;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.4),0 1px 4px rgba(0,0,0,.4);pointer-events:none}
 .cphue{width:100%;margin-top:10px;-webkit-appearance:none;appearance:none;height:12px;border-radius:6px;background:linear-gradient(to right,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00);direction:ltr}
@@ -1170,7 +1175,7 @@ function sideHtml() {
     </div>
     <p class="note">הכול רץ במחשב שלך, בלי שליחה לשרת. זיהוי טקסט מתוך תמונה אמיתית והצעות טקסט חכמות דורשים מודל AI, ולכן מוצגים כאן כהדגמה (התמונה לדוגמה ורעיונות הכותרת).</p>`;
   }
-  if (t === 'templates') return `<h2>תבניות</h2>${isPres() ? layoutsHtml() : ''}<p class="note">התבנית מחליפה את הדף הנוכחי. Ctrl+Z מבטל.</p><div class="grid2">${TPLS.map((p, i) => `<button class="tpl" data-act="tpl" data-arg="${i}"><div style="background:${esc(bgCss(p.bg))};color:${p.fg};font-family:${esc(fontCss(p.font))}">${esc(p.name)}</div><span>${esc(p.cat)}</span></button>`).join('')}</div>`;
+  if (t === 'templates') return templatesHtml();
   if (t === 'text') return `<h2>טקסט</h2>
     <button class="addtxt" data-act="addText" data-arg="h1" style="font-family:Rubik,sans-serif;font-size:24px;font-weight:800">הוספת כותרת</button>
     <button class="addtxt" data-act="addText" data-arg="h2" style="font-size:18px;font-weight:700">הוספת כותרת משנה</button>
@@ -3719,6 +3724,296 @@ const COLOR_IN = {
 Object.assign(A, COLOR_A); Object.assign(IN, COLOR_IN);
 { const t0 = A.tab; A.tab = (t, b, ev) => { if (t === 'colors') S.colorFor = null; return t0(t, b, ev); }; const c0 = A.color; A.color = (c, b, ev) => { addRecent(c); return c0(c, b, ev); }; }
 
+/* ---------- ספריית תבניות: שלדי עיצוב × נושאים × פורמטים, עם איורי תלת מימד ותמונות אמיתיות ---------- */
+const TFMT = { q: { n: 'ריבוע', w: 440, h: 440 }, s: { n: 'סטורי', w: 440, h: 782 }, a: { n: 'A4', w: 440, h: 622 }, w: { n: 'רחב 16:9', w: 782, h: 440 } };
+const TPAL = Object.fromEntries(PRESET_PALS.concat([['כחול לבן', ['#FFFFFF', '#0B2A5B', '#1D4ED8', '#93C5FD', '#F2A541']], ['חגיגי', ['#FFF7E6', '#2B1B0E', '#E4572E', '#F2A541', '#7C3AED']], ['ילדים', ['#FFFBEB', '#1E293B', '#F43F5E', '#22C55E', '#3B82F6']], ['יוקרה', ['#FAF6EE', '#1A1A1A', '#B08D3C', '#E8DFC8', '#8C7A5B']], ['ורוד', ['#FFF1F2', '#4A1D2E', '#E11D48', '#FDA4AF', '#F59E0B']], ['טק', ['#F5F7FF', '#0B1020', '#6366F1', '#22D3EE', '#A78BFA']], ['תפוז', ['#FFF7ED', '#2A1608', '#F97316', '#FDBA74', '#14B8A6']], ['טורקיז', ['#F0FDFA', '#083344', '#0D9488', '#5EEAD4', '#F59E0B']]]));
+const TFONT = [['Rubik', 'Heebo'], ['Secular One', 'Heebo'], ['Frank Ruhl Libre', 'Heebo'], ['Heebo', 'Heebo'], ['Rubik', 'Rubik']];
+const twH = (t, z, w, b) => String(t || '').split('\n').reduce((n, l) => n + Math.max(1, Math.ceil(l.length * z * (b ? 0.6 : 0.5) / w)), 0) * z * 1.25;
+const onC = (bg, P) => [P[0], P[1], '#FFFFFF', '#111827'].sort((a, b) => contrast(b, bg) - contrast(a, bg))[0];
+const tT = (x, y, w, text, size, color, o = {}) => ({ t: 'text', x, y, w, text, size, weight: o.wt || 400, color, font: o.f || 'Heebo', align: o.al || 'center', ...(o.ls ? { ls: o.ls } : {}), ...(o.op ? { op: o.op } : {}), ...(o.lh ? { lh: o.lh } : {}) });
+const tR = (x, y, w, h, fill, r = 0, o = {}) => ({ t: 'rect', x, y, w, h, fill, r, ...o });
+const tC = (x, y, d, fill, o = {}) => ({ t: 'circle', x, y, w: d, h: d, fill, ...o });
+const tPH = (x, y, w, h, fill, q, sh = 'rect') => ({ t: 'frame', sh, x, y, w, h, fill, src: null, ir: h / w, pq: q, nm: 'תמונה' });
+const tO = (id, x, y, d) => (id ? { t: 'image', x, y, w: d, h: d, src: 'emoji/3d/' + id + '.webp', o3: id, nm: 'איור תלת מימד' } : null);
+const tD = (dk, x, y, w, h, fill, o = {}) => ({ t: 'deco', dk, x, y, w, h, fill, ...o });
+function tStack(items, y0, y1, gap) {
+  const tot = items.reduce((s, it) => s + it[0], 0) + gap * (items.length - 1); let y = y0 + Math.max(0, (y1 - y0 - tot) / 2); const out = [];
+  items.forEach(([h, fn]) => { out.push(...[].concat(fn(y)).filter(Boolean)); y += h + gap; }); return out;
+}
+function tBlock(c, P, F, x, w, al, z = 1) {
+  const ink = P[1], acc = P[2], it = [];
+  if (c.k) it.push([20 * z, (y) => tT(x, y, w, c.k, 15 * z, acc, { wt: 700, al, ls: 6, f: F[1] })]);
+  const ts = (c.ts || 44) * z; it.push([twH(c.t, ts, w, 1), (y) => tT(x, y, w, c.t, ts, ink, { wt: 800, al, f: F[0], lh: 1.15 })]);
+  if (c.s) it.push([twH(c.s, 19 * z, w), (y) => tT(x, y, w, c.s, 19 * z, ink, { al, f: F[1], op: 0.82 })]);
+  if (c.d) it.push([twH(c.d, 15 * z, w), (y) => tT(x, y, w, c.d, 15 * z, ink, { al, f: F[1], op: 0.68 })]);
+  if (c.c) { const pw = Math.min(w, c.c.length * 9.5 * z + 64), px = al === 'center' ? x + (w - pw) / 2 : al === 'right' ? x + w - pw : x; it.push([44 * z, (y) => [tR(px, y + 2, pw, 42 * z, acc, 21 * z), tT(px, y + 2 + 10 * z, pw, c.c, 17 * z, onC(acc, P), { wt: 700, f: F[1] })]]); }
+  return it;
+}
+const tFit = (t, z, w) => Math.min(z, w / (Math.max(1, String(t || '').length) * 0.6));
+const dims = (U) => ({ W: U.w, H: U.h, tall: U.h / U.w > 1.2, wide: U.w / U.h > 1.3 });
+const TSK = {
+  center(c, P, F, U) {
+    const { W, H, tall } = dims(U), m = W * 0.1, d = Math.min(W, H) * (tall ? 0.46 : 0.3);
+    return [tC(W * 0.62, -W * 0.18, W * 0.6, P[3], { op: 0.45 }), tC(-W * 0.2, H - W * 0.32, W * 0.5, P[4], { op: 0.3 }),
+      ...tStack([[d, (y) => tO(c.o, (W - d) / 2, y, d)], ...tBlock(c, P, F, m, W - 2 * m, 'center', tall ? 1.1 : 1)], H * 0.06, H * (c.n ? 0.9 : 0.95), 14),
+      c.n ? tT(m, H - 40, W - 2 * m, c.n, 14, P[1], { op: 0.6, f: F[1] }) : null];
+  },
+  dark(c, P, F, U) { const Q = [P[1], P[0], P[2], P[3], P[4]]; return [tD('sparkles', U.w * 0.76, U.h * 0.05, 70, 70, Q[2]), tD('dots', U.w * 0.04, U.h * 0.82, 70, 70, Q[3], { op: 0.5 }), ...TSK.center(c, Q, F, U).slice(2)]; },
+  card(c, P, F, U) {
+    const { W, H, tall } = dims(U), m = W * 0.07, pad = W * 0.08, d = Math.min(W, H) * (tall ? 0.36 : 0.26);
+    return [tD('dots', W - 90, 14, 76, 76, P[0], { op: 0.35 }), tR(m, m, W - 2 * m, H - 2 * m, P[0], 26), tO(c.o, m - 14, H - m - d + 10, d),
+      ...tStack(tBlock(c, P, F, m + pad, W - 2 * m - 2 * pad, 'right', tall ? 1.1 : 1), m + pad, H - m - d * 0.8, 14), c.n ? tT(m + pad, m + 18, W - 2 * m - 2 * pad, c.n, 13, P[2], { al: 'left', wt: 700, f: F[1] }) : null];
+  },
+  photoTop(c, P, F, U) {
+    const { W, H, wide } = dims(U), d = Math.min(W, H) * 0.24;
+    if (wide) { const pw = W * 0.48; return [tPH(0, 0, pw, H, P[3], c.ph), tO(c.o, pw - d / 2, H - d - 20, d), ...tStack(tBlock(c, P, F, pw + 50, W - pw - 90, 'right'), 30, H - 30, 14)]; }
+    const ph = H * (H / W > 1.2 ? 0.52 : 0.5);
+    return [tPH(0, 0, W, ph, P[3], c.ph), tR(0, ph - 6, W, 6, P[2]), tO(c.o, W - d - 24, ph - d * 0.62, d), ...tStack(tBlock(c, P, F, W * 0.09, W * 0.82, 'center', H / W > 1.2 ? 1.05 : 0.9), ph + 26, H - 18, 12)];
+  },
+  photoFull(c, P, F, U) {
+    const { W, H, tall } = dims(U), m = W * 0.09, Q = [P[1], '#FFFFFF', P[2], P[3], P[4]], d = Math.min(W, H) * 0.24;
+    return [tPH(0, 0, W, H, P[3], c.ph), tR(0, H * 0.38, W, H * 0.62, '#000000', 0, { op: 0.5 }), tR(0, 0, W, H, '#000000', 0, { op: 0.12 }), tO(c.o, W - d - 20, 20, d),
+      ...tStack(tBlock(c, Q, F, m, W - 2 * m, 'center', tall ? 1.1 : 1), H * 0.42, H * 0.95, 12)];
+  },
+  quote(c, P, F, U) {
+    const { W, H, tall } = dims(U), m = W * 0.11, d = Math.min(W, H) * 0.2, z = tall ? 1.15 : 1;
+    return [tD('halfc', W * 0.7, -10, W * 0.34, W * 0.34, P[3], { op: 0.6 }), tT(m, H * 0.1, W - 2 * m, '״', 140, P[2], { f: 'Frank Ruhl Libre', wt: 700 }),
+      ...tStack([[twH(c.q, 30 * z, W - 2 * m, 1), (y) => tT(m, y, W - 2 * m, c.q, 30 * z, P[1], { f: F[0] === 'Heebo' ? 'Frank Ruhl Libre' : F[0], wt: 700, lh: 1.25 })], [6, (y) => tR(W / 2 - 30, y, 60, 4, P[2], 2)], [22, (y) => tT(m, y, W - 2 * m, c.a || '', 17, P[1], { op: 0.7, f: F[1] })]], H * 0.3, H * 0.82, 18),
+      tO(c.o, (W - d) / 2, H - d - H * 0.03, d)];
+  },
+  list(c, P, F, U) {
+    const { W, H, tall, wide } = dims(U), m = W * 0.09, d = Math.min(W, H) * (tall ? 0.34 : 0.26), items = c.i || [], z = tall ? 1.12 : 1;
+    const hx = m * 0.6 + d + 12; const head = tStack(tBlock({ k: c.k, t: c.t, s: c.s, ts: c.ts || 38 }, P, F, hx, W - m - hx, 'right', z), m * 0.8, (tall ? H * 0.3 : H * 0.36), 10);
+    const top = tall ? H * 0.33 : H * 0.4, rowH = Math.min(78, (H - top - m) / Math.max(1, items.length));
+    const rows = items.map((t, i) => { const y = top + i * rowH, cs = 34 * z; return [tR(m, y, W - 2 * m, rowH - 10, P[i % 2 ? 0 : 3], 14, { op: i % 2 ? 1 : 0.5 }), tC(W - m - cs - 12, y + (rowH - 10 - cs) / 2, cs, P[2]), tT(W - m - cs - 12, y + (rowH - 10 - cs) / 2 + cs * 0.18, cs, String(i + 1), 18 * z, onC(P[2], P), { wt: 800 }), tT(m + 14, y + (rowH - 10) / 2 - 11 * z, W - 2 * m - cs - 44, t, 18 * z, P[1], { al: 'right', wt: 500, f: F[1] })]; }).flat();
+    return [tO(c.o, m * 0.6, m * 0.6, d), ...head, ...rows, c.n ? tT(m, H - 30, W - 2 * m, c.n, 13, P[1], { op: 0.6 }) : null];
+  },
+  event(c, P, F, U) {
+    const { W, H, tall, wide } = dims(U), m = W * 0.09, d = Math.min(W, H) * 0.26;
+    if (wide) return [tR(0, 0, W * 0.34, H, P[2]), tT(0, H * 0.24, W * 0.34, c.day || '12', 120, onC(P[2], P), { wt: 800, f: F[0] }), tT(0, H * 0.24 + 150, W * 0.34, c.mon || 'מאי', 30, onC(P[2], P), { wt: 700, f: F[1] }), tO(c.o, W * 0.34 - d / 2, H - d - 16, d), ...tStack(tBlock(c, P, F, W * 0.4, W * 0.53, 'right'), 30, H - 30, 12)];
+    const bw = tall ? 150 : 118;
+    return [tC(-W * 0.25, H * 0.72, W * 0.6, P[3], { op: 0.35 }), tR(W - m - bw, m, bw, bw * 1.05, P[2], 20), tT(W - m - bw, m + bw * 0.08, bw, c.day || '12', bw * 0.5, onC(P[2], P), { wt: 800, f: F[0] }), tT(W - m - bw, m + bw * 0.68, bw, c.mon || 'מאי', bw * 0.17, onC(P[2], P), { wt: 700, f: F[1] }), tO(c.o, m, m, d),
+      ...tStack(tBlock(c, P, F, m, W - 2 * m, 'right', tall ? 1.12 : 1), m + bw * 1.05 + 20, H - m * 0.7, 14)];
+  },
+  sale(c, P, F, U) {
+    const { W, H, tall } = dims(U), Q = [P[2], onC(P[2], P), P[1], P[3], P[4]], m = W * 0.09, bz = tFit(c.b, Math.min(W * 0.32, (c.bs || 130) * (tall ? 1.2 : 1)), W - 2 * W * 0.09), d = Math.min(W, H) * 0.3;
+    const it = [[bz * 1.05, (y) => [tD('starb', W / 2 - bz * 1.15, y - bz * 0.55, bz * 2.3, bz * 2.3, Q[3], { op: 0.5 }), tT(m, y, W - 2 * m, c.b, bz, Q[1], { wt: 800, f: F[0] })]], ...tBlock({ t: c.t, s: c.s, c: c.c, ts: 34 }, [Q[0], Q[1], Q[2], Q[3], Q[4]], F, m, W - 2 * m, 'center', tall ? 1.15 : 1)];
+    return [tO(c.o, W - d * 0.85, H - d * 0.95, d), tD('confetti', 10, 10, 90, 90, Q[1], { op: 0.35 }), ...tStack(it, H * 0.1, H * 0.86, 12), c.n ? tT(m, H - 34, W - 2 * m - d * 0.6, c.n, 13, Q[1], { op: 0.7 }) : null];
+  },
+  border(c, P, F, U) {
+    const { W, H, tall } = dims(U), m = W * 0.06, d = Math.min(W, H) * (tall ? 0.28 : 0.2);
+    return [tR(m, m, W - 2 * m, H - 2 * m, P[0], 10), tR(m + 8, m + 8, W - 2 * m - 16, H - 2 * m - 16, P[2], 6, { op: 0.18 }), tR(m + 12, m + 12, W - 2 * m - 24, H - 2 * m - 24, P[0], 4),
+      ...tStack([[d, (y) => tO(c.o, (W - d) / 2, y, d)], ...tBlock(c, P, F, m + 30, W - 2 * m - 60, 'center', tall ? 1.1 : 1)], m + 28, H - m - 28, 14), c.n ? tT(m + 30, H - m - 44, W - 2 * m - 60, c.n, 13, P[1], { op: 0.6 }) : null];
+  },
+  split(c, P, F, U) {
+    const { W, H, tall } = dims(U), Q = [P[2], P[1], P[0], P[3], P[4]];
+    if (tall) { const sh = H * 0.48, d = W * 0.62; return [tR(0, 0, W, sh, P[2]), tC(W * 0.15, sh * 0.12, W * 0.7, P[3], { op: 0.4 }), tO(c.o, (W - d) / 2, (sh - d) / 2 + 10, d), ...tStack(tBlock(c, P, F, W * 0.09, W * 0.82, 'center', 1.1), sh + 20, H - 20, 14)]; }
+    const sw = W * 0.45, d = Math.min(sw, H) * 0.7;
+    return [tR(0, 0, sw, H, P[2]), tC(sw * 0.1, H * 0.12, sw * 0.8, P[3], { op: 0.4 }), tO(c.o, (sw - d) / 2, (H - d) / 2, d), ...tStack(tBlock(c, P, F, sw + W * 0.06, W - sw - W * 0.12, 'right'), 24, H - 24, 14)];
+  },
+  beforeAfter(c, P, F, U) {
+    const { W, H, tall } = dims(U), m = W * 0.06, top = tall ? H * 0.2 : H * 0.22, g = 12;
+    const fr = tall ? [[m, top, W - 2 * m, (H - top - m - g) / 2], [m, top + (H - top - m - g) / 2 + g, W - 2 * m, (H - top - m - g) / 2]] : [[W / 2 + g / 2, top, W / 2 - m - g / 2, H - top - m], [m, top, W / 2 - m - g / 2, H - top - m]];
+    const lab = (r, t, col) => [tR(r[0] + 12, r[1] + 12, 74, 30, col, 15), tT(r[0] + 12, r[1] + 17, 74, t, 15, onC(col, P), { wt: 700 })];
+    return [...tStack(tBlock({ t: c.t, s: c.s, ts: 36 }, P, F, m, W - 2 * m, 'center'), 10, top - 6, 6), tPH(...fr[0], P[3], c.ph), tPH(...fr[1], P[4], c.ph2 || c.ph), ...lab(fr[0], 'לפני', P[1]), ...lab(fr[1], 'אחרי', P[2])];
+  },
+  testimonial(c, P, F, U) {
+    const { W, H, tall } = dims(U), m = W * 0.08, av = tall ? 150 : 110, z = tall ? 1.12 : 1;
+    return [tR(m, m, W - 2 * m, H - 2 * m, P[0], 28), tD('dots', m + 10, H - m - 80, 70, 70, P[2], { op: 0.3 }),
+      ...tStack([[av, (y) => [tC((W - av) / 2 - 6, y - 6, av + 12, P[2]), tPH((W - av) / 2, y, av, av, P[3], c.ph || 'portrait smiling person', 'circle')]], [26, (y) => tT(m, y, W - 2 * m, '★★★★★', 24 * z, '#F2A541', { ls: 10 })], [twH(c.q, 22 * z, W - 4 * m), (y) => tT(m * 2, y, W - 4 * m, c.q, 22 * z, P[1], { wt: 500, f: F[1], lh: 1.35 })], [24, (y) => tT(m, y, W - 2 * m, c.a || '', 17 * z, P[2], { wt: 800, f: F[0] })]], m + 24, H - m - 24, 16), tO(c.o, W - m - 70, m - 20, 80)];
+  },
+  big(c, P, F, U) {
+    const { W, H, tall } = dims(U), m = W * 0.08, bz = tFit(c.b, Math.min(W * 0.42, c.bs || 150) * (tall ? 1.15 : 1), W - 2 * W * 0.08), d = Math.min(W, H) * 0.28;
+    return [tC(W * 0.55, H * 0.05, W * 0.55, P[3], { op: 0.35 }), tO(c.o, m * 0.5, H - d - m * 0.5, d),
+      ...tStack([[bz * 1.05, (y) => tT(m, y, W - 2 * m, c.b, bz, P[2], { wt: 800, f: F[0] })], ...tBlock({ t: c.t, s: c.s, c: c.c, ts: 34 }, P, F, m, W - 2 * m, 'center', tall ? 1.15 : 1)], H * 0.08, H * 0.82, 10)];
+  },
+  minimal(c, P, F, U) {
+    const { W, H, tall } = dims(U), m = W * 0.1, d = Math.min(W, H) * (tall ? 0.5 : 0.36);
+    return [tR(W - m * 0.55, H * 0.12, 10, H * 0.3, P[2], 5), tO(c.o, m * 0.4, H - d - m * 0.4, d), ...tStack(tBlock(c, P, F, m, W - m * 1.5, 'right', tall ? 1.15 : 1), H * 0.1, H * 0.62, 14), c.n ? tT(m, H - 36, W - 2 * m, c.n, 13, P[1], { op: 0.55, al: 'right' }) : null];
+  }
+};
+/* נושאים: [קטגוריה, שם, שלד, פלטה, גופן, פורמטים, תוכן] */
+const TTOP = [
+  ['עסקים ושיווק', 'השקת מוצר', 'center', 'טק', 0, 'qswa', { k: 'חדש!', t: 'השקה רשמית', s: 'המוצר שחיכיתם לו כבר כאן', c: 'להזמנה מוקדמת', n: '[שם העסק] · [אתר]', o: 'rocket' }],
+  ['עסקים ושיווק', 'שעות פתיחה', 'list', 'אבן וחול', 0, 'qs', { k: 'מחכים לכם', t: 'שעות הפתיחה', i: ['א׳-ה׳ · 09:00-19:00', 'ו׳ · 08:00-13:00', 'שבת · סגור'], o: 'alarm_clock', n: '[כתובת] · [טלפון]' }],
+  ['מבצעים', 'מבצע 50%', 'sale', 'שקיעה', 0, 'qsa', { b: '50%', t: 'הנחה על הכול', s: 'רק השבוע, עד גמר המלאי', c: 'לקנייה עכשיו', o: 'shopping_bags', n: '[שם העסק]' }],
+  ['מבצעים', 'בלאק פריידי', 'dark', 'לילה', 1, 'qsw', { k: 'BLACK FRIDAY', t: 'הנחות ענק של עד 70%', s: 'שלושה ימים בלבד', c: 'לכל המבצעים', o: 'shopping_cart' }],
+  ['מבצעים', 'קופון הנחה', 'border', 'תפוז', 0, 'qs', { k: 'קופון', t: '15% הנחה', s: 'בקנייה ראשונה באתר', d: 'קוד הקופון: WELCOME15', o: 'admission_tickets' }],
+  ['מבצעים', 'משלוח חינם', 'minimal', 'טורקיז', 0, 'qs', { k: 'רק החודש', t: 'משלוח חינם עד הבית', s: 'בכל הזמנה מעל 200 ₪', c: 'להזמנה באתר', o: 'package' }],
+  ['עסקים ושיווק', 'המלצת לקוח', 'testimonial', 'פסטל', 0, 'qs', { q: 'השירות היה מעולה, מקצועי ואדיב. ממליצה בחום לכולם!', a: 'דנה כהן', o: 'sparkling_heart', ph: 'portrait smiling woman' }],
+  ['עסקים ושיווק', 'הכירו את הצוות', 'photoTop', 'כחול לבן', 0, 'qsw', { k: 'הכירו את', t: 'הצוות שלנו', s: 'האנשים שעושים את ההבדל', o: 'handshake', ph: 'team office people' }],
+  ['עסקים ושיווק', 'סניף חדש', 'photoFull', 'חגיגי', 0, 'qs', { k: 'נפתחנו!', t: 'סניף חדש בעיר', s: '[כתובת] · מחכים לכם', c: 'לניווט', o: 'party_popper', ph: 'shop storefront' }],
+  ['עסקים ושיווק', 'שאלות נפוצות', 'list', 'כחול לבן', 0, 'qs', { k: 'FAQ', t: 'שאלות נפוצות', i: ['איך מזמינים?', 'כמה זמן לוקח משלוח?', 'אפשר להחזיר מוצר?'], o: 'red_question_mark' }],
+  ['עסקים ושיווק', 'דרושים', 'list', 'תפוז', 1, 'qsa', { k: 'דרושים!', t: 'נציג/ת שירות', i: ['משרה מלאה, משמרות גמישות', 'ניסיון בשירות: יתרון', 'סביבת עבודה צעירה'], n: 'קורות חיים: [מייל]', o: 'briefcase' }],
+  ['רשתות חברתיות', 'תודה לעוקבים', 'big', 'ורוד', 0, 'qs', { b: '1,000', t: 'עוקבים! תודה', s: 'כל אחד ואחת מכם חשובים לנו', o: 'red_heart' }],
+  ['עסקים ושיווק', 'עדכון חשוב', 'border', 'כחול לבן', 0, 'qsa', { k: 'הודעה', t: 'עדכון חשוב', s: 'החל מ-[תאריך] נעבור לכתובת חדשה', d: 'נשמח לראותכם · [שם העסק]', o: 'megaphone' }],
+  ['רשתות חברתיות', 'לפני ואחרי', 'beforeAfter', 'מינימלי', 0, 'qs', { t: 'לפני ואחרי', s: 'ההבדל מדבר בעד עצמו', ph: 'messy room', ph2: 'clean modern living room' }],
+  ['מבצעים', 'אחד פלוס אחד', 'sale', 'ילדים', 0, 'qs', { b: '1+1', t: 'על כל המוצרים', s: 'בחנות ובאתר, עד סוף החודש', c: 'לפרטים', o: 'wrapped_gift' }],
+  ['רשתות חברתיות', 'הגרלה', 'center', 'חגיגי', 1, 'qs', { k: 'הגרלה!', t: 'זוכים בפרס ענק', s: 'עשו לייק, תייגו חבר ושתפו', c: 'בהצלחה לכולם', o: 'wrapped_gift' }],
+  ['נדל״ן', 'דירה למכירה', 'photoTop', 'אבן וחול', 0, 'qsa', { k: 'למכירה', t: 'דירת 4 חדרים', s: 'מרפסת שמש · חניה · מעלית', c: '[טלפון]', o: 'key', ph: 'modern apartment interior' }],
+  ['נדל״ן', 'בית להשכרה', 'photoFull', 'יוקרה', 2, 'qs', { k: 'להשכרה', t: 'בית עם גינה', s: 'כניסה מיידית · [עיר]', c: 'לתיאום ביקור', o: 'house_with_garden', ph: 'house with garden' }],
+  ['אירועים', 'כנס', 'event', 'טק', 0, 'qswa', { day: '24', mon: 'נובמבר', k: 'כנס שנתי', t: 'כנס חדשנות 2027', s: 'הרצאות, סדנאות ונטוורקינג', d: '[מקום] · 09:00', c: 'להרשמה', o: 'light_bulb' }],
+  ['אירועים', 'ערב הרצאות', 'event', 'לבנדר', 2, 'qsa', { day: '8', mon: 'מרץ', k: 'מוזמנים', t: 'ערב הרצאות פתוח', s: 'שלוש הרצאות מרתקות ומפגש', d: '[מקום] · 19:30', o: 'studio_microphone' }],
+  ['אירועים', 'וובינר', 'dark', 'טק', 0, 'qsw', { k: 'וובינר חי', t: 'איך לבנות עסק דיגיטלי', s: 'יום ג׳ · 20:00 · בזום', c: 'הרשמה חינם', o: 'laptop' }],
+  ['אירועים', 'מסיבה', 'dark', 'חגיגי', 1, 'qsa', { k: 'מסיבה!', t: 'חוגגים יחד', s: 'מוזיקה, אוכל וחברים', d: 'יום ה׳ · 21:00 · [מקום]', o: 'party_popper' }],
+  ['אירועים', 'הופעה חיה', 'photoFull', 'לילה', 1, 'qsa', { k: 'הופעה חיה', t: '[שם האמן]', s: '[תאריך] · [מקום]', c: 'כרטיסים בקישור', o: 'guitar', ph: 'concert stage lights' }],
+  ['ימי הולדת ושמחות', 'יום הולדת', 'center', 'ילדים', 1, 'qsa', { k: 'בואו לחגוג!', t: 'מאיה בת 5', s: 'שבת · 10:00 · [כתובת]', o: 'birthday_cake' }],
+  ['ימי הולדת ושמחות', 'הזמנה לחתונה', 'border', 'יוקרה', 2, 'qsa', { k: 'אנו שמחים להזמינכם', t: 'נועה ואיתי', s: 'לחגוג איתנו את יום חתונתנו', d: '[תאריך] · [אולם] · קבלת פנים 19:00', o: 'ring' }],
+  ['ימי הולדת ושמחות', 'בר מצווה', 'border', 'כחול לבן', 2, 'qsa', { k: 'הזמנה', t: 'בר המצווה של יונתן', s: 'נשמח לראותכם', d: '[תאריך] · [מקום]', o: 'glowing_star' }],
+  ['ימי הולדת ושמחות', 'ברוך הבא', 'center', 'פסטל', 0, 'qs', { k: 'ברוך הבא לעולם', t: 'נולד לנו בן!', s: 'ההורים המאושרים: [שמות]', o: 'baby_bottle' }],
+  ['ימי הולדת ושמחות', 'מזל טוב', 'center', 'חגיגי', 1, 'qs', { t: 'מזל טוב!', s: 'שמחים איתכם בשמחתכם', o: 'confetti_ball' }],
+  ['קהילה ועמותות', 'ערב התרמה', 'photoTop', 'טורקיז', 0, 'qsa', { k: 'ערב התרמה', t: 'יחד למען הקהילה', s: 'כל ההכנסות לטובת [עמותה]', c: 'לרכישת כרטיסים', o: 'raising_hands', ph: 'volunteers community' }],
+  ['אירועים', 'יריד אמנים', 'event', 'הדרים', 1, 'qsa', { day: '15', mon: 'יוני', k: 'יריד', t: 'יריד אמנים ויוצרים', s: 'עבודות יד, אוכל ומוזיקה', d: '[מקום] · 10:00-18:00', o: 'artist_palette' }],
+  ['חינוך וקורסים', 'סדנה', 'event', 'אדמה', 0, 'qsa', { day: '3', mon: 'אפריל', k: 'סדנה', t: 'סדנת קרמיקה למתחילים', s: 'כולל חומרים וקפה', d: '[מקום] · 18:00', c: 'להרשמה', o: 'artist_palette' }],
+  ['חגים', 'שנה טובה', 'center', 'הדרים', 2, 'qsa', { k: 'ראש השנה', t: 'שנה טובה ומתוקה', s: 'מאחלים [שם העסק]', o: 'honey_pot' }],
+  ['חגים', 'חג סוכות שמח', 'card', 'תה ירוק', 2, 'qs', { k: 'סוכות', t: 'חג שמח!', s: 'מועדים לשמחה', o: 'leafy_green' }],
+  ['חגים', 'חנוכה שמח', 'dark', 'לילה', 1, 'qsa', { k: 'חנוכה', t: 'חג אורים שמח', s: 'שמונה ימים של אור', o: 'menorah' }],
+  ['חגים', 'פורים שמח', 'center', 'ילדים', 1, 'qs', { k: 'פורים', t: 'פורים שמח!', s: 'משלוחי מנות ושמחה גדולה', o: 'magic_wand' }],
+  ['חגים', 'חג פסח שמח', 'card', 'ים תיכון', 2, 'qs', { k: 'פסח', t: 'חג חירות שמח', s: 'מאחלים לכם ולבני משפחתכם', o: 'wine_glass' }],
+  ['חגים', 'יום העצמאות', 'center', 'כחול לבן', 1, 'qsa', { k: 'יום העצמאות', t: 'חג עצמאות שמח!', s: 'חוגגים יחד', o: 'fireworks' }],
+  ['חגים', 'שבת שלום', 'minimal', 'קרם קפה', 2, 'qs', { t: 'שבת שלום', s: 'שבת של מנוחה ושמחה', o: 'candle' }],
+  ['חגים', 'שבוע טוב', 'minimal', 'לבנדר', 2, 'qs', { t: 'שבוע טוב', s: 'שבוע של בשורות טובות', o: 'sunrise' }],
+  ['חגים', 'יום האם', 'card', 'ורוד', 2, 'qs', { k: 'יום המשפחה', t: 'תודה, אמא', s: 'על כל רגע, על כל חיבוק', o: 'bouquet' }],
+  ['חגים', 'ט״ו בשבט', 'photoTop', 'יער ירוק', 0, 'qs', { k: 'ט״ו בשבט', t: 'חג האילנות שמח', s: 'נוטעים, אוכלים פירות ומודים', o: 'deciduous_tree', ph: 'young tree planting' }],
+  ['חגים', 'שבועות', 'card', 'הדרים', 2, 'qs', { k: 'שבועות', t: 'חג שבועות שמח', s: 'חג הביכורים, חג של לבן', o: 'glass_of_milk' }],
+  ['חגים', 'שנה אזרחית', 'big', 'לילה', 0, 'qs', { b: '2027', t: 'שנה חדשה שמחה', s: 'מאחלים לכם שנה של הגשמה', o: 'sparkler' }],
+  ['ציטוטים והשראה', 'ציטוט: צעד אחד', 'quote', 'אבן וחול', 2, 'qsa', { q: 'כל מסע של אלף מילין מתחיל בצעד אחד', a: 'פתגם סיני', o: 'running_shoe' }],
+  ['ציטוטים והשראה', 'ציטוט: הדרך', 'quote', 'לבנדר', 2, 'qs', { q: 'האושר הוא לא יעד, הוא דרך חיים', a: '[שם]', o: 'sun' }],
+  ['ציטוטים והשראה', 'ציטוט: שינוי', 'quote', 'יער ירוק', 0, 'qs', { q: 'אם לא עכשיו, אימתי?', a: 'פרקי אבות', o: 'seedling' }],
+  ['ציטוטים והשראה', 'ציטוט: אמונה', 'quote', 'ורוד', 2, 'qs', { q: 'מה שאתם מאמינים בו, אתם יכולים להגשים', a: '[שם]', o: 'glowing_star' }],
+  ['ציטוטים והשראה', 'ציטוט: בוקר', 'quote', 'הדרים', 0, 'qs', { q: 'כל בוקר הוא הזדמנות להתחיל מחדש', a: '[שם]', o: 'hot_beverage' }],
+  ['ציטוטים והשראה', 'מוטיבציה', 'photoFull', 'מינימלי', 0, 'qs', { k: 'מוטיבציה לשבוע', t: 'אל תוותרו על החלומות', s: 'כל צעד קטן מקרב אתכם', o: 'flexed_biceps', ph: 'mountain summit sunrise' }],
+  ['חינוך וקורסים', 'קורס חדש', 'photoTop', 'כחול לבן', 0, 'qswa', { k: 'ההרשמה נפתחה', t: 'קורס צילום למתחילים', s: '8 מפגשים · ימי ב׳ בערב', c: 'לפרטים והרשמה', o: 'camera', ph: 'photographer camera' }],
+  ['חינוך וקורסים', 'טיפים ללמידה', 'list', 'פסטל', 0, 'qs', { k: 'טיפים', t: '3 טיפים ללמידה', i: ['לומדים בפרקים קצרים', 'מסכמים בכתב יד', 'ישנים טוב לפני מבחן'], o: 'books' }],
+  ['חינוך וקורסים', 'חזרה ללימודים', 'center', 'ילדים', 1, 'qsa', { k: 'ספטמבר', t: 'חוזרים ללימודים!', s: 'שנה של סקרנות והצלחה', o: 'backpack' }],
+  ['חינוך וקורסים', 'שיעורים פרטיים', 'card', 'טורקיז', 0, 'qsa', { k: 'שיעורים פרטיים', t: 'מתמטיקה ואנגלית', s: 'לכל הגילאים, בבית או בזום', c: '[טלפון]', o: 'abacus' }],
+  ['חינוך וקורסים', 'עובדה מעניינת', 'big', 'ים תיכון', 0, 'qs', { b: '71%', t: 'משטח כדור הארץ מכוסה במים', s: 'הידעתם?', o: 'globe_showing_europe_africa' }],
+  ['חינוך וקורסים', 'חידון', 'card', 'לבנדר', 1, 'qs', { k: 'חידון', t: 'מה בירת אוסטרליה?', s: 'כתבו את התשובה בתגובות', o: 'red_question_mark' }],
+  ['אוכל ומסעדות', 'מנה חדשה', 'photoFull', 'שקיעה', 0, 'qsa', { k: 'חדש בתפריט', t: 'פסטה ברוטב שמנת', s: 'מגיעים לטעום', c: 'להזמנת שולחן', o: 'spaghetti', ph: 'pasta dish restaurant' }],
+  ['אוכל ומסעדות', 'תפריט יומי', 'list', 'קרם קפה', 2, 'qsa', { k: 'היום אצלנו', t: 'תפריט היום', i: ['מרק עגבניות · 28 ₪', 'סלט עונתי · 42 ₪', 'פסטה ברוטב · 56 ₪'], o: 'steaming_bowl' }],
+  ['אוכל ומסעדות', 'מתכון', 'list', 'הדרים', 0, 'qsa', { k: 'מתכון', t: 'עוגיות שוקולד', i: ['2 כוסות קמח', '1 כוס סוכר', '100 גרם שוקולד מריר'], o: 'cookie' }],
+  ['אוכל ומסעדות', 'ארוחת בוקר', 'sale', 'קרם קפה', 0, 'qs', { b: '49 ₪', bs: 110, t: 'ארוחת בוקר זוגית', s: 'כל יום עד 12:00', c: 'מחכים לכם', o: 'croissant' }],
+  ['אוכל ומסעדות', 'בית קפה', 'photoTop', 'קרם קפה', 2, 'qsw', { k: 'בוקר טוב', t: 'הקפה הכי טוב בעיר', s: 'פולים טריים, קלויים במקום', o: 'hot_beverage', ph: 'latte art coffee cup' }],
+  ['אוכל ומסעדות', 'משלוחים', 'center', 'תפוז', 0, 'qs', { k: 'עכשיו גם', t: 'משלוחים עד הבית', s: 'מזמינים באתר או בטלפון', c: '[טלפון]', o: 'pizza' }],
+  ['כושר וספורט', 'אימון בבית', 'list', 'רענן', 0, 'qsa', { k: 'אימון יומי', t: 'אימון של 10 דקות', i: ['20 סקוואטים', '15 שכיבות סמיכה', '30 שניות פלאנק'], o: 'person_lifting_weights' }],
+  ['כושר וספורט', 'יוגה בפארק', 'photoFull', 'ספא', 0, 'qsa', { k: 'בואו לנשום', t: 'יוגה בפארק', s: 'כל שישי · 08:00 · חינם', o: 'person_in_lotus_position', ph: 'yoga outdoor park' }],
+  ['כושר וספורט', 'אתגר 30 יום', 'big', 'רענן', 0, 'qs', { b: '30', t: 'ימים של אתגר', s: 'מצטרפים? כתבו "אני בפנים"', o: 'trophy' }],
+  ['כושר וספורט', 'מרתון', 'event', 'תפוז', 0, 'qsa', { day: '10', mon: 'פברואר', k: 'ריצה', t: 'מרוץ העיר', s: '5 ו-10 ק״מ, לכל המשפחה', d: 'זינוק 07:00 · [מקום]', c: 'להרשמה', o: 'running_shoe' }],
+  ['בריאות ואיכות חיים', 'טיפ בריאות', 'card', 'יער ירוק', 0, 'qs', { k: 'טיפ בריאות', t: 'שתו 8 כוסות מים ביום', s: 'הגוף שלכם יודה לכם', o: 'glass_of_milk' }],
+  ['בריאות ואיכות חיים', 'נשימה', 'minimal', 'ספא', 2, 'qs', { t: 'נשימה עמוקה', s: 'עצרו לרגע. נשמו. המשיכו.', o: 'lotus' }],
+  ['בריאות ואיכות חיים', 'תזונה נכונה', 'photoTop', 'תה ירוק', 0, 'qsa', { k: 'תזונה', t: 'צלחת מאוזנת', s: 'חצי ירקות, רבע חלבון, רבע דגנים', o: 'green_salad', ph: 'healthy salad bowl' }],
+  ['אופנה ויופי', 'קולקציה חדשה', 'photoFull', 'ורוד', 2, 'qsa', { k: 'חדש', t: 'קולקציית הקיץ', s: 'כבר בחנויות ובאתר', c: 'לקולקציה', o: 'dress', ph: 'fashion model summer' }],
+  ['אופנה ויופי', 'מספרה', 'photoTop', 'יוקרה', 2, 'qs', { k: 'תורים פנויים', t: 'עיצוב שיער', s: 'תספורת · צבע · פן', c: '[טלפון]', o: 'scissors', ph: 'hair salon' }],
+  ['אופנה ויופי', 'קוסמטיקה', 'sale', 'ורוד', 2, 'qs', { b: '30%', t: 'על כל מוצרי הטיפוח', s: 'עד סוף החודש', c: 'לחנות', o: 'lipstick' }],
+  ['טיולים ונופש', 'יעד חלומי', 'photoFull', 'ים תיכון', 1, 'qsw', { k: 'יוצאים לחופש', t: 'יוון מחכה לכם', s: 'חבילות נופש מ-[מחיר]', c: 'לפרטים', o: 'airplane', ph: 'greece santorini' }],
+  ['טיולים ונופש', 'טיפים לטיסה', 'list', 'ים תיכון', 0, 'qs', { k: 'לפני שטסים', t: 'טיפים לטיסה רגועה', i: ['מגיעים שלוש שעות לפני', 'מים ונשנושים בתיק', 'צילום של הדרכון בטלפון'], o: 'luggage' }],
+  ['טיולים ונופש', 'צימר', 'photoTop', 'אבן וחול', 2, 'qsa', { k: 'חופשה זוגית', t: 'צימר בגליל', s: 'נוף, שקט וג׳קוזי', c: 'להזמנה', o: 'camping', ph: 'cabin mountains view' }],
+  ['טכנולוגיה', 'אפליקציה חדשה', 'split', 'טק', 0, 'qsw', { k: 'זמינה עכשיו', t: 'האפליקציה שלנו כאן', s: 'להורדה ב-iOS וב-Android', c: 'להורדה', o: 'mobile_phone' }],
+  ['טכנולוגיה', 'מה חדש', 'minimal', 'טק', 0, 'qsw', { k: 'גרסה 2.0', t: 'מה חדש באפליקציה?', s: 'מהירות כפולה ועיצוב חדש', o: 'robot' }],
+  ['טכנולוגיה', 'טיפ טכנולוגי', 'list', 'טק', 0, 'qs', { k: 'טיפ', t: 'קיצורי מקלדת שימושיים', i: ['Ctrl+C · העתקה', 'Ctrl+V · הדבקה', 'Ctrl+Z · ביטול'], o: 'laptop' }],
+  ['ילדים ומשפחה', 'חוג לילדים', 'center', 'ילדים', 1, 'qsa', { k: 'הרשמה לחוגים', t: 'חוג רובוטיקה', s: 'לגילאי 8-12 · ימי ד׳', c: 'להרשמה', o: 'robot' }],
+  ['ילדים ומשפחה', 'קייטנת קיץ', 'event', 'ילדים', 1, 'qsa', { day: '1', mon: 'יולי', k: 'קייטנה', t: 'קייטנת קיץ', s: 'גילאי 6-10 · יצירה, ספורט וכיף', d: '[מקום] · 08:00-13:00', c: 'להרשמה', o: 'sun_with_face' }],
+  ['ילדים ומשפחה', 'פעילות משפחתית', 'photoTop', 'רענן', 1, 'qs', { k: 'בסוף השבוע', t: 'יום כיף משפחתי', s: 'מתנפחים, הפעלות ואוכל', o: 'balloon', ph: 'family picnic park' }],
+  ['בעלי חיים', 'אמצו אותי', 'photoTop', 'תפוז', 1, 'qsa', { k: 'אמצו אותי!', t: 'רקס מחפש בית', s: 'בן שנתיים, אוהב ילדים וטיולים', c: '[טלפון]', o: 'paw_prints', ph: 'cute dog' }],
+  ['בעלי חיים', 'אבד כלב', 'border', 'שקיעה', 1, 'qsa', { k: 'עזרו לנו!', t: 'אבד כלב', s: 'נראה לאחרונה ב[מקום]', d: 'למוצא תינתן תמורה הולמת', c: '[טלפון]', o: 'dog_face' }],
+  ['בעלי חיים', 'וטרינר', 'card', 'טורקיז', 0, 'qs', { k: 'בריאות לחיות', t: 'חיסונים שנתיים', s: 'קבעו תור לבדיקה', c: '[טלפון]', o: 'cat_face' }],
+  ['מוזיקה ותרבות', 'פודקאסט', 'split', 'לבנדר', 0, 'qsw', { k: 'פרק חדש', t: 'שם הפודקאסט', s: 'פרק 12: [נושא הפרק]', c: 'האזינו עכשיו', o: 'headphone' }],
+  ['מוזיקה ותרבות', 'הקרנת סרט', 'dark', 'לילה', 1, 'qsa', { k: 'קולנוע בפארק', t: 'הקרנת סרט תחת הכוכבים', s: 'מביאים שמיכה ופופקורן', d: 'יום ה׳ · 20:30', o: 'popcorn' }],
+  ['מוזיקה ותרבות', 'מועדון קריאה', 'card', 'קרם קפה', 2, 'qs', { k: 'מועדון קריאה', t: 'הספר של החודש', s: 'נפגשים לדבר עליו ב-[תאריך]', o: 'open_book' }],
+  ['קהילה ועמותות', 'מתנדבים', 'center', 'טורקיז', 0, 'qsa', { k: 'מחפשים מתנדבים', t: 'בואו לעשות טוב', s: 'שעתיים בשבוע משנות חיים', c: 'להצטרפות', o: 'heart_hands' }],
+  ['קהילה ועמותות', 'תרומה', 'big', 'יער ירוק', 0, 'qs', { b: '₪100', bs: 120, t: 'מספיקים לסל מזון', s: 'כל תרומה עוזרת', c: 'לתרומה', o: 'heart_with_ribbon' }],
+  ['קהילה ועמותות', 'אסיפת דיירים', 'border', 'אבן וחול', 0, 'qsa', { k: 'הודעה לדיירים', t: 'אסיפת דיירים', s: 'יום ב׳ · 20:00 · בלובי', d: 'נוכחות כל הדיירים חשובה', o: 'house' }],
+  ['אישי', 'יעדים לשנה', 'list', 'מינימלי', 0, 'qsa', { k: 'השנה שלי', t: 'היעדים שלי', i: ['ללמוד משהו חדש', 'לטייל במקום שלא הייתי', 'להקדיש זמן למשפחה'], o: 'bullseye' }],
+  ['אישי', 'רשימת מטלות', 'list', 'פסטל', 0, 'qsa', { k: 'היום', t: 'מה עושים היום?', i: ['קניות לשבת', 'להתקשר לסבתא', 'אימון ערב'], o: 'memo' }],
+  ['אישי', 'תודה', 'center', 'ורוד', 2, 'qs', { t: 'תודה רבה!', s: 'על הכול, מכל הלב', o: 'bouquet' }],
+  ['רשתות חברתיות', 'ספירה לאחור', 'big', 'טק', 0, 'qs', { b: '3', bs: 170, t: 'ימים להשקה', s: 'משהו גדול מגיע', o: 'hourglass_done' }],
+  ['רשתות חברתיות', 'שאלה לעוקבים', 'split', 'הדרים', 1, 'qs', { k: 'שאלה', t: 'קפה או תה?', s: 'ענו בתגובות!', o: 'teacup_without_handle' }],
+  ['רשתות חברתיות', 'פוסט ברוכים הבאים', 'center', 'פסטל', 0, 'qs', { k: 'נעים מאוד', t: 'ברוכים הבאים לעמוד שלנו', s: 'כאן תמצאו טיפים, השראה ועדכונים', o: 'waving_hand' }]
+];
+const TPL_ALL = []; TTOP.forEach(([cat, name, sk, pal, fnt, fm, c], ti) => [...fm].forEach((f) => TPL_ALL.push({ id: ti + f, ti, cat, name, sk, pal, fnt, f, c })));
+const TPL_CATS = [...new Set(TTOP.map((x) => x[0]))];
+function tplBuild(T) {
+  const U = TFMT[T.f], P = TPAL[T.pal] || PRESET_PALS[0][1], F = TFONT[T.fnt] || TFONT[0];
+  const bgc = T.sk === 'card' || T.sk === 'sale' ? P[2] : T.sk === 'dark' ? P[1] : T.sk === 'border' ? P[2] : T.sk === 'testimonial' ? P[3] : P[0];
+  const els = TSK[T.sk](T.c, P, F, U).filter(Boolean).map((o, i) => ({ ...o, _k: T.id + ':' + i }));
+  return { U, bg: { c: bgc }, els };
+}
+/* תמונות אמיתיות מ-Openverse לתבניות (נשמרות בזיכרון הדפדפן לשבוע) */
+const TPH = { cache: lsJson('mishtach:tplph', {}), busy: new Set(), queue: [] };
+function tplPhoto(q, seed) {
+  const e = TPH.cache[q]; if (e && Date.now() - e.t < 7 * 864e5) return e.items.length ? e.items[seed % e.items.length] : null;
+  if (!TPH.busy.has(q)) { TPH.busy.add(q); TPH.queue.push(q); tplPhPump(); } return undefined;
+}
+let tplPhRunning = 0;
+function tplPhPump() {
+  while (tplPhRunning < 2 && TPH.queue.length) {
+    const q = TPH.queue.shift(); tplPhRunning++;
+    fetch(PX_SRC.openverse.req(q, 1, '')[0]).then((r) => (r.ok ? r.json() : Promise.reject(r.status))).then((j) => {
+      const items = PX_SRC.openverse.parse(j).items.filter((p) => p.w >= 500 && p.thumb).slice(0, 8).map((p) => ({ thumb: p.thumb, full: p.full, w: p.w, h: p.h, by: p.by }));
+      TPH.cache[q] = { t: Date.now(), items }; try { localStorage.setItem('mishtach:tplph', JSON.stringify(TPH.cache)); } catch (er) { /* מלא */ }
+    }).catch(() => { TPH.cache[q] = { t: Date.now() - 6.9 * 864e5, items: [] }; })
+      .finally(() => { tplPhRunning--; TPH.busy.delete(q); tplRefresh(); tplPhPump(); });
+  }
+}
+const hashS = (s) => [...s].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7);
+function tplWithPhotos(B, T) {
+  return B.els.map((e) => { if (e.t !== 'frame' || !e.pq) return e; const p = tplPhoto(e.pq, hashS(T.id + e._k)); return p ? { ...e, src: p.thumb, ir: p.h / p.w, _ph: p } : e; });
+}
+const tplPrevCache = new Map();
+function tplPreview(T, tw) {
+  const B = tplBuild(T), els = tplWithPhotos(B, T), key = T.id + els.map((e) => e.src || '').join('|');
+  let h = tplPrevCache.get(key);
+  if (!h) { const k = tw / B.U.w; h = `<div class="tpv" style="width:${tw}px;height:${Math.round(B.U.h * k)}px"><div style="width:${B.U.w}px;height:${B.U.h}px;transform:scale(${k});background:${esc(bgCss(B.bg))}">${els.map((e) => { const n = elNode(mk(e), true); n.style.pointerEvents = 'none'; return n.outerHTML; }).join('')}</div></div>`; tplPrevCache.set(key, h); }
+  return h;
+}
+const docFmt = () => { const a = S.doc.w / S.doc.h, ds = Object.entries(TFMT).map(([k, v]) => [k, Math.abs(Math.log(a / (v.w / v.h)))]).sort((x, y) => x[1] - y[1]); return ds[0][0]; };
+function tplList() {
+  const f = S.tplFmt && S.tplFmt !== 'auto' ? S.tplFmt : docFmt(), q = (S.tplQ || '').trim(), cat = S.tplCat || '';
+  return TPL_ALL.filter((T) => T.f === f && (!cat || T.cat === cat) && (!q || (T.name + ' ' + T.cat + ' ' + (T.c.t || '') + ' ' + (T.c.k || '')).includes(q)));
+}
+function tplGridHtml() {
+  const l = tplList(), lim = S.tplLim || 24;
+  if (!l.length) return '<p class="note">לא נמצאו תבניות. נסו מילה אחרת או קטגוריה אחרת.</p>';
+  return `<div class="tplgrid">${l.slice(0, lim).map((T) => `<div class="tplc"><button class="tplb" data-act="tplUse" data-arg="${T.id}" title="${esc(T.name)}">${tplPreview(T, 138)}</button><div class="tpln"><span>${esc(T.name)}</span><button class="btn sm icn" data-act="tplNew" data-arg="${T.id}" title="הוספה כדף חדש" aria-label="הוספת ${esc(T.name)} כדף חדש">+</button></div></div>`).join('')}</div>`
+    + (l.length > lim ? `<button class="btn wide" style="margin-top:8px" data-act="tplMore">עוד תבניות (${l.length - lim})</button>` : '');
+}
+function templatesHtml() {
+  const f = S.tplFmt || 'auto', auto = docFmt();
+  return `<h2>תבניות</h2>${isPres() ? layoutsHtml() : ''}
+    <label class="lbl sr" for="tplq">חיפוש תבנית</label><input id="tplq" class="field" placeholder="חיפוש: מבצע, יום הולדת, כנס, חנוכה…" value="${esc(S.tplQ || '')}" data-in="tplQ">
+    <div class="segs" style="margin-top:8px;flex-wrap:wrap"><button class="btn sm" data-act="tplFmt" data-arg="auto" aria-pressed="${f === 'auto'}">מתאים לעיצוב (${TFMT[auto].n})</button>${Object.entries(TFMT).map(([k, v]) => `<button class="btn sm" data-act="tplFmt" data-arg="${k}" aria-pressed="${f === k}">${v.n}</button>`).join('')}</div>
+    <div class="pxchips" style="margin:8px 0">${['', ...TPL_CATS].map((c) => `<button class="chip" data-act="tplCat" data-arg="${esc(c)}" aria-pressed="${(S.tplCat || '') === c}">${c || 'הכול'}</button>`).join('')}</div>
+    <p class="note" style="margin:0 0 6px">לחיצה מחליפה את הדף הנוכחי (Ctrl+Z מבטל). "+" מוסיף כדף חדש. התמונות מ-Openverse, ברישיון לשימוש מסחרי.</p>
+    <div id="tplwrap">${tplGridHtml()}</div>`;
+}
+let tplRT = null;
+function tplRefresh() { clearTimeout(tplRT); tplRT = setTimeout(() => { const w = $('#tplwrap'); if (w && S.tab === 'templates') w.innerHTML = tplGridHtml(); }, 150); }
+async function tplToDataUrl(src) { const r = await fetch(src); const b = await r.blob(); return await new Promise((res) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(b); }); }
+async function tplUse(id, asNew) {
+  const T = TPL_ALL.find((x) => x.id === id); if (!T || S.tplBusy) return;
+  S.tplBusy = true; toast('טוען את התבנית…');
+  try {
+    const B = tplBuild(T), W = S.doc.w, H = S.doc.h, k = Math.min(W / B.U.w, H / B.U.h), dx = (W - B.U.w * k) / 2, dy = (H - B.U.h * k) / 2;
+    const els = await Promise.all(tplWithPhotos(B, T).map(async (o) => {
+      const e = { ...o }; delete e._k;
+      if (e.o3) { try { e.src = await tplToDataUrl(e.src); } catch (er) { /* נשאר הקישור */ } delete e.o3; }
+      if (e.t === 'frame' && e._ph) { const p = e._ph; delete e._ph; try { let b; try { b = await pxFetchBlob(p.full); } catch (er) { b = await pxFetchBlob(p.thumb); } const r = await readImage(new File([b], 'photo.jpg', { type: b.type })); if (r) { const im = await loadImg(r.src); e.src = r.src; e.ir = im.naturalHeight / im.naturalWidth; e.nm = 'תמונה · ' + p.by; } } catch (er) { e.src = null; } }
+      else if (e.t === 'frame') e.src = null;
+      delete e.pq; return scaleEl(e, k, dx, dy);
+    }));
+    els.forEach((e) => { if (e.t === 'text') e.size = r1(e.size); });
+    const pg = { id: uid(), bg: { ...B.bg }, els };
+    if (asNew || false) { pushHist(snap()); S.doc.pages = [...S.doc.pages.slice(0, S.cur + 1), pg, ...S.doc.pages.slice(S.cur + 1)]; S.cur++; setSel([]); changed(); toast('התבנית "' + T.name + '" נוספה כדף חדש.'); }
+    else { commit((p) => { p.bg = pg.bg; p.els = pg.els; }); setSel([]); render(); toast('התבנית "' + T.name + '" נטענה. Ctrl+Z מבטל.'); }
+  } finally { S.tplBusy = false; }
+}
+Object.assign(A, {
+  tplUse: (id) => tplUse(id, false), tplNew: (id) => tplUse(id, true),
+  tplFmt: (f) => { S.tplFmt = f; S.tplLim = 24; render(); }, tplCat: (c) => { S.tplCat = c; S.tplLim = 24; render(); },
+  tplMore: () => { S.tplLim = (S.tplLim || 24) + 24; tplRefresh(); }
+});
+Object.assign(IN, { tplQ: (v) => { S.tplQ = v; S.tplLim = 24; tplRefresh(); } });
+
 /* ---------- אפליקציה מותקנת (PWA) ---------- */
 const IS_HTTP = /^https?:$/.test(location.protocol);
 const IS_APP = matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: window-controls-overlay)').matches;
@@ -3737,7 +4032,7 @@ A.installApp = async () => {
 };
 
 /* ---------- גרסה ועדכונים ---------- */
-const APP_VERSION = '1.11.0';
+const APP_VERSION = '1.12.0';
 const verNum = (v) => String(v).split('.').map((x) => +x || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 const UPD = { ver: null, files: null, dismissed: null, last: 0 };
