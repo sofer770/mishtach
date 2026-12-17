@@ -761,7 +761,9 @@ const SIZES = [
   { cat: 'גיליונות', p: 'sheet', name: 'גיליון ריק A4 לרוחב', w: 3508, h: 2480, mm: [297, 210], tbl: [['', '', '', '', ''], ...Array(9).fill(['', '', '', '', ''])] },
   { cat: 'גיליונות', p: 'sheet', name: 'תכנון שבועי', w: 3508, h: 2480, mm: [297, 210], tbl: [['יום', 'משימה', 'אחראי', 'סטטוס', 'הערות'], ['ראשון', '', '', '', ''], ['שני', '', '', '', ''], ['שלישי', '', '', '', ''], ['רביעי', '', '', '', ''], ['חמישי', '', '', '', ''], ['שישי', '', '', '', '']] },
   { cat: 'גיליונות', p: 'sheet', name: 'מעקב תקציב', w: 2480, h: 3508, mm: [210, 297], tbl: [['קטגוריה', 'תכנון', 'בפועל', 'הפרש'], ['דיור', '', '', ''], ['מזון', '', '', ''], ['תחבורה', '', '', ''], ['חינוך', '', '', ''], ['בריאות', '', '', ''], ['פנאי', '', '', ''], ['חיסכון', '', '', ''], ['סה״כ', '', '', '']] },
-  { cat: 'לוח לבן', p: 'web', name: 'לוח לבן', w: 4800, h: 2700, wb: 1 },
+  { cat: 'לוח לבן', p: 'web', name: 'לוח לבן לרעיונות', w: 4800, h: 2700, wb: 1 },
+  { cat: 'אינפוגרפיקה', p: 'web', name: 'אינפוגרפיקה לאורך', w: 1080, h: 1528, tc: 'אינפוגרפיקה' },
+  { cat: 'אינפוגרפיקה', p: 'ig', name: 'אינפוגרפיקה ריבועית', w: 1080, h: 1080, tc: 'אינפוגרפיקה' },
   { cat: 'מצגות', p: 'pres', name: 'מצגת רחבה (16:9)', w: 1920, h: 1080 },
   { cat: 'מצגות', p: 'pres', name: 'מצגת רגילה (4:3)', w: 1024, h: 768 },
   { cat: 'מצגות', p: 'pres', name: 'מצגת לנייד (9:16)', w: 1080, h: 1920 },
@@ -2295,10 +2297,13 @@ async function newFromImageFile(file) {
 async function createDoc(w, h, mm, kind, z) {
   await saveNow(); newDoc(w, h, mm, false); S.doc.kind = kind || '';
   if (isPres()) S.doc.pages = [layoutPage(0)];
+  S.tplCat = z && z.tc ? z.tc : ''; S.tplLim = 24; if (z && z.tc) S.tplFmt = 'auto';
   if (z && z.wb) { S.doc.name = 'לוח לבן'; S.doc.pages = [wbStarter()]; }
   if (z && z.tbl) { const m = Math.round(Math.min(w, h) * 0.06), fs = Math.round(Math.min(h * 0.74 / (z.tbl.length * 2.75), w / 34)), t = mk({ t: 'table', ts: 1, rows: JSON.parse(JSON.stringify(z.tbl)), x: m, y: Math.round(m * 2.7), w: w - 2 * m, h: 100, fs, nm: 'טבלה' }); t.h = r1(tableH(t)); const ti = mk({ t: 'text', x: m, y: m * 0.7, w: w - 2 * m, text: z.name, size: Math.round(fs * 2), weight: 800, color: '#1F2933', align: 'right', nm: 'כותרת' }); S.doc.pages[0].els.push(ti, t); }
   S.cur = 0; S.sel = null; S.past = []; S.future = []; S.fileHandle = null; S.fit = true; S.grid = false; S.tab = 'templates';
+  if (z && z.tc) S.doc.name = z.tc;
   $('#dlgNew').close(); hideHome(); render(); saveNow();
+  if (S.tplCat) setTimeout(() => { const c = document.querySelector('.tplcats [aria-pressed="true"]'); if (c) c.scrollIntoView({ block: 'nearest', inline: 'center' }); }, 50);
 }
 async function resizeDoc(w, h, mm, kind) {
   const W = S.doc.w, H = S.doc.h, k = Math.min(w / W, h / H), dx = (w - W * k) / 2, dy = (h - H * k) / 2, copy = !!S.resizeCopy;
@@ -2389,7 +2394,8 @@ const QUICK = [
   ['פוסט לאינסטגרם (ריבועי)', 'פוסט לאינסטגרם', '1080×1080', 'linear-gradient(135deg,#F58529,#C13584 60%,#7C5CBF)', 'M4 4h16v16H4zM12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7M17 7h.01'],
   ['סטורי לאינסטגרם', 'סטורי', '1080×1920', 'linear-gradient(135deg,#E1306C,#F2A541)', 'M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM11 18h2'],
   ['פוסט לפייסבוק', 'פוסט לפייסבוק', '1080×1080', '#1877F2', 'M14 8h3V4h-3a4 4 0 0 0-4 4v3H7v4h3v7h4v-7h3l1-4h-4V8z'],
-  ['לוח לבן', 'לוח לבן', 'רעיונות ותכנון', 'linear-gradient(135deg,#F2C94C,#F2A541)', 'M4 4h16v16H4zM8 8h4v4H8zM14 14h3v3h-3zM12 12l2 2'],
+  ['אינפוגרפיקה לאורך', 'אינפוגרפיקה', '1080×1528', 'linear-gradient(135deg,#2E7D63,#7BC4A0)', 'M4 20V10M10 20V4M16 20v-7M22 20H2'],
+  ['לוח לבן לרעיונות', 'לוח לבן', 'רעיונות ותכנון', 'linear-gradient(135deg,#F2C94C,#F2A541)', 'M4 4h16v16H4zM8 8h4v4H8zM14 14h3v3h-3zM12 12l2 2'],
   ['מצגת רחבה (16:9)', 'מצגת', '1920×1080', 'linear-gradient(135deg,#E8833A,#F2A541)', 'M3 4h18v12H3zM8 20h8M12 16v4'],
   ['מסמך A4 לאורך', 'מסמך A4', '210×297 מ"מ', 'linear-gradient(135deg,#3B5BDB,#2563EB)', 'M6 2h9l5 5v15H6zM14 2v6h6M9 13h7M9 17h7'],
   ['פלאייר A5', 'פלאייר (עלון)', '148×210 מ"מ', 'linear-gradient(135deg,#9B6BD6,#C08CE8)', 'M5 3h14v18H5zM8 7h8M8 11h8M8 15h5'],
@@ -2407,6 +2413,7 @@ const HCATS = [
   ['מסמך A4 לאורך', 'מסמכים ודפי מידע', '#E3EAFB', '#F2F6FF', 3],
   ['פוסט לפייסבוק', 'פוסטים לפייסבוק', '#E2EEFD', '#F1F7FF', 4],
   ['פלאייר A5', 'פליירים ועלונים', '#EDE5FA', '#F7F2FF', 5],
+  ['אינפוגרפיקה לאורך', 'אינפוגרפיקות', '#DDEFE5', '#F3FAF1', 3],
   ['תמונה ממוזערת ליוטיוב', 'תמונות ליוטיוב', '#FBE1E1', '#FFF1F1', 0],
   ['הזמנה 15×21 ס"מ', 'הזמנות', '#FFF1D6', '#FFF9EC', 1],
   ['תמונה ראשית למאמר בבלוג', 'תמונות למאמרים', '#DDEFE5', '#F0F8F3', 2],
@@ -6231,7 +6238,7 @@ A.installApp = async () => {
 };
 
 /* ---------- גרסה ועדכונים ---------- */
-const APP_VERSION = '1.27.0';
+const APP_VERSION = '1.27.1';
 const verNum = (v) => String(v).split('.').map((x) => +x || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 const UPD = { ver: null, files: null, dismissed: null, last: 0 };
