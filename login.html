@@ -48,7 +48,7 @@
 <script>
 (function () {
   const $ = (s) => document.querySelector(s);
-  const next = () => { const n = new URLSearchParams(location.search).get('next') || ''; return './' + (/^[?#]/.test(n) ? n : ''); };
+  const next = () => { const n = new URLSearchParams(location.search).get('next') || sessionStorage.getItem('canvas:next') || ''; return './' + (/^[?#]/.test(n) ? n : ''); };
   const ua = navigator.userAgent;
   const inApp = /FBAN|FBAV|FB_IAB|FBIOS|Instagram|Line\/|LinkedInApp|TikTok|musical_ly|BytedanceWebview|Snapchat|Pinterest|; wv\)/i.test(ua);
   const isIOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -64,7 +64,16 @@
     $('#cp').onclick = () => navigator.clipboard.writeText(url).then(() => { $('#cp').textContent = '✓ הועתק'; });
     return;
   }
-  act.innerHTML = '<p class="cta">כניסה מהירה עם חשבון Google, בלחיצה אחת:</p><div id="gbtn"></div><p id="err" class="muted" role="alert"></p>';
+  const standalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+  act.innerHTML = '<p class="cta">כניסה מהירה עם חשבון Google, בלחיצה אחת:</p><div id="gbtn"></div><p id="err" class="muted" role="alert"></p>'
+    + '<p class="muted" style="margin-top:10px">' + (isIOS && standalone ? 'באפליקציה המותקנת באייפון, אם הכפתור לא מגיב:' : 'החלון של Google לא נפתח?') + '</p><button class="btn ghost" id="gred">כניסה בדרך חלופית</button>';
+  /* כניסה חלופית: מעבר לדף של Google וחזרה לכאן, בלי חלון קופץ (מתאים לאייפון ולאפליקציה מותקנת) */
+  $('#gred').onclick = () => {
+    const nonce = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
+    sessionStorage.setItem('canvas:nonce', nonce); sessionStorage.setItem('canvas:next', new URLSearchParams(location.search).get('next') || '');
+    const q = new URLSearchParams({ client_id: CV.CFG.GOOGLE_CLIENT_ID, redirect_uri: location.origin + location.pathname, response_type: 'id_token', scope: 'openid email profile', nonce, prompt: 'select_account' });
+    location.href = 'https://accounts.google.com/o/oauth2/v2/auth?' + q;
+  };
   function decodeJwt(t) { try { const p = t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'); return JSON.parse(decodeURIComponent(atob(p).split('').map((c) => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2)).join(''))); } catch (e) { return null; } }
   async function onCred(resp) {
     const p = decodeJwt(resp.credential);
@@ -74,6 +83,14 @@
     else CV.log('login', p.email.toLowerCase(), p.name || '', String(p.sub || '').slice(-10));
     CV.flush();
     setTimeout(() => location.replace(next()), 150);
+  }
+  const hp = new URLSearchParams(location.hash.slice(1));
+  if (hp.has('id_token') || hp.has('error')) {
+    history.replaceState(null, '', location.pathname + location.search);
+    const p = hp.get('id_token') ? decodeJwt(hp.get('id_token')) : null, nonce = sessionStorage.getItem('canvas:nonce');
+    sessionStorage.removeItem('canvas:nonce');
+    if (p && nonce && p.nonce === nonce) { onCred({ credential: hp.get('id_token') }); return; }
+    $('#err').textContent = hp.get('error') === 'access_denied' ? 'הכניסה בוטלה.' : 'הכניסה החלופית נכשלה. נסו שוב.';
   }
   const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.async = true;
   s.onload = () => {

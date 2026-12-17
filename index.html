@@ -4,7 +4,11 @@
 <meta charset="utf-8">
 <script src="config.js"></script><script src="track.js"></script>
 <script>if (window.CV && CV.needLogin()) location.replace('login.html?next=' + encodeURIComponent(location.search + location.hash));</script>
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Canvas">
 <title>Canvas - עורך עיצוב</title>
 <meta name="theme-color" content="#1F2933">
 <meta name="description" content="עורך עיצוב גרפי אישי בעברית: תבניות, תמונות, אינפוגרפיקה וכלי AI. נוצר ע&quot;י יאיר גלעדי, המרכז לבריאות טבעית.">
@@ -35,7 +39,10 @@ button,input,select,textarea{font-family:inherit;font-size:inherit;color:inherit
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-.app{display:flex;flex-direction:column;height:100vh}
+.app{display:flex;flex-direction:column;height:100vh;height:100dvh;box-sizing:border-box;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+#home{box-sizing:border-box;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+body.ios :is(input,textarea,select){font-size:16px}
+#dlgIos ol{padding-inline-start:22px;line-height:1.9;margin:10px 0}#dlgIos .shr{display:inline-flex;vertical-align:-4px;width:22px;height:22px;color:#1A5FD0}
 header{display:flex;flex-wrap:nowrap;align-items:center;gap:8px;padding:8px 14px;min-width:0;background:#fff;border-bottom:1px solid var(--line)}
 .logo{display:flex;align-items:center;gap:8px;font-family:Rubik,"Segoe UI",sans-serif;font-weight:800;font-size:21px;margin-inline-end:6px}
 .logo i{width:30px;height:30px;border-radius:9px;background:var(--ink);display:inline-flex;align-items:center;justify-content:center}
@@ -693,6 +700,17 @@ body.a-cursor,body.a-cursor *{cursor:url("data:image/svg+xml,%3Csvg xmlns='http:
     <button class="btn primary" data-act="doExport" id="bDoExp">ייצוא</button>
     <button class="btn outline" style="flex:0 0 auto" data-act="closeDlg" data-arg="dlgExport">סגירה</button>
   </div>
+</dialog>
+
+<dialog id="dlgIos" aria-labelledby="hIos">
+  <h2 id="hIos">התקנת Canvas באייפון</h2>
+  <ol>
+    <li>פתחו את Canvas ב-<b>Safari</b>.</li>
+    <li>לחצו על כפתור <b>השיתוף</b> <svg class="shr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M6 11H5v10h14V11h-1"/></svg> (ריבוע עם חץ למעלה, בתחתית המסך או ליד שורת הכתובת).</li>
+    <li>גללו ובחרו <b>"הוסף למסך הבית"</b>, ואז <b>"הוסף"</b>.</li>
+  </ol>
+  <p class="note">אחרי ההתקנה פתחו את Canvas מהסמל שבמסך הבית. כך העיצובים נשמרים לאורך זמן, והמסך כולו מוקדש לעבודה. בפעם הראשונה תצטרכו להתחבר שוב עם Google, כי לאפליקציה המותקנת יש זיכרון נפרד מ-Safari.</p>
+  <div class="row" style="margin-top:14px"><button class="btn primary" data-act="closeDlg" data-arg="dlgIos">הבנתי</button></div>
 </dialog>
 
 <dialog id="dlgDesigns" aria-labelledby="hDes">
@@ -1776,7 +1794,7 @@ function mi(act, label, arg, kbd, extra) { return `<button role="menuitem" data-
 function menuHtml(k) {
   const L = (t) => `<div class="mlabel">${t}</div>`;
   const e = selEl(), dis = e ? '' : 'disabled';
-  if (k === 'file') return mi('showHome', 'דף הבית') + (installEvt && !IS_APP ? mi('installApp', 'התקנה כאפליקציה במחשב') : '') + mi('newDesign', 'עיצוב חדש…') + mi('openFile', 'פתיחת קובץ עיצוב…') + mi('importPptx', 'ייבוא מצגת PowerPoint…') + mi('designs', 'העיצובים שלי') + '<hr>' + L('תיקיית עבודה') + (FS.dir ? (FS.ok ? `<p class="note" style="padding:0 10px;margin:2px 0 4px">שומר אוטומטית ל: <b>${esc(FS.name)}</b></p>` : mi('connectFolder', 'חיבור לתיקייה "' + esc(FS.name) + '"')) + mi('pickFolder', 'החלפת תיקיית העבודה…') + mi('disconnectFolder', 'ניתוק תיקיית העבודה') : mi('pickFolder', 'בחירת תיקיית עבודה…')) + '<hr>' + mi('saveFile', 'שמירה לקובץ', null, 'Ctrl+S') + mi('saveAs', 'שמירה בשם…') + '<hr>' + mi('openExport', 'הורדה (PNG, JPEG, PDF)…') + mi('printAll', 'הדפסה…') + '<hr>' + mi('openResize', 'שינוי גודל…') + mi('bkOpen', 'יצירה מרובה מטבלה…') + mi('mkOpen', 'הדמיות…') + '<hr>' + (window.CV && CV.user() ? `<p class="note" style="padding:0 10px;margin:2px 0 4px">מחובר כ: <b dir="ltr">${esc(CV.user().email)}</b></p>` + mi('signOut', 'התנתקות') : '') + mi('adminOpen', 'כניסת מנהל') + `<hr><div class="ver">Canvas · גרסה ${APP_VERSION}</div>`;
+  if (k === 'file') return mi('showHome', 'דף הבית') + ((installEvt || (IS_IOS && IS_HTTP)) && !IS_APP ? mi('installApp', IS_IOS ? 'התקנה במסך הבית' : 'התקנה כאפליקציה במחשב') : '') + mi('newDesign', 'עיצוב חדש…') + mi('openFile', 'פתיחת קובץ עיצוב…') + mi('importPptx', 'ייבוא מצגת PowerPoint…') + mi('designs', 'העיצובים שלי') + '<hr>' + L('תיקיית עבודה') + (FS.dir ? (FS.ok ? `<p class="note" style="padding:0 10px;margin:2px 0 4px">שומר אוטומטית ל: <b>${esc(FS.name)}</b></p>` : mi('connectFolder', 'חיבור לתיקייה "' + esc(FS.name) + '"')) + mi('pickFolder', 'החלפת תיקיית העבודה…') + mi('disconnectFolder', 'ניתוק תיקיית העבודה') : mi('pickFolder', 'בחירת תיקיית עבודה…')) + '<hr>' + mi('saveFile', 'שמירה לקובץ', null, 'Ctrl+S') + mi('saveAs', 'שמירה בשם…') + '<hr>' + mi('openExport', 'הורדה (PNG, JPEG, PDF)…') + mi('printAll', 'הדפסה…') + '<hr>' + mi('openResize', 'שינוי גודל…') + mi('bkOpen', 'יצירה מרובה מטבלה…') + mi('mkOpen', 'הדמיות…') + '<hr>' + (window.CV && CV.user() ? `<p class="note" style="padding:0 10px;margin:2px 0 4px">מחובר כ: <b dir="ltr">${esc(CV.user().email)}</b></p>` + mi('signOut', 'התנתקות') : '') + mi('adminOpen', 'כניסת מנהל') + `<hr><div class="ver">Canvas · גרסה ${APP_VERSION}</div>`;
   if (k === 'edit') return mi('spellOpen', 'בדיקת איות…') + mi('cmOpen', 'הערות על העיצוב…') + '<hr>' + mi('undo', 'ביטול', null, 'Ctrl+Z', S.past.length ? '' : 'disabled') + mi('redo', 'חידוש', null, 'Ctrl+Shift+Z', S.future.length ? '' : 'disabled') + '<hr>' + mi('copySel', 'העתקה', null, 'Ctrl+C', dis) + mi('pasteClip', 'הדבקה', null, 'Ctrl+V', S.clip ? '' : 'disabled') + mi('dup', 'שכפול', null, 'Ctrl+D', selIds().length ? '' : 'disabled') + mi('del', 'מחיקה', null, 'Delete', selIds().length ? '' : 'disabled') + '<hr>' + mi('selectAll', 'בחירת הכול', null, 'Ctrl+A') + (isPic(e) ? '<hr>' + mi('openImgEdit', 'עריכת תמונה…') + mi('openMagic', 'שכבות קסם…') : '') + mi('groupSel', 'קיבוץ', null, 'Ctrl+G', S.ms.length > 1 ? '' : 'disabled') + mi('ungroup', 'פירוק קבוצה', null, 'Ctrl+Shift+G', e && e.t === 'group' ? '' : 'disabled') + '<hr>' + viewMenuHtml(L) + '<hr>' + mi(S.propsOpen ? 'closeProps' : 'openProps', S.propsOpen ? 'הסתרת חלונית המאפיינים' : 'הצגת חלונית המאפיינים') + mi('help', 'קיצורי מקלדת');
   if (k === 'present') return L('הצגה במסך מלא') + mi('present', 'מהדף הנוכחי', 'cur') + mi('present', 'מההתחלה', 'start') + mi('present', 'עם הערות לדובר', 'notes') + mi('present', 'הצגה אוטומטית', 'auto') + `<p class="note" style="padding:0 10px;margin:4px 0">את זמן ההצגה של כל דף קובעים ב"משך זמן" שבתחתית.</p>`;
   if (k === 'share') return L('הכול נשאר במחשב שלך') + mi('openExport', 'הורדה (PNG, JPEG, PDF)…') + mi('saveFile', 'שמירה לקובץ עיצוב', null, 'Ctrl+S') + mi('printAll', 'הדפסה…') + '<hr>' + mi('present', 'הצגה במסך מלא', 'start');
@@ -6569,26 +6587,33 @@ Object.assign(IN, { ieTxt: (v) => { if (IE.tt) IE.tt.text = v; } });
 
 /* ---------- אפליקציה מותקנת (PWA) ---------- */
 const IS_HTTP = /^https?:$/.test(location.protocol);
-const IS_APP = matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: window-controls-overlay)').matches;
+const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+document.body.classList.toggle('ios', IS_IOS);
+const IS_APP = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: window-controls-overlay)').matches;
 let installEvt = null;
 if (IS_HTTP) {
   const l = document.createElement('link'); l.rel = 'manifest'; l.href = 'canvas.webmanifest'; document.head.appendChild(l);
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 if (window.CV) CV.visit();
-function updInstallUi() { const b = $('#hInstall'); if (b) b.style.display = installEvt && !IS_APP ? '' : 'none'; }
+function updInstallUi() { const b = $('#hInstall'); if (b) b.style.display = (installEvt || (IS_IOS && IS_HTTP)) && !IS_APP ? '' : 'none'; }
+updInstallUi();
+/* אייפון: בקשה לשמור את העיצובים לאורך זמן, והסבר התקנה חד-פעמי */
+if (navigator.storage && navigator.storage.persist) navigator.storage.persisted().then((p) => p || navigator.storage.persist()).catch(() => {});
+if (IS_IOS && IS_HTTP && !IS_APP && !localStorage.getItem('canvas:iosTip')) setTimeout(() => { localStorage.setItem('canvas:iosTip', '1'); $('#dlgIos').showModal(); }, 2500);
 window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; updInstallUi(); });
 window.addEventListener('appinstalled', () => { window.CV && CV.installed(); installEvt = null; updInstallUi(); toast('Canvas הותקן כאפליקציה. מעכשיו אפשר לפתוח אותו מתפריט התחל או מהסמל בשולחן העבודה.'); });
 A.adminOpen = () => { location.href = 'admin.html'; };
 A.signOut = async () => { closeMenu(); await saveNow(); CV.logout(); location.replace(CV.gateOn() ? 'login.html' : './'); };
 A.installApp = async () => {
+  if (IS_IOS && !IS_APP) { $('#dlgIos').showModal(); return; }
   if (!installEvt) { toast(IS_HTTP ? 'אפשר להתקין דרך תפריט הדפדפן: ⋮ > "שמירה ושיתוף" > "התקנת הדף כאפליקציה" (ב־Edge: ••• > "אפליקציות").' : 'כדי להתקין, פתחו את Canvas מהכתובת שלו באינטרנט ב־Chrome או ב־Edge.'); return; }
   installEvt.prompt(); try { await installEvt.userChoice; } catch (e) { /* המשתמש סגר את החלון */ }
   installEvt = null; updInstallUi();
 };
 
 /* ---------- גרסה ועדכונים ---------- */
-const APP_VERSION = '1.33.0';
+const APP_VERSION = '1.34.0';
 const verNum = (v) => String(v).split('.').map((x) => +x || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 const UPD = { ver: null, files: null, dismissed: null, last: 0 };
