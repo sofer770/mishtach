@@ -501,6 +501,7 @@ body.a-cursor,body.a-cursor *{cursor:url("data:image/svg+xml,%3Csvg xmlns='http:
     <button data-act="hGo" data-arg="hContSec"><svg class="i" viewBox="0 0 24 24"><path d="M12 7v5l3 2"/><circle cx="12" cy="12" r="9"/></svg>להמשך</button>
     <button data-act="hGo" data-arg="hCatSec"><svg class="i" viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>תבניות</button>
     <button data-act="hGo" data-arg="hProjSec"><svg class="i" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>פרויקטים</button>
+    <button data-act="hBrand" title="ערכת המותג: לוגו, צבעים, גופנים ופרטי העסק"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z"/></svg>מותג</button>
     <button data-act="installApp" id="hInstall" style="display:none" title="התקנת Canvas כאפליקציה במחשב"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 19h16"/></svg>התקנה</button>
     <span style="flex:1"></span>
     <div class="hcred">נוצר ע"י<br>יאיר גלעדי ©<br>"המרכז לבריאות<br>טבעית"<br><a href="https://el-habriut.co.il" target="_blank" rel="noopener" dir="ltr">https://<br>el-habriut.co.il</a></div>
@@ -2480,6 +2481,7 @@ async function homeRef(ref) {
 }
 Object.assign(A, {
   showHome: () => showHome(), hideHome: () => hideHome(),
+  hBrand: () => { hideHome(); S.tab = 'brand'; render(); },
   hPane: () => { H.pane = !H.pane; try { localStorage.setItem('hPane', H.pane ? '1' : '0'); } catch (e) { /* לא חובה */ } renderPane(); },
   hGo: (id) => { H.sel = id; renderPane(); const el = $('#' + id); if (id === 'hTop') $('#hmain').scrollTop = 0; else el.scrollIntoView({ block: 'start' }); document.querySelectorAll('#hrail [data-act=hGo]').forEach((b) => b.setAttribute('aria-current', String(b.dataset.arg === id))); },
   hCreate: (i) => { const z = SIZES[+i]; if (!z) return; S.newMode = 'new'; pickSize(z.w, z.h, z.mm, z.name, z.cat, z); },
@@ -5471,7 +5473,7 @@ A.installApp = async () => {
 };
 
 /* ---------- גרסה ועדכונים ---------- */
-const APP_VERSION = '1.20.0';
+const APP_VERSION = '1.20.1';
 const verNum = (v) => String(v).split('.').map((x) => +x || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 const UPD = { ver: null, files: null, dismissed: null, last: 0 };
