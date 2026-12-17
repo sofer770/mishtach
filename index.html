@@ -2,6 +2,8 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
+<script src="config.js"></script><script src="track.js"></script>
+<script>if (window.CV && CV.needLogin()) location.replace('login.html?next=' + encodeURIComponent(location.search + location.hash));</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Canvas - עורך עיצוב</title>
 <meta name="theme-color" content="#1F2933">
@@ -397,6 +399,7 @@ dialog h2{margin:0 0 6px;font-family:Rubik,"Segoe UI",sans-serif;font-size:20px}
 #upd .dot{width:10px;height:10px;border-radius:50%;background:var(--amber);flex:0 0 auto;box-shadow:0 0 0 4px #FCEBD0}
 #upd b{font-weight:700}
 #hrail .ver{font-size:11px;color:var(--muted);margin-top:4px}
+#hrail .hadm{font-size:10.5px;color:var(--muted);margin-top:4px;text-align:center;text-decoration:underline}#home.pane #hrail .hadm{display:none}
 #hrail .hptog{width:40px;height:40px;padding:0;justify-content:center;margin:0 0 4px}
 #hrail .hptog[aria-expanded=true]{background:var(--soft)}
 .hcred{text-align:center;font-weight:700;line-height:1.35;color:var(--ink)}
@@ -507,6 +510,7 @@ body.a-cursor,body.a-cursor *{cursor:url("data:image/svg+xml,%3Csvg xmlns='http:
     <span style="flex:1"></span>
     <div class="hcred">נוצר ע"י<br>יאיר גלעדי ©<br>"המרכז לבריאות<br>טבעית"<br><a href="https://el-habriut.co.il" target="_blank" rel="noopener" dir="ltr">https://<br>el-habriut.co.il</a></div>
     <span class="ver" id="hVer"></span>
+    <a class="hadm" href="admin.html">כניסת מנהל</a>
     <button data-act="hideHome" id="hBack" title="חזרה לעיצוב הפתוח (Esc)"><svg class="i" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>לעיצוב</button>
   </nav>
   <aside id="hpane" aria-label="חלונית כלים">
@@ -1674,7 +1678,7 @@ function mi(act, label, arg, kbd, extra) { return `<button role="menuitem" data-
 function menuHtml(k) {
   const L = (t) => `<div class="mlabel">${t}</div>`;
   const e = selEl(), dis = e ? '' : 'disabled';
-  if (k === 'file') return mi('showHome', 'דף הבית') + (installEvt && !IS_APP ? mi('installApp', 'התקנה כאפליקציה במחשב') : '') + mi('newDesign', 'עיצוב חדש…') + mi('openFile', 'פתיחת קובץ עיצוב…') + mi('importPptx', 'ייבוא מצגת PowerPoint…') + mi('designs', 'העיצובים שלי') + '<hr>' + L('תיקיית עבודה') + (FS.dir ? (FS.ok ? `<p class="note" style="padding:0 10px;margin:2px 0 4px">שומר אוטומטית ל: <b>${esc(FS.name)}</b></p>` : mi('connectFolder', 'חיבור לתיקייה "' + esc(FS.name) + '"')) + mi('pickFolder', 'החלפת תיקיית העבודה…') + mi('disconnectFolder', 'ניתוק תיקיית העבודה') : mi('pickFolder', 'בחירת תיקיית עבודה…')) + '<hr>' + mi('saveFile', 'שמירה לקובץ', null, 'Ctrl+S') + mi('saveAs', 'שמירה בשם…') + '<hr>' + mi('openExport', 'הורדה (PNG, JPEG, PDF)…') + mi('printAll', 'הדפסה…') + '<hr>' + mi('openResize', 'שינוי גודל…') + mi('bkOpen', 'יצירה מרובה מטבלה…') + mi('mkOpen', 'הדמיות…') + `<hr><div class="ver">Canvas · גרסה ${APP_VERSION}</div>`;
+  if (k === 'file') return mi('showHome', 'דף הבית') + (installEvt && !IS_APP ? mi('installApp', 'התקנה כאפליקציה במחשב') : '') + mi('newDesign', 'עיצוב חדש…') + mi('openFile', 'פתיחת קובץ עיצוב…') + mi('importPptx', 'ייבוא מצגת PowerPoint…') + mi('designs', 'העיצובים שלי') + '<hr>' + L('תיקיית עבודה') + (FS.dir ? (FS.ok ? `<p class="note" style="padding:0 10px;margin:2px 0 4px">שומר אוטומטית ל: <b>${esc(FS.name)}</b></p>` : mi('connectFolder', 'חיבור לתיקייה "' + esc(FS.name) + '"')) + mi('pickFolder', 'החלפת תיקיית העבודה…') + mi('disconnectFolder', 'ניתוק תיקיית העבודה') : mi('pickFolder', 'בחירת תיקיית עבודה…')) + '<hr>' + mi('saveFile', 'שמירה לקובץ', null, 'Ctrl+S') + mi('saveAs', 'שמירה בשם…') + '<hr>' + mi('openExport', 'הורדה (PNG, JPEG, PDF)…') + mi('printAll', 'הדפסה…') + '<hr>' + mi('openResize', 'שינוי גודל…') + mi('bkOpen', 'יצירה מרובה מטבלה…') + mi('mkOpen', 'הדמיות…') + '<hr>' + (window.CV && CV.user() ? `<p class="note" style="padding:0 10px;margin:2px 0 4px">מחובר כ: <b dir="ltr">${esc(CV.user().email)}</b></p>` + mi('signOut', 'התנתקות') : '') + mi('adminOpen', 'כניסת מנהל') + `<hr><div class="ver">Canvas · גרסה ${APP_VERSION}</div>`;
   if (k === 'edit') return mi('spellOpen', 'בדיקת איות…') + mi('cmOpen', 'הערות על העיצוב…') + '<hr>' + mi('undo', 'ביטול', null, 'Ctrl+Z', S.past.length ? '' : 'disabled') + mi('redo', 'חידוש', null, 'Ctrl+Shift+Z', S.future.length ? '' : 'disabled') + '<hr>' + mi('copySel', 'העתקה', null, 'Ctrl+C', dis) + mi('pasteClip', 'הדבקה', null, 'Ctrl+V', S.clip ? '' : 'disabled') + mi('dup', 'שכפול', null, 'Ctrl+D', selIds().length ? '' : 'disabled') + mi('del', 'מחיקה', null, 'Delete', selIds().length ? '' : 'disabled') + '<hr>' + mi('selectAll', 'בחירת הכול', null, 'Ctrl+A') + (isPic(e) ? '<hr>' + mi('openImgEdit', 'עריכת תמונה…') + mi('openMagic', 'שכבות קסם…') : '') + mi('groupSel', 'קיבוץ', null, 'Ctrl+G', S.ms.length > 1 ? '' : 'disabled') + mi('ungroup', 'פירוק קבוצה', null, 'Ctrl+Shift+G', e && e.t === 'group' ? '' : 'disabled') + '<hr>' + viewMenuHtml(L) + '<hr>' + mi(S.propsOpen ? 'closeProps' : 'openProps', S.propsOpen ? 'הסתרת חלונית המאפיינים' : 'הצגת חלונית המאפיינים') + mi('help', 'קיצורי מקלדת');
   if (k === 'present') return L('הצגה במסך מלא') + mi('present', 'מהדף הנוכחי', 'cur') + mi('present', 'מההתחלה', 'start') + mi('present', 'עם הערות לדובר', 'notes') + mi('present', 'הצגה אוטומטית', 'auto') + `<p class="note" style="padding:0 10px;margin:4px 0">את זמן ההצגה של כל דף קובעים ב"משך זמן" שבתחתית.</p>`;
   if (k === 'share') return L('הכול נשאר במחשב שלך') + mi('openExport', 'הורדה (PNG, JPEG, PDF)…') + mi('saveFile', 'שמירה לקובץ עיצוב', null, 'Ctrl+S') + mi('printAll', 'הדפסה…') + '<hr>' + mi('present', 'הצגה במסך מלא', 'start');
@@ -1698,6 +1702,7 @@ function closeMenu() { const m = $('#menu'); if (!m.classList.contains('open')) 
 /* ---------- מצב הצגה ---------- */
 const P = { on: false, i: 0, auto: false, notes: false, timer: null };
 function startPresent(m) {
+  window.CV && CV.act('present');
   closeMenu(); P.on = true; P.i = m === 'start' ? 0 : S.cur; P.auto = m === 'auto'; P.notes = m === 'notes';
   if (P.auto && m === 'auto') P.i = 0;
   const el = $('#present'); el.classList.add('open');
@@ -2296,6 +2301,7 @@ async function newFromImageFile(file) {
   } catch (err) { toast(err.message); } finally { URL.revokeObjectURL(url); }
 }
 async function createDoc(w, h, mm, kind, z) {
+  window.CV && CV.act('newDesign');
   await saveNow(); newDoc(w, h, mm, false); S.doc.kind = kind || '';
   if (isPres()) S.doc.pages = [layoutPage(0)];
   S.tplCat = z && z.tc ? z.tc : ''; S.tplLim = 24; if (z && z.tc) S.tplFmt = 'auto';
@@ -2334,6 +2340,7 @@ function expBody() {
     + (f === 'gif' ? `<p class="note">אורך: כ-${Math.round(tot)} שניות, עד 720 פיקסלים. ${anim ? 'ההנפשות נשמרות ב-15 פריימים לשנייה.' : 'כל דף מוצג לפי "משך זמן" (ברירת מחדל 3 שניות).'} ב-GIF יש עד 256 צבעים, אז צילומים ומעברי צבע עלולים להיראות פחות חלקים.</p>` : '');
 }
 async function doExport() {
+  window.CV && CV.act('export');
   const b = $('#bDoExp'); b.disabled = true; b.textContent = 'מכין את הקובץ…';
   const pages = wmPages(S.exp.pages === 'all' ? S.doc.pages : [page()]);
   if (S.exp.pages === 'cur') S._expPageNum = S.cur + 1;
@@ -5846,7 +5853,7 @@ function tplRefresh() { clearTimeout(tplRT); tplRT = setTimeout(() => { const w 
 async function tplToDataUrl(src) { const r = await fetch(src); const b = await r.blob(); return await new Promise((res) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(b); }); }
 async function tplUse(id, asNew) {
   const T = TPL_ALL.find((x) => x.id === id); if (!T || S.tplBusy) return;
-  S.tplBusy = true; toast('טוען את התבנית…');
+  S.tplBusy = true; toast('טוען את התבנית…'); window.CV && CV.act('tplUse');
   try {
     const B = tplBuild(T), W = S.doc.w, H = S.doc.h, k = Math.min(W / B.U.w, H / B.U.h), dx = (W - B.U.w * k) / 2, dy = (H - B.U.h * k) / 2;
     const els = await Promise.all(tplWithPhotos(B, T).map(async (o) => {
@@ -6419,9 +6426,12 @@ if (IS_HTTP) {
   const l = document.createElement('link'); l.rel = 'manifest'; l.href = 'manifest.webmanifest'; document.head.appendChild(l);
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
+if (window.CV) CV.visit();
 function updInstallUi() { const b = $('#hInstall'); if (b) b.style.display = installEvt && !IS_APP ? '' : 'none'; }
 window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; updInstallUi(); });
-window.addEventListener('appinstalled', () => { installEvt = null; updInstallUi(); toast('Canvas הותקן כאפליקציה. מעכשיו אפשר לפתוח אותו מתפריט התחל או מהסמל בשולחן העבודה.'); });
+window.addEventListener('appinstalled', () => { window.CV && CV.installed(); installEvt = null; updInstallUi(); toast('Canvas הותקן כאפליקציה. מעכשיו אפשר לפתוח אותו מתפריט התחל או מהסמל בשולחן העבודה.'); });
+A.adminOpen = () => { location.href = 'admin.html'; };
+A.signOut = async () => { closeMenu(); await saveNow(); CV.logout(); location.replace(CV.gateOn() ? 'login.html' : './'); };
 A.installApp = async () => {
   if (!installEvt) { toast(IS_HTTP ? 'אפשר להתקין דרך תפריט הדפדפן: ⋮ > "שמירה ושיתוף" > "התקנת הדף כאפליקציה" (ב־Edge: ••• > "אפליקציות").' : 'כדי להתקין, פתחו את Canvas מהכתובת שלו באינטרנט ב־Chrome או ב־Edge.'); return; }
   installEvt.prompt(); try { await installEvt.userChoice; } catch (e) { /* המשתמש סגר את החלון */ }
@@ -6429,7 +6439,7 @@ A.installApp = async () => {
 };
 
 /* ---------- גרסה ועדכונים ---------- */
-const APP_VERSION = '1.28.1';
+const APP_VERSION = '1.29.0';
 const verNum = (v) => String(v).split('.').map((x) => +x || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 const UPD = { ver: null, files: null, dismissed: null, last: 0 };

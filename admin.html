@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Canvas - כניסת מנהל</title>
+<link rel="icon" href="icons/favicon-64.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root{--g:#4E7A1E;--gd:#3D6B14;--gl:#EEF5E4;--bd:#D9E6C8;--ink:#1F2A14;--mut:#6B7280;--bad:#B42318;--bg:#FAF8F1}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Heebo,system-ui,sans-serif;color:var(--ink);background:var(--bg);line-height:1.5}
+  .wrap{max-width:1100px;margin:0 auto;padding:18px 18px 60px}
+  .back{display:inline-flex;align-items:center;gap:6px;border:1px solid #E5E7EB;background:#fff;border-radius:999px;padding:8px 16px;font:600 15px Heebo,sans-serif;color:var(--gd);text-decoration:none;cursor:pointer}
+  h1{font-size:34px;font-weight:800;margin:14px 0 4px}
+  h2{font-size:19px;font-weight:800;margin:26px 0 10px}
+  .muted{color:var(--mut)} .small{font-size:13px}
+  .alert{border:1px solid #9CC36A;background:var(--gl);border-radius:14px;padding:12px 16px;margin:12px 0}
+  .alert.warn{border-color:#F2C46B;background:#FFF7E6}
+  .alert.bad{border-color:#F5A3A3;background:#FEF0F0}
+  .linkbtn{background:none;border:0;padding:0;font:inherit;color:#2563EB;text-decoration:underline;cursor:pointer;font-weight:600}
+  .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+  .kpis.k3{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .kpi{background:#fff;border:1px solid #E5E7EB;border-radius:16px;padding:16px 10px;text-align:center}
+  .kpi b{display:block;font-size:28px;font-weight:800}
+  .kpi span{display:block;font-weight:700}
+  .kpi small{display:block;color:var(--mut);font-size:12px;margin-top:4px}
+  .box{background:#fff;border:1px solid #E5E7EB;border-radius:16px;padding:14px 16px;margin:10px 0}
+  .tblw{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:14.5px}
+  th{background:var(--gl);color:#5B6B4A;font-weight:700;text-align:right;padding:10px 12px;white-space:nowrap}
+  td{padding:10px 12px;border-top:1px solid #EEF0EA;white-space:nowrap}
+  tr.today td{background:#F2F8EA}
+  .sbar{display:inline-block;width:70px;height:7px;background:transparent;vertical-align:middle;margin-inline-start:6px}
+  .sbar i{display:block;height:100%;background:var(--g);border-radius:4px}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .bars .b{display:grid;grid-template-columns:minmax(0,1.3fr) 1fr 40px;gap:8px;align-items:center;padding:4px 0;font-size:14px}
+  .bars .t{height:8px;background:#F0F2EC;border-radius:4px;overflow:hidden}.bars .t i{display:block;height:100%;background:var(--g)}
+  .ubar{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between;margin-bottom:10px}
+  .segs{display:inline-flex;background:var(--gl);border:1px solid var(--bd);border-radius:14px;padding:4px;gap:2px;flex-wrap:wrap}
+  .segs button{border:0;background:none;border-radius:10px;padding:8px 14px;font:600 14px Heebo,sans-serif;cursor:pointer;color:var(--ink)}
+  .segs button small{color:#B4651E;margin-inline-start:4px}
+  .segs button[aria-pressed=true]{background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.1)}
+  .f{display:block;font-weight:700;font-size:14px;margin:10px 0 4px}
+  .inp{width:100%;border:1px solid #D2D6DC;border-radius:12px;padding:10px 12px;font:15px Heebo,sans-serif;background:#fff}
+  .btn{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:12px;padding:10px 16px;font:700 14.5px Heebo,sans-serif;cursor:pointer;background:var(--g);color:#fff}
+  .btn.ghost{background:#fff;border:1px solid #D2D6DC;color:var(--ink)}
+  .btn.sec{background:var(--gl);color:var(--gd)}
+  .btn.bad{background:#FEF0F0;color:var(--bad)}
+  .btns{display:flex;flex-wrap:wrap;gap:8px}
+  .tag{display:inline-block;border-radius:999px;padding:2px 12px;font-size:12.5px;font-weight:700;border:1px solid}
+  .tag.new{background:#FFF7E0;border-color:#E9C46A;color:#8A6200}
+  .tag.act{background:#E8F5E9;border-color:#9CCC9F;color:#2E7D32}
+  .tag.off{background:#F3F4F6;border-color:#D1D5DB;color:#6B7280}
+  .login{max-width:420px;margin:40px auto}
+  details summary{cursor:pointer}
+  code{background:#F3F4F6;border-radius:6px;padding:1px 6px}
+  #toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#1F2933;color:#fff;padding:10px 18px;border-radius:12px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none}
+  #toast.on{opacity:1}
+  @media (max-width:760px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:1fr}h1{font-size:26px}}
+</style>
+<script src="config.js"></script>
+<script src="track.js"></script>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<div id="toast" role="status"></div>
+<script>
+(function () {
+  const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const CFG = CV.CFG, SK = 'canvas:adm';
+  const toast = (t) => { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 2200); };
+  const copy = (t) => navigator.clipboard.writeText(t).then(() => toast('הועתק'), () => toast('לא ניתן להעתיק'));
+  const sess = { get() { try { return JSON.parse(sessionStorage.getItem(SK)); } catch (e) { return null; } }, set(v) { sessionStorage.setItem(SK, JSON.stringify(v)); }, del() { sessionStorage.removeItem(SK); } };
+  const back = '<a class="back" href="./">‹ חזרה</a>';
+
+  /* ---------- שם משתמש וסיסמה ---------- */
+  const credHash = (u, p) => CV.sha('canvas-cred:' + String(u).trim().toLowerCase() + ':' + p);
+  let remote = null;
+  async function fetchRemote(c) {
+    const u = CFG.STATS_URL + (CFG.STATS_URL.includes('?') ? '&' : '?') + 'action=stats&user=' + encodeURIComponent(c.u) + '&pass=' + encodeURIComponent(c.p) + '&_=' + Date.now();
+    return fetch(u).then((r) => r.json());
+  }
+  async function check(c) {
+    if (CFG.STATS_URL) {
+      const r = await fetchRemote(c).catch(() => null);
+      if (r && r.ok) { remote = r; return true; }
+      if (r && r.error === 'bad') return false;
+    }
+    const saved = CV.st.get('adminCred');
+    return saved ? saved === await credHash(c.u, c.p) : String(c.u).trim().toLowerCase() === 'admin' && c.p === '1234';
+  }
+  async function change(c, nu, np) {
+    if (!(await check(c))) return 'שם המשתמש או הסיסמה הנוכחיים שגויים';
+    if (CFG.STATS_URL) {
+      const r = await fetch(CFG.STATS_URL, { method: 'POST', body: JSON.stringify({ action: 'setpass', user: c.u, pass: c.p, newuser: nu, newpass: np }) }).then((x) => x.json()).catch(() => null);
+      if (!r || !r.ok) return 'לא ניתן לעדכן את הפרטים בגיליון. בדקו את החיבור ונסו שוב.';
+    }
+    CV.st.set('adminCred', await credHash(nu, np)); sess.set({ u: nu, p: np }); return '';
+  }
+
+  /* ---------- כניסה ---------- */
+  function pageLogin() {
+    $('#app').innerHTML = back + `<form id="lf" class="box login"><h1 style="font-size:26px;margin-top:4px">כניסת מנהל</h1>
+      <label class="f" for="lu">שם משתמש</label><input id="lu" class="inp" autocomplete="username" dir="auto" required>
+      <label class="f" for="lp">סיסמה</label><input id="lp" class="inp" type="password" autocomplete="current-password" required>
+      <p id="lerr" role="alert" style="color:var(--bad);min-height:1.4em;margin:8px 0"></p>
+      <button class="btn" type="submit">כניסה</button>
+      <p class="muted small">הכניסה מסמנת את המכשיר כמכשיר מנהל, והפעילות ממנו לא נספרת בסטטיסטיקה.</p></form>`;
+    $('#lu').focus();
+    $('#lf').onsubmit = async (e) => {
+      e.preventDefault(); const c = { u: $('#lu').value.trim(), p: $('#lp').value }, b = $('#lf button'); b.disabled = true; $('#lerr').textContent = '';
+      const ok = await check(c); b.disabled = false;
+      if (ok) { sess.set(c); if (!CV.isAdminDevice()) CV.setAdminDevice(true); pageStats(); } else { $('#lerr').textContent = 'שם המשתמש או הסיסמה שגויים'; $('#lp').select(); }
+    };
+  }
+
+  /* ---------- סיכום ---------- */
+  const fmtDay = (k) => { const [y, m, d] = String(k).split('-'); return d + '/' + m + '/' + y; };
+  const fmtDot = (k) => fmtDay(k).replace(/\//g, '.');
+  const fmtTime = (t) => { const d = new Date(+t); return fmtDot(CV.dayKey(d)) + ', ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+  async function aggregate(events, adminHashes) {
+    const adm = {}; events.forEach((e) => { if (e[3] === 'admin') adm[e[2]] = 1; else if (e[3] === 'unadmin') delete adm[e[2]]; });
+    if (CV.isAdminDevice()) adm[CV.deviceId()] = 1;
+    const H = {}; for (const e of events) if (e[3] === 'login') { const em = String(e[4]).toLowerCase(); if (em && !(em in H)) H[em] = adminHashes.includes(await CV.emailHash(em)); }
+    events = events.filter((e) => !adm[e[2]] && !(e[3] === 'login' && H[String(e[4]).toLowerCase()]));
+    const D = {}, devs = {}, srcDev = {}, users = {}, acts = {}, devTypes = {};
+    const day = (k) => D[k] || (D[k] = { vis: new Set(), neu: 0, opens: 0, icon: 0, inst: 0, reg: 0 });
+    let first = Infinity;
+    for (const e of events) {
+      const [t, dRaw, did, type, a, b, c] = e, d = typeof dRaw === 'string' && /^\d{4}-\d\d-\d\d$/.test(dRaw) ? dRaw : CV.dayKey(new Date(+t));
+      if (type !== 'admin' && type !== 'unadmin') first = Math.min(first, +t || Infinity);
+      if (type === 'open') {
+        const x = day(d); x.vis.add(did); x.opens++; if (String(c).includes('i')) x.icon++; if (String(c).includes('I')) x.inst++;
+        if (!devs[did]) { devs[did] = { first: d, src: a || 'direct' }; devTypes[b || '?'] = (devTypes[b || '?'] || 0) + 1; }
+        if (String(c).includes('n')) x.neu++;
+      } else if (type === 'install') day(d).inst++;
+      else if (type === 'login') {
+        const em = String(a).toLowerCase(); if (!em) continue;
+        const u = users[em] || (users[em] = { email: em, name: b, first: +t, firstDay: d, last: +t, count: 0 });
+        u.count++; u.last = Math.max(u.last, +t); if (+t < u.first) { u.first = +t; u.firstDay = d; } if (b) u.name = b;
+      } else if (type === 'act') acts[a] = (acts[a] || 0) + 1;
+    }
+    Object.values(users).forEach((u) => day(u.firstDay).reg++);
+    Object.values(devs).forEach((v) => { (srcDev[v.src] = srcDev[v.src] || []).push(v.first); });
+    return { D, devs, srcDev, users, acts, devTypes, first: first === Infinity ? Date.now() : first };
+  }
+  const SRC_HE = { direct: 'קישור ישיר (וואטסאפ, הודעה, מועדפים)', facebook: 'פייסבוק', 'facebook.com': 'פייסבוק', instagram: 'אינסטגרם', 'instagram.com': 'אינסטגרם', google: 'Google', 'google.com': 'חיפוש Google', 'google.co.il': 'חיפוש Google', whatsapp: 'וואטסאפ', newsletter: 'ניוזלטר', youtube: 'יוטיוב', 'youtube.com': 'יוטיוב', 'el-habriut.co.il': 'אתר המרכז לבריאות טבעית' };
+  const ACT_HE = { newDesign: 'עיצובים חדשים שנוצרו', tplUse: 'תבניות שנבחרו', export: 'הורדות (תמונה, PDF, סרטון)', present: 'הצגות במסך מלא', ai: 'שימוש בכלי AI' };
+  const ST_HE = { new: 'חדש', act: 'פעיל', off: 'לא פעיל' };
+  const DAY = 864e5;
+  const status = (u) => (Date.now() - u.first < 7 * DAY ? 'new' : Date.now() - u.last < 30 * DAY ? 'act' : 'off');
+  let filt = 'all';
+
+  async function pageStats(force) {
+    const c = sess.get(); if (!c) return pageLogin();
+    $('#app').innerHTML = back + '<h1>סטטיסטיקה - נתוני שימוש</h1><p class="muted">טוען נתונים...</p>';
+    let events = CV.st.get('evlog', []), isRemote = false, err = '';
+    if (CFG.STATS_URL) {
+      if (!remote || force) remote = await fetchRemote(c).catch(() => null);
+      if (remote && remote.ok) { events = remote.events || []; isRemote = true; }
+      else err = remote && remote.error === 'bad' ? 'הפרטים לא אושרו על ידי הגיליון.' : 'לא ניתן להתחבר לגיליון הסטטיסטיקה. מוצגים נתוני המכשיר הזה בלבד.';
+    }
+    const A = await aggregate(events, await adminHashes()), today = CV.dayKey();
+    const days30 = [...Array(30)].map((_, i) => CV.dayKey(new Date(Date.now() - i * DAY)));
+    const in30 = new Set(days30), in7 = new Set(days30.slice(0, 7));
+    const Z = () => ({ vis: new Set(), neu: 0, opens: 0, icon: 0, inst: 0, reg: 0 });
+    const T = A.D[today] || Z();
+    const allOpens = Object.values(A.D).reduce((a, v) => a + v.opens, 0), allInst = Object.values(A.D).reduce((a, v) => a + v.inst, 0);
+    const users = Object.values(A.users).sort((a, b) => b.first - a.first);
+    users.forEach((u) => { u.st = status(u); });
+    const cnt = { all: users.length, new: users.filter((u) => u.st === 'new').length, act: users.filter((u) => u.st === 'act').length, off: users.filter((u) => u.st === 'off').length };
+    const nDev = Object.keys(A.devs).length;
+    const kpi = (n, t, s) => `<div class="kpi"><b>${n}</b><span>${t}</span>${s ? `<small>${s}</small>` : ''}</div>`;
+    const bar = (v, m) => `<span class="sbar"><i style="width:${m ? Math.max(v ? 6 : 0, v / m * 100) : 0}%"></i></span>`;
+    const srcRows = Object.entries(A.srcDev).map(([s, ds]) => [s, ds.filter((d) => d === today).length, ds.filter((d) => in30.has(d)).length, ds.length]).sort((a, b) => b[3] - a[3]);
+    const srcMax = Math.max(1, ...srcRows.map((r) => r[3]));
+    const visMax = Math.max(1, ...days30.map((d) => (A.D[d] ? A.D[d].vis.size : 0)));
+    const top = (o, n = 10) => Object.entries(o || {}).sort((a, b) => b[1] - a[1]).slice(0, n);
+    const bars = (rows, lab) => { const m = Math.max(1, ...rows.map((r) => r[1])); return rows.length ? `<div class="bars">${rows.map(([k, v]) => `<div class="b"><span>${lab(k)}</span><span class="t"><i style="width:${v / m * 100}%"></i></span><b>${v}</b></div>`).join('')}</div>` : '<p class="muted">אין נתונים עדיין.</p>'; };
+    const userRow = (u) => `<tr data-em="${esc(u.email)}" data-st="${u.st}"><td dir="ltr" style="text-align:right">${esc(u.email)}</td><td>${esc(u.name || '')}</td><td>${fmtDot(u.firstDay)}</td><td>${fmtTime(u.last)} <span class="muted small">(${u.count === 1 ? 'כניסה אחת' : u.count + ' כניסות'})</span></td><td><span class="tag ${u.st}">${ST_HE[u.st]}</span></td></tr>`;
+    const site = location.origin + location.pathname.replace(/admin\.html$/, '');
+    const firstDay = CV.dayKey(new Date(A.first));
+
+    $('#app').innerHTML = back + `<h1>סטטיסטיקה - נתוני שימוש</h1>
+    <p class="muted" style="margin-top:0">נתונים מ-${fmtDay(firstDay)} ועד היום · עודכן ${fmtTime(Date.now())}</p>
+    ${CV.isAdminDevice() ? '<div class="alert">✓ המכשיר הזה מזוהה כמכשיר מנהל: הכניסות שלך ממנו לא נספרות. <button class="linkbtn" id="unAdmin">ביטול הסימון</button></div>' : '<div class="alert warn">המכשיר הזה אינו מסומן כמכשיר מנהל, והפעילות ממנו נספרת. <button class="linkbtn" id="reAdmin">סימון כמכשיר מנהל</button></div>'}
+    ${isRemote ? '<div class="alert">📊 מחובר לגיליון הסטטיסטיקה: מוצגים נתוני כל המשתמשים מכל המכשירים.</div>' : `<div class="alert warn">${err ? esc(err) : 'מצב מקומי: מוצגים נתוני המכשיר הזה בלבד. כדי לראות את כל המשתמשים ואת כל המיילים של הנרשמים, יש לחבר גיליון Google (הוראות בתחתית העמוד).'}</div>`}
+    ${CFG.GOOGLE_CLIENT_ID ? '' : '<div class="alert warn">הכניסה עם Google עדיין לא הופעלה, ולכן האפליקציה פתוחה לכולם בלי כניסה. הוראות בתחתית העמוד.</div>'}
+    <div class="kpis">${kpi(nDev, 'מבקרים (מכשירים)', 'מכשירים שונים שפתחו את האפליקציה')}${kpi(allInst, 'התקנות', 'התקינו, או פתחו מהאייקון במסך הבית')}${kpi(users.length, 'נרשמו', 'נכנסו עם Google בפעם הראשונה')}${kpi(allOpens, 'פתיחות', 'סך כל הכניסות לאפליקציה')}</div>
+    <h2>היום</h2>
+    <div class="kpis">${kpi(T.vis.size, 'מבקרים היום')}${kpi(T.neu, 'מבקרים חדשים')}${kpi(T.inst, 'התקנות חדשות')}${kpi(T.opens, 'פתיחות')}</div>
+    <h2>מאיפה הגיעו מבקרים חדשים</h2>
+    <div class="box tblw"><table><thead><tr><th>מקור</th><th>היום</th><th>30 יום</th><th>מההתחלה</th><th>אחוז</th></tr></thead><tbody>
+    ${srcRows.length ? srcRows.map((r) => `<tr><td>${esc(SRC_HE[r[0]] || r[0])}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]} ${bar(r[3], srcMax)}</td><td>${Math.round(r[3] / Math.max(1, nDev) * 100)}%</td></tr>`).join('') : '<tr><td colspan="5" class="muted">אין נתונים עדיין.</td></tr>'}
+    </tbody></table><p class="muted small">טיפ: כשמשתפים קישור, הוסיפו לו ‎?src=facebook‎ (או כל שם אחר), כך: <span dir="ltr">${esc(site)}?src=facebook</span></p></div>
+    <h2>30 הימים האחרונים</h2>
+    <div class="box tblw"><table><thead><tr><th>תאריך</th><th>מבקרים</th><th>חדשים</th><th>פתיחות</th><th>מהאייקון</th><th>התקנות</th><th>נרשמו</th></tr></thead><tbody>
+    ${days30.filter((d) => d >= firstDay).map((d) => { const x = A.D[d] || Z(); return `<tr${d === today ? ' class="today"' : ''}><td>${fmtDay(d)}</td><td>${x.vis.size} ${bar(x.vis.size, visMax)}</td><td>${x.neu}</td><td>${x.opens}</td><td>${x.icon}</td><td>${x.inst}</td><td>${x.reg}</td></tr>`; }).join('')}
+    </tbody></table></div>
+    <p class="muted small"><b>איך סופרים:</b> כל מכשיר מקבל מזהה אקראי ואנונימי. לא נשמרים כתובות IP או תוכן העיצובים. "מבקר" הוא מכשיר שפתח את האפליקציה. "פתיחה" נספרת לכל היותר פעם ב-10 דקות לכל מכשיר. "התקנה" היא הפעם הראשונה שמכשיר פתח את האפליקציה מהאייקון במסך הבית (או אישר התקנה). "מקור" נקבע בביקור הראשון של המכשיר: לפי הקישור (למשל ‎?src=facebook‎) או לפי האתר שממנו הגיעו. וואטסאפ והודעות לא מוסרים את המקור, ולכן נספרים כ"קישור ישיר". "נרשמו" הם מי שנכנסו עם Google בפעם הראשונה באותו יום. מכשירי מנהל וחשבון המנהל לא נספרים.</p>
+    <h2>נרשמים</h2>
+    <div class="kpis k3">${kpi(users.length, 'נרשמו בסך הכול')}${kpi(users.filter((u) => in7.has(u.firstDay)).length, 'נרשמו ב-7 הימים האחרונים')}${kpi(users.filter((u) => in30.has(u.firstDay)).length, 'נרשמו ב-30 הימים האחרונים')}</div>
+    <div class="box">
+     <div class="ubar"><div><div class="f" style="margin-top:0">הצגה</div><div class="segs" role="group" aria-label="סינון נרשמים">${[['all', 'הכול'], ['new', 'חדשים'], ['act', 'פעילים'], ['off', 'לא פעילים']].map(([k, l]) => `<button data-f="${k}" aria-pressed="${filt === k}">${l}<small>${cnt[k]}</small></button>`).join('')}</div></div>
+      <div style="flex:1;min-width:220px"><label class="f" for="usq" style="margin-top:0">חיפוש לפי אימייל או שם</label><input id="usq" class="inp" type="search" dir="auto" autocomplete="off"></div>
+      <div class="btns"><button class="btn ghost" id="ucopy">העתקת המיילים</button><button class="btn ghost" id="ucsv">הורדה לאקסל (CSV)</button><button class="btn sec" id="srefresh">↻ רענון</button></div></div>
+     <div class="tblw"><table id="utbl"><thead><tr><th>אימייל</th><th>שם</th><th>כניסה ראשונה</th><th>כניסה אחרונה</th><th>מצב</th></tr></thead><tbody>
+     ${users.length ? users.map(userRow).join('') : '<tr><td colspan="5" class="muted">עדיין אין נרשמים.</td></tr>'}
+     </tbody></table></div><p class="muted small" id="ucount"></p>
+     <p class="muted small">"חדש": נרשם ב-7 הימים האחרונים. "פעיל": נכנס ב-30 הימים האחרונים. "לא פעיל": לא נכנס יותר מ-30 יום.</p></div>
+    <h2>שימוש באפליקציה</h2>
+    <div class="two"><div class="box"><h3 style="margin-top:0">פעולות</h3>${bars(top(A.acts, 20), (k) => esc(ACT_HE[k] || k))}</div><div class="box"><h3 style="margin-top:0">סוגי מכשירים</h3>${bars(top(A.devTypes), esc)}</div></div>
+    <h2>🔒 שינוי שם משתמש וסיסמה</h2>
+    <form id="pwf" class="box" style="max-width:480px">
+     <label class="f" for="pw0">סיסמה נוכחית</label><input id="pw0" class="inp" type="password" autocomplete="current-password" required>
+     <label class="f" for="nu">שם משתמש</label><input id="nu" class="inp" autocomplete="username" dir="auto" required value="${esc(c.u)}">
+     <label class="f" for="pw1">סיסמה חדשה</label><input id="pw1" class="inp" type="password" autocomplete="new-password" minlength="4" required>
+     <label class="f" for="pw2">אימות הסיסמה החדשה</label><input id="pw2" class="inp" type="password" autocomplete="new-password" minlength="4" required>
+     <p id="pwerr" role="alert" style="min-height:1.4em;color:var(--bad)"></p>
+     <button class="btn" type="submit">שמירה</button>
+     <p class="muted small">${CFG.STATS_URL ? 'הפרטים נשמרים בגיליון, ותקפים בכל המכשירים.' : 'במצב מקומי הפרטים נשמרים במכשיר הזה. אחרי חיבור הגיליון הם יישמרו בגיליון ויהיו תקפים בכל המכשירים (שם המשתמש והסיסמה בגיליון מתחילים כ-admin ו-1234).'}</p>
+    </form>
+    <details class="box"><summary><b>הפעלת הכניסה עם Google</b> ${CFG.GOOGLE_CLIENT_ID ? '(פועלת)' : '(לא פועלת)'}</summary>
+     <ol><li>אפשר להשתמש באותו מזהה של "צמחי מרפא": ב-<span dir="ltr">console.cloud.google.com</span> ← APIs &amp; Services ← Credentials, פותחים את ה-OAuth Client ID של האפליקציה.</li>
+     <li>תחת <b>Authorized JavaScript origins</b> מוסיפים את הכתובת <code dir="ltr">${esc(location.origin)}</code> ושומרים.</li>
+     <li>מעתיקים את ה-Client ID (מסתיים ב-<span dir="ltr">apps.googleusercontent.com</span>) ומדביקים אותו בקובץ <b>config.js</b>, בשורה <code dir="ltr">GOOGLE_CLIENT_ID: ''</code>.</li>
+     <li>מרגע זה כל מי שפותח את האפליקציה יצטרך להיכנס עם Google. המייל שלך מזוהה כמנהל, והכניסות שלך לא נספרות.</li></ol></details>
+    <details class="box"><summary><b>חיבור גיליון Google לסטטיסטיקה משותפת ולרשימת המיילים</b> ${isRemote ? '(מחובר)' : '(לא מחובר)'}</summary>
+     <ol><li>צרו גיליון Google חדש (<span dir="ltr">sheets.new</span>), למשל בשם "Canvas - סטטיסטיקה".</li>
+     <li>בתפריט: הרחבות ← Apps Script. מחקו את הקוד שמופיע, והדביקו את הקוד מהכפתור למטה. שמרו.</li>
+     <li>לחצו "פריסה" ← "פריסה חדשה" ← סוג: "אפליקציית אינטרנט". הפעלה בתור: <b>אני</b>. גישה: <b>כל אחד</b>. לחצו "פריסה" ואשרו את ההרשאות.</li>
+     <li>העתיקו את כתובת ה-Web App (מסתיימת ב-exec) והדביקו אותה בקובץ <b>config.js</b>, בשורה <code dir="ltr">STATS_URL: ''</code>.</li>
+     <li>שם המשתמש והסיסמה ההתחלתיים בגיליון הם admin ו-1234. החליפו אותם מיד בטופס שלמעלה.</li></ol>
+     <p class="muted small">המיילים נשמרים רק בגיליון שלכם.</p>
+     <button class="btn ghost" id="gscopy">העתקת קוד ה-Apps Script</button></details>
+    <div class="btns" style="margin-top:16px"><button class="btn ghost" id="sjson">העתקת הנתונים (JSON)</button><button class="btn bad" id="sreset">מחיקת הנתונים המקומיים</button><button class="btn sec" id="sout">יציאה ממצב מנהל</button></div>`;
+
+    const flt = () => { const qv = $('#usq').value.trim().toLowerCase(); let n = 0; $$('#utbl tbody tr[data-em]').forEach((tr) => { const on = (filt === 'all' || tr.dataset.st === filt) && (!qv || tr.textContent.toLowerCase().includes(qv)); tr.hidden = !on; if (on) n++; }); $('#ucount').textContent = n + ' נרשמים מוצגים'; };
+    flt(); $('#usq').oninput = flt;
+    $$('.segs [data-f]').forEach((b) => { b.onclick = () => { filt = b.dataset.f; $$('.segs [data-f]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); flt(); }; });
+    const visible = () => users.filter((u) => { const tr = $(`#utbl tr[data-em="${CSS.escape(u.email)}"]`); return tr && !tr.hidden; });
+    $('#ucopy').onclick = () => { const l = visible(); if (!l.length) { toast('אין מיילים להעתקה'); return; } copy(l.map((u) => u.email).join(', ')); };
+    $('#ucsv').onclick = () => {
+      const l = visible(); if (!l.length) { toast('אין נרשמים להורדה'); return; }
+      const qq = (v) => '"' + String(v).replace(/"/g, '""') + '"';
+      const csv = '\ufeff' + [['אימייל', 'שם', 'כניסה ראשונה', 'כניסה אחרונה', 'מספר כניסות', 'מצב'].map(qq).join(','), ...l.map((u) => [u.email, u.name || '', fmtDot(u.firstDay), fmtTime(u.last), u.count, ST_HE[u.st]].map(qq).join(','))].join('\r\n');
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = 'canvas-users-' + CV.dayKey() + '.csv'; document.body.appendChild(a); a.click(); a.remove(); toast('הקובץ ירד');
+    };
+    $('#srefresh').onclick = () => { $('#srefresh').disabled = true; pageStats(true).then(() => toast('הנתונים עודכנו')); };
+    const ua = $('#unAdmin'); if (ua) ua.onclick = () => { CV.setAdminDevice(false); toast('הסימון בוטל: הפעילות מהמכשיר תיספר'); pageStats(); };
+    const ra = $('#reAdmin'); if (ra) ra.onclick = () => { CV.setAdminDevice(true); toast('המכשיר סומן כמכשיר מנהל'); pageStats(); };
+    $('#pwf').onsubmit = async (e) => {
+      e.preventDefault(); const p0 = $('#pw0').value, nu = $('#nu').value.trim(), p1 = $('#pw1').value, p2 = $('#pw2').value, er = $('#pwerr'); er.style.color = 'var(--bad)';
+      if (!nu) { er.textContent = 'צריך שם משתמש'; return; }
+      if (p1.length < 4) { er.textContent = 'הסיסמה החדשה צריכה לכלול לפחות 4 תווים'; return; }
+      if (p1 !== p2) { er.textContent = 'אימות הסיסמה אינו תואם'; return; }
+      er.textContent = 'שומר...'; const r = await change({ u: sess.get().u, p: p0 }, nu, p1);
+      if (r) { er.textContent = r; return; }
+      e.target.reset(); $('#nu').value = nu; er.style.color = 'var(--gd)'; er.textContent = '✓ הפרטים עודכנו'; toast('הפרטים עודכנו');
+    };
+    $('#gscopy').onclick = () => fetch('stats-apps-script.gs', { cache: 'no-store' }).then((r) => r.text()).then(copy).catch(() => toast('לא ניתן לטעון את הקוד'));
+    $('#sjson').onclick = () => copy(JSON.stringify({ remote: isRemote, events }, null, 1));
+    $('#sreset').onclick = () => { if (confirm('יימחקו נתוני הסטטיסטיקה השמורים במכשיר הזה.' + (isRemote ? ' הנתונים בגיליון לא יימחקו.' : '') + ' להמשיך?')) { CV.st.del('evlog'); toast('הנתונים המקומיים נמחקו'); pageStats(); } };
+    $('#sout').onclick = () => { sess.del(); remote = null; location.href = './'; };
+  }
+  async function adminHashes() { return ['062c764a49a58eb18649a09af7bdadeda2c1cd494d2531c8d6bc2e95778cc55f']; }
+
+  if (sess.get()) pageStats(); else pageLogin();
+})();
+</script>
+</body>
+</html>
