@@ -146,7 +146,7 @@ input[type=range]{width:100%;accent-color:var(--ink)}
 .spin{width:20px;height:20px;border-radius:50%;border:3px solid #C9BCF5;border-top-color:#6D4AFF;animation:sp 0.8s linear infinite;flex:0 0 20px}@keyframes sp{to{transform:rotate(360deg)}}
 .adjrow{display:grid;grid-template-columns:1fr auto;align-items:center;margin-top:6px}.adjrow input{grid-column:1/3}.adjv{font-size:12px;color:var(--muted);direction:ltr}
 .tplcats{flex-wrap:nowrap!important;overflow-x:auto;padding-bottom:6px;scrollbar-width:thin}.tplcats .chip{flex:0 0 auto;white-space:nowrap}
-.tplgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;align-items:start}.tplc{display:flex;flex-direction:column;gap:4px}
+.tplgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}.tplc{display:flex;flex-direction:column;gap:4px;min-width:0}.tplb{min-width:0;max-width:100%}
 .tplb{border:1px solid #E4E7EB;border-radius:10px;padding:0;overflow:hidden;background:#fff;cursor:pointer;display:block;width:100%}.tplb:hover{box-shadow:0 0 0 2px #F2A541}
 .tpv{position:relative;overflow:hidden;margin:auto}.tpv>div{position:absolute;left:0;top:0;transform-origin:0 0;overflow:hidden}.tpv .fph{display:none}
 .tpln{display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:12px;color:var(--muted)}.tpln span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -5499,8 +5499,9 @@ function tplWithPhotos(B, T) {
   return B.els.map((e) => { if (e.t !== 'frame' || !e.pq) return e; const p = tplPhoto(e.pq, hashS(T.id + e._k)); return p ? { ...e, src: p.thumb, ir: p.h / p.w, _ph: p } : e; });
 }
 const tplPrevCache = new Map();
+function tplTW() { const sd = $('#side'), cw = sd ? sd.clientWidth : 300; return Math.max(90, Math.min(138, Math.floor((cw - 32 - 10) / 2) - 2)); }
 function tplPreview(T, tw) {
-  const B = tplBuild(T), els = tplWithPhotos(B, T), key = T.id + els.map((e) => e.src || '').join('|');
+  const B = tplBuild(T), els = tplWithPhotos(B, T), key = tw + ':' + T.id + els.map((e) => e.src || '').join('|');
   let h = tplPrevCache.get(key);
   if (!h) { const k = tw / B.U.w; h = `<div class="tpv" style="width:${tw}px;height:${Math.round(B.U.h * k)}px"><div style="width:${B.U.w}px;height:${B.U.h}px;transform:scale(${k});background:${esc(bgCss(B.bg))}">${els.map((e) => { const n = elNode(mk(e), true); n.style.pointerEvents = 'none'; return n.outerHTML; }).join('')}</div></div>`; tplPrevCache.set(key, h); }
   return h;
@@ -5513,7 +5514,7 @@ function tplList() {
 function tplGridHtml() {
   const l = tplList(), lim = S.tplLim || 24;
   if (!l.length) return '<p class="note">לא נמצאו תבניות. נסו מילה אחרת או קטגוריה אחרת.</p>';
-  return `<p class="note" style="margin:0 0 6px"><b>${l.length.toLocaleString('he-IL')}</b> תבניות בפורמט הזה</p><div class="tplgrid">${l.slice(0, lim).map((T) => `<div class="tplc"><button class="tplb" data-act="tplUse" data-arg="${T.id}" title="${esc(T.name)}">${tplPreview(T, 138)}</button><div class="tpln"><span>${esc(T.name)}</span><button class="btn sm icn" data-act="tplNew" data-arg="${T.id}" title="הוספה כדף חדש" aria-label="הוספת ${esc(T.name)} כדף חדש">+</button></div></div>`).join('')}</div>`
+  return `<p class="note" style="margin:0 0 6px"><b>${l.length.toLocaleString('he-IL')}</b> תבניות בפורמט הזה</p><div class="tplgrid">${l.slice(0, lim).map((T) => `<div class="tplc"><button class="tplb" data-act="tplUse" data-arg="${T.id}" title="${esc(T.name)}">${tplPreview(T, tplTW())}</button><div class="tpln"><span>${esc(T.name)}</span><button class="btn sm icn" data-act="tplNew" data-arg="${T.id}" title="הוספה כדף חדש" aria-label="הוספת ${esc(T.name)} כדף חדש">+</button></div></div>`).join('')}</div>`
     + (l.length > lim ? `<button class="btn wide" style="margin-top:8px" data-act="tplMore">עוד תבניות (${l.length - lim})</button>` : '');
 }
 function templatesHtml() {
@@ -6113,7 +6114,7 @@ A.installApp = async () => {
 };
 
 /* ---------- גרסה ועדכונים ---------- */
-const APP_VERSION = '1.26.0';
+const APP_VERSION = '1.26.1';
 const verNum = (v) => String(v).split('.').map((x) => +x || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 const UPD = { ver: null, files: null, dismissed: null, last: 0 };
