@@ -516,7 +516,8 @@ dialog h2{margin:0 0 6px;font-family:Rubik,"Segoe UI",sans-serif;font-size:20px}
   <button class="btn primary" data-act="closeDlg" data-arg="dlgHelp">סגירה</button>
 </dialog>
 <input type="file" id="fileImg" accept="image/*" multiple hidden>
-<input type="file" id="fileDoc" accept=".json,application/json" hidden>
+<input type="file" id="fileDoc" accept=".json,application/json,.pptx,.potx,.ppsx" hidden>
+<input type="file" id="filePptx" accept=".pptx,.potx,.ppsx,application/vnd.openxmlformats-officedocument.presentationml.presentation" hidden>
 
 <dialog id="dlgExport" aria-labelledby="hExp">
   <h2 id="hExp">ייצוא העיצוב</h2>
@@ -920,12 +921,13 @@ async function saveFile() {
 async function openFile() {
   try {
     let file;
-    if (window.showOpenFilePicker) { const [h] = await window.showOpenFilePicker({ types: [{ description: 'עיצוב Canvas', accept: { 'application/json': ['.json'] } }] }); file = await h.getFile(); S._pendingHandle = h; }
+    if (window.showOpenFilePicker) { const [h] = await window.showOpenFilePicker({ types: [{ description: 'עיצוב Canvas', accept: { 'application/json': ['.json'] } }, { description: 'מצגת PowerPoint', accept: { 'application/vnd.openxmlformats-officedocument.presentationml.presentation': ['.pptx', '.potx', '.ppsx'] } }] }); file = await h.getFile(); S._pendingHandle = h; }
     else { $('#fileDoc').click(); return; }
     await readDocFile(file);
   } catch (e) { if (e.name !== 'AbortError') toast('לא ניתן לפתוח את הקובץ: ' + e.message); }
 }
 async function readDocFile(file) {
+  if (/\.(pptx|potx|ppsx)$/i.test(file.name)) { S._pendingHandle = null; return importPptx(file); }
   try {
     const d = JSON.parse(await file.text());
     if (d.app !== 'mishtach' || !Array.isArray(d.pages) || !d.w || !d.h) throw new Error('זה לא קובץ עיצוב של Canvas');
@@ -1515,7 +1517,7 @@ function mi(act, label, arg, kbd, extra) { return `<button role="menuitem" data-
 function menuHtml(k) {
   const L = (t) => `<div class="mlabel">${t}</div>`;
   const e = selEl(), dis = e ? '' : 'disabled';
-  if (k === 'file') return mi('showHome', 'דף הבית') + (installEvt && !IS_APP ? mi('installApp', 'התקנה כאפליקציה במחשב') : '') + mi('newDesign', 'עיצוב חדש…') + mi('openFile', 'פתיחת קובץ עיצוב…') + mi('designs', 'העיצובים שלי') + '<hr>' + L('תיקיית עבודה') + (FS.dir ? (FS.ok ? `<p class="note" style="padding:0 10px;margin:2px 0 4px">שומר אוטומטית ל: <b>${esc(FS.name)}</b></p>` : mi('connectFolder', 'חיבור לתיקייה "' + esc(FS.name) + '"')) + mi('pickFolder', 'החלפת תיקיית העבודה…') + mi('disconnectFolder', 'ניתוק תיקיית העבודה') : mi('pickFolder', 'בחירת תיקיית עבודה…')) + '<hr>' + mi('saveFile', 'שמירה לקובץ', null, 'Ctrl+S') + mi('saveAs', 'שמירה בשם…') + '<hr>' + mi('openExport', 'הורדה (PNG, JPEG, PDF)…') + mi('printAll', 'הדפסה…') + '<hr>' + mi('openResize', 'שינוי גודל…') + `<hr><div class="ver">Canvas · גרסה ${APP_VERSION}</div>`;
+  if (k === 'file') return mi('showHome', 'דף הבית') + (installEvt && !IS_APP ? mi('installApp', 'התקנה כאפליקציה במחשב') : '') + mi('newDesign', 'עיצוב חדש…') + mi('openFile', 'פתיחת קובץ עיצוב…') + mi('importPptx', 'ייבוא מצגת PowerPoint…') + mi('designs', 'העיצובים שלי') + '<hr>' + L('תיקיית עבודה') + (FS.dir ? (FS.ok ? `<p class="note" style="padding:0 10px;margin:2px 0 4px">שומר אוטומטית ל: <b>${esc(FS.name)}</b></p>` : mi('connectFolder', 'חיבור לתיקייה "' + esc(FS.name) + '"')) + mi('pickFolder', 'החלפת תיקיית העבודה…') + mi('disconnectFolder', 'ניתוק תיקיית העבודה') : mi('pickFolder', 'בחירת תיקיית עבודה…')) + '<hr>' + mi('saveFile', 'שמירה לקובץ', null, 'Ctrl+S') + mi('saveAs', 'שמירה בשם…') + '<hr>' + mi('openExport', 'הורדה (PNG, JPEG, PDF)…') + mi('printAll', 'הדפסה…') + '<hr>' + mi('openResize', 'שינוי גודל…') + `<hr><div class="ver">Canvas · גרסה ${APP_VERSION}</div>`;
   if (k === 'edit') return mi('undo', 'ביטול', null, 'Ctrl+Z', S.past.length ? '' : 'disabled') + mi('redo', 'חידוש', null, 'Ctrl+Shift+Z', S.future.length ? '' : 'disabled') + '<hr>' + mi('copySel', 'העתקה', null, 'Ctrl+C', dis) + mi('pasteClip', 'הדבקה', null, 'Ctrl+V', S.clip ? '' : 'disabled') + mi('dup', 'שכפול', null, 'Ctrl+D', selIds().length ? '' : 'disabled') + mi('del', 'מחיקה', null, 'Delete', selIds().length ? '' : 'disabled') + '<hr>' + mi('selectAll', 'בחירת הכול', null, 'Ctrl+A') + mi('groupSel', 'קיבוץ', null, 'Ctrl+G', S.ms.length > 1 ? '' : 'disabled') + mi('ungroup', 'פירוק קבוצה', null, 'Ctrl+Shift+G', e && e.t === 'group' ? '' : 'disabled') + '<hr>' + viewMenuHtml(L) + '<hr>' + mi(S.propsOpen ? 'closeProps' : 'openProps', S.propsOpen ? 'הסתרת חלונית המאפיינים' : 'הצגת חלונית המאפיינים') + mi('help', 'קיצורי מקלדת');
   if (k === 'present') return L('הצגה במסך מלא') + mi('present', 'מהדף הנוכחי', 'cur') + mi('present', 'מההתחלה', 'start') + mi('present', 'עם הערות לדובר', 'notes') + mi('present', 'הצגה אוטומטית', 'auto') + `<p class="note" style="padding:0 10px;margin:4px 0">את זמן ההצגה של כל דף קובעים ב"משך זמן" שבתחתית.</p>`;
   if (k === 'share') return L('הכול נשאר במחשב שלך') + mi('openExport', 'הורדה (PNG, JPEG, PDF)…') + mi('saveFile', 'שמירה לקובץ עיצוב', null, 'Ctrl+S') + mi('printAll', 'הדפסה…') + '<hr>' + mi('present', 'הצגה במסך מלא', 'start');
@@ -1942,7 +1944,7 @@ document.addEventListener('drop', async (ev) => {
   const files = [...ev.dataTransfer.files]; if (!files.length) return; ev.preventDefault();
   const d = $('#drop'); if (d) d.classList.remove('over');
   const fr = ev.target.closest && ev.target.closest('.el.frame[data-id]'); if (fr && files[0].type.startsWith('image/')) { fr.classList.remove('dropover'); const r = await readImage(files[0]); if (r) { fillFrame(fr.dataset.id, r.src, r.w, r.h, r.nm); S.sel = fr.dataset.id; render(); } return; }
-  for (const f of files) { if (f.name.endsWith('.json')) await readDocFile(f); else await importImage(f); }
+  for (const f of files) { if (/\.(json|pptx|potx|ppsx)$/i.test(f.name)) await readDocFile(f); else await importImage(f); }
 });
 void vp;
 
@@ -2150,6 +2152,7 @@ const H = { items: [], filt: 'all', q: '' };
 const sizeIdx = (n) => SIZES.findIndex((z) => z.name === n);
 const QUICK = [
   ['new', 'עיצוב חדש', '', '#1F2933', 'M12 5v14M5 12h14'],
+  ['pptx', 'ייבוא PowerPoint', '', 'linear-gradient(135deg,#C43E1C,#E8833A)', 'M4 4h11l5 5v11H4zM9 16V10h2.5a2 2 0 0 1 0 4H9'],
   ['פוסט לאינסטגרם (ריבועי)', 'פוסט לאינסטגרם', '1080×1080', 'linear-gradient(135deg,#F58529,#C13584 60%,#7C5CBF)', 'M4 4h16v16H4zM12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7M17 7h.01'],
   ['סטורי לאינסטגרם', 'סטורי', '1080×1920', 'linear-gradient(135deg,#E1306C,#F2A541)', 'M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM11 18h2'],
   ['פוסט לפייסבוק', 'פוסט לפייסבוק', '1080×1080', '#1877F2', 'M14 8h3V4h-3a4 4 0 0 0-4 4v3H7v4h3v7h4v-7h3l1-4h-4V8z'],
@@ -2180,7 +2183,7 @@ const HCATS = [
 const ltrNum = (t) => esc(t).replace(/(\d+×\d+)/g, '<span dir="ltr">$1</span>');
 function hSvg(d) { return `<svg class="i" viewBox="0 0 24 24">${d.split(/(?=M)/).map((x) => `<path d="${x}"/>`).join('')}</svg>`; }
 function quickHtml() {
-  return QUICK.map(([k, l, sz, bg, d]) => { const i = sizeIdx(k); const act = k === 'new' ? 'data-act="newDesign"' : k === 'custom' ? 'data-act="hCustom"' : `data-act="hCreate" data-arg="${i}"`;
+  return QUICK.map(([k, l, sz, bg, d]) => { const i = sizeIdx(k); const act = k === 'new' ? 'data-act="newDesign"' : k === 'pptx' ? 'data-act="importPptx"' : k === 'custom' ? 'data-act="hCustom"' : `data-act="hCreate" data-arg="${i}"`;
     return `<button class="hq" ${act}><span class="ico" style="background:${bg}">${hSvg(d)}</span>${esc(l)}${sz ? `<small>${ltrNum(sz)}</small>` : ''}</button>`; }).join('');
 }
 function catsHtml() {
@@ -2454,7 +2457,7 @@ const mmul = (a, b) => [a[0] * b[0] + a[2] * b[1], a[1] * b[0] + a[3] * b[1], a[
 function rotAbout(deg, cx, cy) { const r = deg * Math.PI / 180, c = Math.cos(r), s = Math.sin(r); return [c, s, -s, c, cx - c * cx + s * cy, cy - s * cx - c * cy]; }
 const fitBox = (w, h, vb) => { const s = Math.min(w, h) / vb; return [s, 0, 0, s, (w - vb * s) / 2, (h - vb * s) / 2]; };
 const PRIM = {
-  shape: (e) => { const s = SHAPES[e.sh] || SHAPES.rect; return [{ d: s[1], m: [e.w / 100, 0, 0, e.h / 100, 0, 0], fill: e.fill, stroke: e.sw > 0 ? e.stroke || '#1F2933' : null, sw: e.sw || 0, fr: s[3] ? 'evenodd' : null }]; },
+  shape: (e) => { const s = e.pd ? [0, e.pd, 0, 1] : SHAPES[e.sh] || SHAPES.rect, fx = e.flip ? e.flip[0] : 1, fy = e.flip ? e.flip[1] : 1; return [{ d: s[1], m: [fx * e.w / 100, 0, 0, fy * e.h / 100, fx < 0 ? e.w : 0, fy < 0 ? e.h : 0], fill: e.fill, stroke: e.sw > 0 ? e.stroke || '#1F2933' : null, sw: e.sw || 0, fr: s[3] ? 'evenodd' : null }]; },
   icon: (e) => { const m = fitBox(e.w, e.h, 24); const d = e.d || (ICONS2[e.ic] || ICONS2.star)[1]; return [e.filled ? { d, m, fill: e.stroke } : { d, m, fill: 'none', stroke: e.stroke, sw: (e.isw || 2) * m[0] }]; },
   ill: (e) => { const it = ILLS[e.ill] || ILLS.sun; const m = fitBox(e.w, e.h, 100); return it[2].map(([d, f, s, sw, r, tx, ty]) => ({ d, m: r || tx || ty ? mmul(m, mmul([1, 0, 0, 1, tx || 0, ty || 0], rotAbout(r || 0, 50, 50))) : m, fill: f === 'A' ? e.fill : f || 'none', stroke: s ? (s === 'A' ? e.fill : s) : null, sw: (sw || 0) * m[0] })); },
   line: (e) => {
@@ -4014,6 +4017,333 @@ Object.assign(A, {
 });
 Object.assign(IN, { tplQ: (v) => { S.tplQ = v; S.tplLim = 24; tplRefresh(); } });
 
+/* ---------- ייבוא PowerPoint (.pptx) - הכול נקרא במחשב, שום דבר לא נשלח ---------- */
+async function unzipIndex(buf) {
+  const u8 = new Uint8Array(buf), dv = new DataView(buf); let eo = -1;
+  for (let i = u8.length - 22; i >= Math.max(0, u8.length - 66000); i--) if (dv.getUint32(i, true) === 0x06054b50) { eo = i; break; }
+  if (eo < 0) throw new Error('הקובץ אינו קובץ PowerPoint תקין');
+  const n = dv.getUint16(eo + 10, true); let p = dv.getUint32(eo + 16, true); const files = {}; const td = new TextDecoder();
+  for (let i = 0; i < n; i++) {
+    if (dv.getUint32(p, true) !== 0x02014b50) break;
+    const method = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true), nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), off = dv.getUint32(p + 42, true);
+    files[td.decode(u8.subarray(p + 46, p + 46 + nl))] = { method, csize, off }; p += 46 + nl + xl + cl;
+  }
+  const cache = {};
+  const bytes = async (name) => {
+    const f = files[name]; if (!f) return null; if (cache[name]) return cache[name];
+    const lo = f.off, start = lo + 30 + dv.getUint16(lo + 26, true) + dv.getUint16(lo + 28, true), raw = u8.subarray(start, start + f.csize);
+    let out = raw;
+    if (f.method === 8) out = new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+    else if (f.method !== 0) throw new Error('שיטת דחיסה לא נתמכת');
+    return (cache[name] = out);
+  };
+  const text = async (name) => { const b = await bytes(name); return b ? td.decode(b) : null; };
+  const xml = async (name) => { const t = await text(name); return t ? new DOMParser().parseFromString(t, 'application/xml') : null; };
+  return { files, bytes, xml };
+}
+const xk = (el, ln) => el ? [...el.children].find((c) => c.localName === ln) || null : null;
+const xks = (el, ln) => el ? [...el.children].filter((c) => c.localName === ln) : [];
+const xd = (el, ln) => el ? el.getElementsByTagNameNS('*', ln)[0] || null : null;
+const xp = (el, ...path) => path.reduce((e, n) => xk(e, n), el);
+const xa = (el, a, d) => { const v = el && el.getAttribute(a); return v == null ? d : v; };
+const xn = (el, a, d) => { const v = el && el.getAttribute(a); return v == null ? d : +v; };
+function pathJoin(base, rel) {
+  if (rel.startsWith('/')) return rel.slice(1);
+  const parts = base.split('/'); parts.pop();
+  rel.split('/').forEach((s) => { if (s === '..') parts.pop(); else if (s !== '.') parts.push(s); });
+  return parts.join('/');
+}
+async function relsOf(z, part) {
+  const i = part.lastIndexOf('/'), doc = await z.xml(part.slice(0, i) + '/_rels/' + part.slice(i + 1) + '.rels'), out = {};
+  if (doc) [...doc.getElementsByTagNameNS('*', 'Relationship')].forEach((r) => { out[r.getAttribute('Id')] = { t: r.getAttribute('Target'), type: (r.getAttribute('Type') || '').split('/').pop(), ext: r.getAttribute('TargetMode') === 'External', p: r.getAttribute('TargetMode') === 'External' ? null : pathJoin(part, r.getAttribute('Target')) }; });
+  return out;
+}
+const relByType = (rels, type) => Object.values(rels).find((r) => r.type === type);
+/* צבעים */
+const pRgbHsl = (r, g, b) => { r /= 255; g /= 255; b /= 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn; let h = 0, s = 0; if (d) { s = d / (1 - Math.abs(2 * l - 1)); h = mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; } return [h * 60, s, l]; };
+const pHslRgb = (h, s, l) => { const a = s * Math.min(l, 1 - l), f = (n) => { const k = (n + h / 30) % 12; return (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1))) * 255; }; return [f(0), f(8), f(4)]; };
+const PPT_PRST = { black: '#000000', white: '#FFFFFF', red: '#FF0000', green: '#008000', blue: '#0000FF', yellow: '#FFFF00', gray: '#808080', grey: '#808080', orange: '#FFA500', purple: '#800080', darkBlue: '#00008B', darkRed: '#8B0000', lightGray: '#D3D3D3' };
+function pptColor(el, C) {
+  if (!el) return null;
+  const c = [...el.children].find((x) => /^(srgbClr|schemeClr|sysClr|prstClr|scrgbClr|hslClr)$/.test(x.localName)); if (!c) return null;
+  let hx = null; const ln = c.localName;
+  if (ln === 'srgbClr') hx = '#' + c.getAttribute('val');
+  else if (ln === 'sysClr') hx = '#' + (c.getAttribute('lastClr') || (c.getAttribute('val') === 'window' ? 'FFFFFF' : '000000'));
+  else if (ln === 'prstClr') hx = PPT_PRST[c.getAttribute('val')] || '#000000';
+  else if (ln === 'scrgbClr') hx = rgb2hex(...['r', 'g', 'b'].map((k) => Math.round(Math.pow(xn(c, k, 0) / 100000, 1 / 2.2) * 255)));
+  else if (ln === 'schemeClr') { let v = c.getAttribute('val'); if (v === 'phClr') return C.ph ? modColor(C.ph, c) : null; v = C.map[v] || v; hx = C.theme[v] || '#000000'; }
+  else return null;
+  return modColor(hx.toUpperCase(), c);
+}
+function modColor(hx, c) {
+  let [r, g, b] = hex2rgb(hx), a = 1;
+  for (const m of c.children) {
+    const v = xn(m, 'val', 0) / 100000, ln = m.localName;
+    if (ln === 'alpha') a = v;
+    else if (ln === 'lumMod' || ln === 'lumOff') { const [h, s, l] = pRgbHsl(r, g, b); [r, g, b] = pHslRgb(h, s, ln === 'lumMod' ? Math.min(1, l * v) : Math.min(1, l + v)); }
+    else if (ln === 'tint') { r = r + (255 - r) * (1 - v); g = g + (255 - g) * (1 - v); b = b + (255 - b) * (1 - v); }
+    else if (ln === 'shade') { r *= v; g *= v; b *= v; }
+  }
+  const out = rgb2hex(Math.round(r), Math.round(g), Math.round(b));
+  return a < 1 ? { c: out, a } : out;
+}
+const pcHex = (c) => c && (c.c || c);
+const pcA = (c) => (c && c.a != null ? c.a : 1);
+/* מילוי: מחזיר {c} | {g:{a,stops}} | {img:rId} | 'none' | null */
+function pptFill(spPr, C) {
+  if (!spPr) return null;
+  for (const f of spPr.children) {
+    if (f.localName === 'noFill') return 'none';
+    if (f.localName === 'solidFill') { const c = pptColor(f, C); return c ? { c: pcHex(c), a: pcA(c) } : null; }
+    if (f.localName === 'gradFill') {
+      const gs = xks(xk(f, 'gsLst'), 'gs').map((g) => [pcHex(pptColor(g, C)) || '#FFFFFF', Math.round(xn(g, 'pos', 0) / 1000)]).sort((a, b) => a[1] - b[1]);
+      if (!gs.length) return null; const lin = xk(f, 'lin');
+      return { g: { a: Math.round((lin ? xn(lin, 'ang', 0) / 60000 : 90) + 90) % 360, stops: gs }, c: gs[0][0] };
+    }
+    if (f.localName === 'blipFill') { const bl = xk(f, 'blip'); return bl ? { img: bl.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'embed'), src: xk(f, 'srcRect') } : null; }
+    if (f.localName === 'pattFill') { const c = pptColor(xk(f, 'fgClr'), C); return c ? { c: pcHex(c), a: pcA(c) } : null; }
+  }
+  return null;
+}
+function pptLine(spPr, style, C) {
+  const ln = xk(spPr, 'ln'); let col = null, w = null;
+  if (ln) { if (xk(ln, 'noFill')) return null; const sf = xk(ln, 'solidFill'); if (sf) col = pcHex(pptColor(sf, C)); else if (xk(ln, 'gradFill')) col = pcHex(pptColor(xd(ln, 'gs'), C)); w = xn(ln, 'w', null); }
+  if (!col && style) { const r = xk(style, 'lnRef'); if (r && +r.getAttribute('idx') > 0 && !(ln && !xk(ln, 'solidFill') && !xk(ln, 'gradFill') && ln.children.length && xk(ln, 'noFill'))) col = pcHex(pptColor(r, C)); }
+  if (!col) return null;
+  const pd = ln && xk(ln, 'prstDash'), dash = pd ? (/dot/i.test(pd.getAttribute('val')) && !/dash/i.test(pd.getAttribute('val')) ? 'dot' : pd.getAttribute('val') === 'solid' ? null : 'dash') : null;
+  const he = ln && xk(ln, 'headEnd'), te = ln && xk(ln, 'tailEnd'), arr = (x) => (x && x.getAttribute('type') && x.getAttribute('type') !== 'none' ? (x.getAttribute('type') === 'oval' ? 'dot' : 'arrow') : null);
+  return { c: col, w: w == null ? 9525 : w, dash, head: arr(he), tail: arr(te) };
+}
+/* גיאומטריה חופשית -> נתיב SVG בקנה מידה 0..100 */
+function custPath(cg) {
+  const out = []; let fr = false;
+  xks(xk(cg, 'pathLst'), 'path').forEach((p) => {
+    const pw = xn(p, 'w', 0) || 1, ph = xn(p, 'h', 0) || 1, X = (v) => r1(+v / pw * 100), Y = (v) => r1(+v / ph * 100); let cx = 0, cy = 0;
+    if (xa(p, 'fill') === 'none' && xa(p, 'stroke') === '0') return;
+    for (const c of p.children) {
+      const pts = xks(c, 'pt').map((t) => [xn(t, 'x', 0), xn(t, 'y', 0)]);
+      if (c.localName === 'moveTo') { out.push('M' + X(pts[0][0]) + ' ' + Y(pts[0][1])); [cx, cy] = pts[0]; }
+      else if (c.localName === 'lnTo') { out.push('L' + X(pts[0][0]) + ' ' + Y(pts[0][1])); [cx, cy] = pts[0]; }
+      else if (c.localName === 'cubicBezTo') { out.push('C' + pts.map((t) => X(t[0]) + ' ' + Y(t[1])).join(' ')); [cx, cy] = pts[2]; }
+      else if (c.localName === 'quadBezTo') { out.push('Q' + pts.map((t) => X(t[0]) + ' ' + Y(t[1])).join(' ')); [cx, cy] = pts[1]; }
+      else if (c.localName === 'arcTo') {
+        const wr = xn(c, 'wR', 0), hr = xn(c, 'hR', 0), st = xn(c, 'stAng', 0) / 60000 * Math.PI / 180, sw = xn(c, 'swAng', 0) / 60000 * Math.PI / 180;
+        const ox = cx - wr * Math.cos(st), oy = cy - hr * Math.sin(st), ex = ox + wr * Math.cos(st + sw), ey = oy + hr * Math.sin(st + sw);
+        out.push(`A${r1(wr / pw * 100)} ${r1(hr / ph * 100)} 0 ${Math.abs(sw) > Math.PI ? 1 : 0} ${sw > 0 ? 1 : 0} ${X(ex)} ${Y(ey)}`); cx = ex; cy = ey;
+      } else if (c.localName === 'close') out.push('Z');
+    }
+    if (out.length) fr = true;
+  });
+  return fr ? out.join('') : null;
+}
+const PPT_GEOM = { triangle: 'tri', rtTriangle: 'rtri', diamond: 'diamond', pentagon: 'pent', homePlate: 'chevron', hexagon: 'hex', octagon: 'oct', star5: 'star5', star6: 'star6', star7: 'star6', star8: 'burst', star10: 'burst', star12: 'burst', star16: 'burst', star24: 'burst', heart: 'heart', rightArrow: 'arrowR', leftArrow: 'arrowL', chevron: 'chevron', plus: 'cross', mathPlus: 'cross', cloud: 'cloud', cloudCallout: 'cloud', parallelogram: 'para', wedgeRectCallout: 'bubble', wedgeRoundRectCallout: 'bubble', wedgeEllipseCallout: 'bubble', teardrop: 'drop', blockArc: 'arch', flowChartDelay: 'arch', donut: 'ring', irregularSeal1: 'burst', irregularSeal2: 'burst', ribbon2: 'ribbon', ribbon: 'ribbon', snip1Rect: 'tagS' };
+/* מקום וגודל */
+function pptXfrm(el) { const x = xk(el, 'xfrm'); if (!x) return null; const o = xk(x, 'off'), e = xk(x, 'ext'); if (!o || !e) return null; return { x: xn(o, 'x', 0), y: xn(o, 'y', 0), w: xn(e, 'cx', 0), h: xn(e, 'cy', 0), rot: xn(x, 'rot', 0) / 60000, fh: xa(x, 'flipH') === '1', fv: xa(x, 'flipV') === '1' }; }
+function phOf(sp) { const nv = [...sp.children].find((c) => /^nv/.test(c.localName)); const ph = nv && xd(nv, 'ph'); return ph ? { type: xa(ph, 'type', 'body'), idx: xa(ph, 'idx', null), raw: ph } : null; }
+const phKind = (t) => (t === 'title' || t === 'ctrTitle' ? 'title' : t === 'body' || t === 'subTitle' || t === 'obj' ? 'body' : t);
+function findPh(tree, ph) {
+  if (!tree || !ph) return null; const all = [...tree.getElementsByTagNameNS('*', 'sp')];
+  const has = all.map((s) => [s, phOf(s)]).filter((x) => x[1]);
+  return (ph.idx != null && (has.find(([, p]) => p.idx === ph.idx) || [])[0]) || (has.find(([, p]) => p.type === ph.type) || [])[0] || (has.find(([, p]) => phKind(p.type) === phKind(ph.type)) || [])[0] || null;
+}
+/* קובץ אחד */
+async function importPptx(file) {
+  if (typeof DecompressionStream === 'undefined') { toast('הדפדפן הזה לא יכול לפתוח קובצי PowerPoint. נסו Chrome או Edge עדכניים.'); return; }
+  toast('פותח את "' + file.name + '"…');
+  try {
+    const z = await unzipIndex(await file.arrayBuffer());
+    const pres = await z.xml('ppt/presentation.xml'); if (!pres) throw new Error('לא נמצאה מצגת בקובץ');
+    const prels = await relsOf(z, 'ppt/presentation.xml');
+    const sz = xd(pres, 'sldSz'), cx = xn(sz, 'cx', 12192000), cy = xn(sz, 'cy', 6858000);
+    const W = cx >= cy ? 1920 : Math.round(1920 * cx / cy), H = Math.round(W * cy / cx), E = W / cx;
+    const R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+    const ids = [...pres.getElementsByTagNameNS('*', 'sldId')].map((s) => s.getAttributeNS(R, 'id')).filter((id) => prels[id]);
+    if (!ids.length) throw new Error('אין שקפים במצגת');
+    const masters = {}, layouts = {}, mediaCache = {}, stat = { skip: 0 };
+    const loadPart = async (part) => { const doc = await z.xml(part); return { part, doc, rels: await relsOf(z, part), tree: doc && xd(doc, 'spTree'), cSld: doc && xd(doc, 'cSld') }; };
+    const media = async (rels, rid, crop) => {
+      const r = rels[rid]; if (!r || r.ext || !r.p) return null; const key = r.p + (crop ? crop.outerHTML : '');
+      if (key in mediaCache) return mediaCache[key];
+      const ext = r.p.split('.').pop().toLowerCase(), mime = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', bmp: 'image/bmp', svg: 'image/svg+xml', webp: 'image/webp', tif: 'image/tiff', tiff: 'image/tiff' }[ext];
+      if (!mime) { stat.skip++; return (mediaCache[key] = null); }
+      const b = await z.bytes(r.p); if (!b) return (mediaCache[key] = null);
+      const url = URL.createObjectURL(new Blob([b], { type: mime }));
+      try {
+        const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+        let sx = 0, sy = 0, sw = img.naturalWidth || 400, sh = img.naturalHeight || 300;
+        if (crop) { const l = xn(crop, 'l', 0) / 1e5, t = xn(crop, 't', 0) / 1e5, rr = xn(crop, 'r', 0) / 1e5, bb = xn(crop, 'b', 0) / 1e5; sx = sw * l; sy = sh * t; sw = sw * (1 - l - rr); sh = sh * (1 - t - bb); }
+        const k = Math.min(1, 2200 / Math.max(sw, sh)), c = cnv(sw * k, sh * k); c.getContext('2d').drawImage(img, sx, sy, sw, sh, 0, 0, c.width, c.height);
+        return (mediaCache[key] = c.toDataURL(/png|gif|svg|webp/.test(ext) ? 'image/png' : 'image/jpeg', 0.9));
+      } catch (e) { stat.skip++; return (mediaCache[key] = null); } finally { URL.revokeObjectURL(url); }
+    };
+    const pages = [];
+    for (let si = 0; si < ids.length; si++) {
+      if (si % 3 === 0) setStatus('מייבא שקף ' + (si + 1) + ' מתוך ' + ids.length + '…');
+      const slide = await loadPart(prels[ids[si]].p); if (!slide.doc) continue;
+      const lr = relByType(slide.rels, 'slideLayout'); const layout = lr ? (layouts[lr.p] || (layouts[lr.p] = await loadPart(lr.p))) : null;
+      const mr = layout && relByType(layout.rels, 'slideMaster'); const master = mr ? (masters[mr.p] || (masters[mr.p] = await loadPart(mr.p))) : null;
+      if (master && !master.C) {
+        const tr = relByType(master.rels, 'theme'), th = tr ? await z.xml(tr.p) : null, theme = {};
+        const cs = th && xd(th, 'clrScheme'); if (cs) [...cs.children].forEach((c) => { const v = c.children[0]; if (v) theme[c.localName] = '#' + (v.getAttribute('val') && v.localName === 'srgbClr' ? v.getAttribute('val') : v.getAttribute('lastClr') || (v.getAttribute('val') === 'window' ? 'FFFFFF' : '000000')); });
+        const cm = xd(master.doc, 'clrMap'), map = {}; if (cm) [...cm.attributes].forEach((a) => (map[a.name] = a.value));
+        const fs = th && xd(th, 'fontScheme'), font = (n, t) => { const e = fs && xk(xk(fs, n), t); return e ? e.getAttribute('typeface') : ''; };
+        master.C = { theme, map, fonts: { mjl: font('majorFont', 'latin'), mnl: font('minorFont', 'latin'), mjc: font('majorFont', 'cs'), mnc: font('minorFont', 'cs') } };
+        master.bgFills = th && xd(th, 'bgFillStyleLst');
+      }
+      const C0 = master ? master.C : { theme: { dk1: '#000000', lt1: '#FFFFFF', dk2: '#1F2933', lt2: '#EEEEEE', accent1: '#4472C4' }, map: {}, fonts: {} };
+      const lovr = xd(layout && layout.doc, 'clrMapOvr'), sovr = xd(slide.doc, 'clrMapOvr');
+      const ovr = [lovr, sovr].map((o) => o && xk(o, 'overrideClrMapping')).filter(Boolean).pop();
+      const C = { ...C0, map: ovr ? Object.fromEntries([...ovr.attributes].map((a) => [a.name, a.value])) : C0.map };
+      const els = [], pg = { id: uid(), bg: { c: '#FFFFFF' }, els, notes: '' };
+      /* רקע */
+      const bgOf = async (part) => {
+        const bg = part && part.cSld && xk(part.cSld, 'bg'); if (!bg) return false;
+        const bp = xk(bg, 'bgPr'), br = xk(bg, 'bgRef'); let f = null;
+        if (bp) f = pptFill(bp, C);
+        else if (br) { const ph = pptColor(br, C), idx = xn(br, 'idx', 0), lst = master && master.bgFills ? [...master.bgFills.children] : []; const st = lst[idx > 1000 ? idx - 1001 : -1]; f = st ? pptFill({ children: [st] }, { ...C, ph: pcHex(ph) }) : ph ? { c: pcHex(ph) } : null; }
+        if (!f || f === 'none') return false;
+        if (f.img) { const src = await media(part.rels, f.img, f.src); if (src) els.push(mk({ t: 'image', src, x: 0, y: 0, w: W, h: H, nm: 'רקע' })); }
+        else pg.bg = f.g ? { g: f.g } : { c: f.c };
+        return true;
+      };
+      (await bgOf(slide)) || (await bgOf(layout)) || (await bgOf(master));
+      /* צורות */
+      const walk = async (tree, part, tf, onlyDeco) => {
+        if (!tree) return;
+        for (let node of tree.children) {
+          if (node.localName === 'AlternateContent') { const ch = xk(node, 'Choice'), fb = xk(node, 'Fallback'); node = (ch && ch.children[0] && ['sp', 'pic', 'grpSp', 'cxnSp'].includes(ch.children[0].localName) ? ch : fb || ch); node = node && node.children[0]; if (!node) continue; }
+          const ln = node.localName; if (!['sp', 'pic', 'grpSp', 'cxnSp', 'graphicFrame'].includes(ln)) continue;
+          const nvp = [...node.children].find((c) => /^nv/.test(c.localName)), cnv0 = nvp && xk(nvp, 'cNvPr');
+          if (cnv0 && xa(cnv0, 'hidden') === '1') continue;
+          const ph = phOf(node); if (onlyDeco && ph) continue;
+          if (ln === 'grpSp') {
+            const gp = xk(node, 'grpSpPr'), x = gp && xk(gp, 'xfrm'); if (!x) { await walk(node, part, tf, onlyDeco); continue; }
+            const o = xk(x, 'off'), e = xk(x, 'ext'), co = xk(x, 'chOff'), ce = xk(x, 'chExt');
+            const sx = xn(e, 'cx', 1) / (xn(ce, 'cx', 0) || xn(e, 'cx', 1)), sy = xn(e, 'cy', 1) / (xn(ce, 'cy', 0) || xn(e, 'cy', 1)), ox = xn(o, 'x', 0), oy = xn(o, 'y', 0), cox = xn(co, 'x', 0), coy = xn(co, 'y', 0);
+            const inner = (b) => tf({ ...b, x: ox + (b.x - cox) * sx, y: oy + (b.y - coy) * sy, w: b.w * sx, h: b.h * sy });
+            await walk(node, part, inner, onlyDeco); continue;
+          }
+          let lay = null; if (ph && part === slide) { lay = findPh(layout && layout.tree, ph); }
+          const mas = ph && master ? findPh(master.tree, ph) : null;
+          const spPr = xk(node, 'spPr') || xk(node, 'grpSpPr');
+          let xf = pptXfrm(spPr) || (ln === 'graphicFrame' ? pptXfrm(node) : null) || (lay && pptXfrm(xk(lay, 'spPr'))) || (mas && pptXfrm(xk(mas, 'spPr')));
+          if (!xf) continue; xf = tf(xf);
+          const box = { x: r1(xf.x * E), y: r1(xf.y * E), w: r1(Math.max(1, xf.w * E)), h: r1(Math.max(1, xf.h * E)), rot: r1(xf.rot || 0) };
+          const style = xk(node, 'style');
+          if (ln === 'pic') {
+            const bf = xk(node, 'blipFill'), bl = xk(bf, 'blip'); const rid = bl && (bl.getAttributeNS(R, 'embed') || bl.getAttributeNS(R, 'link'));
+            const src = rid && await media(part.rels, rid, xk(bf, 'srcRect')); if (src) { const geo = xk(spPr, 'prstGeom'); els.push(mk({ t: 'image', src, ...box, r: geo && xa(geo, 'prst') === 'ellipse' ? Math.min(box.w, box.h) / 2 : 0, nm: xa(cnv0, 'name', 'תמונה') })); }
+            continue;
+          }
+          if (ln === 'graphicFrame') {
+            const tbl = xd(node, 'tbl');
+            if (tbl) {
+              const rows = xks(tbl, 'tr').map((tr) => xks(tr, 'tc').map((tc) => [...tc.getElementsByTagNameNS('*', 'p')].map((p) => [...p.getElementsByTagNameNS('*', 't')].map((t) => t.textContent).join('')).join('\n')));
+              const rp = xd(tbl, 'rPr'), fs = rp && xn(rp, 'sz', 0) ? xn(rp, 'sz', 1800) / 100 * 12700 * E : 18 * 12700 * E;
+              const grid = xks(xk(tbl, 'tblGrid'), 'gridCol').map((g) => xn(g, 'w', 1)), gt = grid.reduce((a, b) => a + b, 0) || 1;
+              if (rows.length) { const t = mk({ t: 'table', ts: 0, rows, ...box, fs: r1(fs), cw: grid.length ? grid.map((g) => g / gt) : undefined }); t.h = r1(tableH(t)); els.push(t); }
+            } else stat.skip++;
+            continue;
+          }
+          const geo = xk(spPr, 'prstGeom'), prst = geo ? xa(geo, 'prst') : xk(spPr, 'custGeom') ? 'cust' : 'rect';
+          const line = pptLine(spPr, style, C);
+          if (ln === 'cxnSp' || /^(line|straightConnector1|bentConnector\d|curvedConnector\d)$/.test(prst)) {
+            if (!line) continue;
+            let x1 = xf.x, y1 = xf.y, x2 = xf.x + xf.w, y2 = xf.y + xf.h; if (xf.fh) [x1, x2] = [x2, x1]; if (xf.fv) [y1, y2] = [y2, y1];
+            const len = Math.hypot(x2 - x1, y2 - y1) * E, sw = Math.max(1, line.w * E), hh = Math.max(sw * 6, 12), mx = (x1 + x2) / 2 * E, my = (y1 + y2) / 2 * E;
+            els.push(mk({ t: 'line', x: r1(mx - len / 2), y: r1(my - hh / 2), w: r1(Math.max(2, len)), h: r1(hh), rot: r1(Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI + (xf.rot || 0)), stroke: line.c, sw: r1(sw), dash: line.dash, al: line.head, ar: line.tail, nm: 'קו' }));
+            continue;
+          }
+          let fill = pptFill(spPr, C);
+          if (!fill && style) { const fr = xk(style, 'fillRef'); if (fr && xn(fr, 'idx', 0) > 0) { const c = pptColor(fr, C); if (c) fill = { c: pcHex(c), a: pcA(c) }; } }
+          if (!fill && lay) fill = pptFill(xk(lay, 'spPr'), C);
+          if (fill === 'none') fill = null;
+          if (fill && fill.img) { const src = await media(part.rels, fill.img, fill.src); if (src) els.push(mk({ t: 'image', src, ...box, r: prst === 'ellipse' ? Math.min(box.w, box.h) / 2 : prst === 'roundRect' ? Math.min(box.w, box.h) * 0.16 : 0, nm: 'תמונה' })); fill = null; }
+          if (fill || line) {
+            const op = fill ? fill.a : 1, fc = fill ? fill.c : 'none', base = { ...box, op: op < 1 ? r1(op * 100) / 100 : 1 };
+            if (!line && prst === 'rect') els.push(mk({ t: 'rect', ...base, fill: fc, nm: 'מלבן' }));
+            else if (!line && prst === 'roundRect') els.push(mk({ t: 'rect', ...base, fill: fc, r: r1(Math.min(box.w, box.h) * ((xd(geo, 'gd') && +xa(xd(geo, 'gd'), 'fmla', '').split(' ')[1]) || 16667) / 100000), nm: 'מלבן מעוגל' }));
+            else if (!line && prst === 'ellipse') els.push(mk({ t: 'circle', ...base, fill: fc, nm: 'אליפסה' }));
+            else {
+              const pd = prst === 'cust' ? custPath(xk(spPr, 'custGeom')) : null;
+              const sh = prst === 'ellipse' ? 'circle' : prst === 'roundRect' ? 'round' : PPT_GEOM[prst] || 'rect';
+              const o = mk({ t: 'shape', sh, ...base, fill: fc, stroke: line ? line.c : undefined, sw: line ? r1(Math.max(0.5, line.w * E)) : 0, nm: 'צורה' });
+              if (pd) o.pd = pd;
+              if (xf.fh || xf.fv) o.flip = [xf.fh ? -1 : 1, xf.fv ? -1 : 1];
+              els.push(o);
+            }
+          }
+          /* טקסט */
+          const tb = xk(node, 'txBody'); if (!tb) continue;
+          const paras = xks(tb, 'p'); if (!paras.some((p) => p.textContent.trim())) continue;
+          const kind = ph ? phKind(ph.type) : 'other';
+          const mstTx = master && xd(master.doc, 'txStyles'), mstSt = mstTx && xk(mstTx, kind === 'title' ? 'titleStyle' : kind === 'other' ? 'otherStyle' : 'bodyStyle');
+          const lists = [xk(tb, 'lstStyle'), lay && xp(lay, 'txBody', 'lstStyle'), mas && xp(mas, 'txBody', 'lstStyle'), mstSt].filter(Boolean);
+          const bodies = [xk(tb, 'bodyPr'), lay && xp(lay, 'txBody', 'bodyPr'), mas && xp(mas, 'txBody', 'bodyPr')].filter(Boolean);
+          const bAttr = (a, d) => { for (const b of bodies) if (b.hasAttribute(a)) return b.getAttribute(a); return d; };
+          const na = xd(xk(tb, 'bodyPr'), 'normAutofit'), fsc = na ? xn(na, 'fontScale', 100000) / 100000 : 1, lnr = na ? 1 - xn(na, 'lnSpcReduction', 0) / 100000 : 1;
+          const li = +bAttr('lIns', 91440) * E, ri = +bAttr('rIns', 91440) * E, ti = +bAttr('tIns', 45720) * E, bi = +bAttr('bIns', 45720) * E, anchor = bAttr('anchor', 't');
+          const fontRef = style && xk(style, 'fontRef'), refCol = fontRef ? pcHex(pptColor(fontRef, C)) : null;
+          const blocks = []; let num = 0;
+          for (const p of paras) {
+            const pPr = xk(p, 'pPr'), lvl = xn(pPr, 'lvl', 0), lvN = 'lvl' + (lvl + 1) + 'pPr';
+            const pChain = [pPr, ...lists.map((l) => xk(l, lvN))].filter(Boolean);
+            const pA = (a, d) => { for (const x of pChain) if (x.hasAttribute(a)) return x.getAttribute(a); return d; };
+            const runs = [...p.children].filter((c) => c.localName === 'r' || c.localName === 'fld' || c.localName === 'br');
+            const txt = runs.map((r) => (r.localName === 'br' ? '\n' : (xk(r, 't') || { textContent: '' }).textContent)).join('');
+            const r0 = runs.find((r) => r.localName !== 'br' && (xk(r, 't') || {}).textContent) || null;
+            const rChain = [r0 && xk(r0, 'rPr'), xk(p, 'endParaRPr') && !r0 ? xk(p, 'endParaRPr') : null, ...pChain.map((x) => xk(x, 'defRPr'))].filter(Boolean);
+            const rA = (a, d) => { for (const x of rChain) if (x.hasAttribute(a)) return x.getAttribute(a); return d; };
+            const rK = (n) => { for (const x of rChain) { const k = xk(x, n); if (k) return k; } return null; };
+            const sizePt = +rA('sz', 1800) / 100 * fsc;
+            const own = [r0 && xk(r0, 'rPr'), pPr && xk(pPr, 'defRPr'), xk(xk(tb, 'lstStyle'), lvN) && xk(xk(xk(tb, 'lstStyle'), lvN), 'defRPr')].filter(Boolean), ownF = own.map((x) => xk(x, 'solidFill')).find(Boolean);
+            const sf = rK('solidFill'), color = (ownF && pcHex(pptColor(ownF, C))) || refCol || (sf && pcHex(pptColor(sf, C))) || C.theme[(C.map && C.map.tx1) || 'dk1'] || '#000000';
+            const heb = /[\u0590-\u05FF\u0600-\u06FF]/.test(txt);
+            let face = heb ? ((rK('cs') && rK('cs').getAttribute('typeface')) || (rK('latin') && rK('latin').getAttribute('typeface'))) : rK('latin') && rK('latin').getAttribute('typeface');
+            if (face && face.startsWith('+')) face = { '+mj-lt': C.fonts.mjl, '+mn-lt': C.fonts.mnl, '+mj-cs': C.fonts.mjc || C.fonts.mjl, '+mn-cs': C.fonts.mnc || C.fonts.mnl }[face] || '';
+            if (!face) face = heb ? (kind === 'title' ? C.fonts.mjc : C.fonts.mnc) || (kind === 'title' ? C.fonts.mjl : C.fonts.mnl) : kind === 'title' ? C.fonts.mjl : C.fonts.mnl;
+            const rtl = pA('rtl', '0') === '1', algn = pA('algn', null);
+            const align = algn === 'ctr' ? 'center' : algn === 'r' ? 'right' : algn === 'just' || algn === 'dist' ? 'justify' : algn === 'l' ? 'left' : rtl ? 'right' : 'left';
+            let bullet = '';
+            for (const x of pChain) { if (xk(x, 'buNone')) break; const bc = xk(x, 'buChar'); if (bc) { const ch = bc.getAttribute('char') || '•'; bullet = /[•\-–▪■●○◦✓✔➢►]/.test(ch) ? ch + ' ' : '• '; break; } if (xk(x, 'buAutoNum')) { bullet = (++num) + '. '; break; } }
+            if (!bullet) num = 0;
+            const ls = xk(pChain[0] === pPr ? pPr : null, 'lnSpc') || pChain.map((x) => xk(x, 'lnSpc')).find(Boolean), lsp = ls && xk(ls, 'spcPct');
+            const spc = +rA('spc', 0);
+            const st = { size: r1(Math.max(4, sizePt * 12700 * E)), weight: rA('b', '0') === '1' ? 700 : 400, italic: rA('i', '0') === '1', color, font: (face || 'Heebo').trim(), align, ul: rA('u', 'none') !== 'none' || undefined, lh: lsp ? r1(Math.max(0.8, xn(lsp, 'val', 100000) / 100000 * 1.2 * lnr) * 100) / 100 : lnr < 1 ? r1(LH * lnr * 100) / 100 : undefined, ls: spc ? r1(spc / 100 / sizePt * 100) : undefined };
+            blocks.push({ st, text: txt ? bullet + txt : '', key: JSON.stringify(st) });
+          }
+          const merged = []; blocks.forEach((b) => { const L = merged[merged.length - 1]; if (L && (L.key === b.key || !b.text)) L.text += '\n' + b.text; else if (!b.text && !L) merged.push({ ...b }); else merged.push({ ...b }); });
+          const tw = Math.max(10, box.w - li - ri), outs = [];
+          let tot = 0;
+          merged.forEach((b) => { b.text = b.text.replace(/\n+$/, ''); if (!b.text.trim()) return; mctx.font = `${b.st.italic ? 'italic ' : ''}${b.st.weight} ${b.st.size}px ${fontCss(b.st.font)}`; const lines = b.text.split('\n').reduce((n, l) => n + Math.max(1, Math.ceil(mctx.measureText(l).width / tw)), 0); b.h = lines * b.st.size * (b.st.lh || LH); tot += b.h; outs.push(b); });
+          let y = box.y + ti; const inner = box.h - ti - bi;
+          if (anchor === 'ctr') y += (inner - tot) / 2; else if (anchor === 'b') y += inner - tot;
+          outs.forEach((b) => {
+            const o = mk({ t: 'text', x: r1(box.x + li), y: r1(y), w: r1(tw), text: b.text, ...Object.fromEntries(Object.entries(b.st).filter(([, v]) => v !== undefined)), rot: box.rot, nm: b.text.slice(0, 24) });
+            if (box.rot) { /* סיבוב סביב מרכז הצורה */ const cx0 = box.x + box.w / 2, cy0 = box.y + box.h / 2, ex = o.x + o.w / 2 - cx0, ey = y + b.h / 2 - cy0, a = box.rot * Math.PI / 180; o.x = r1(cx0 + ex * Math.cos(a) - ey * Math.sin(a) - o.w / 2); o.y = r1(cy0 + ex * Math.sin(a) + ey * Math.cos(a) - b.h / 2); }
+            els.push(o); y += b.h;
+          });
+        }
+      };
+      const id = (b) => b;
+      const sDoc = slide.doc.documentElement, lDoc = layout && layout.doc.documentElement;
+      if (xa(sDoc, 'showMasterSp') !== '0') { if (lDoc && xa(lDoc, 'showMasterSp') !== '0' && master) await walk(master.tree, master, id, true); if (layout) await walk(layout.tree, layout, id, true); }
+      await walk(slide.tree, slide, id, false);
+      const nr = relByType(slide.rels, 'notesSlide'); if (nr) { const nd = await z.xml(nr.p); if (nd) { const body = [...nd.getElementsByTagNameNS('*', 'sp')].find((s) => { const p = phOf(s); return p && p.type === 'body'; }); if (body) pg.notes = [...body.getElementsByTagNameNS('*', 'p')].map((p) => [...p.getElementsByTagNameNS('*', 't')].map((t) => t.textContent).join('')).join('\n').trim(); } }
+      pages.push(pg);
+    }
+    const d = { id: uid(), app: 'mishtach', v: 1, name: file.name.replace(/\.(pptx|potx|ppsx)$/i, ''), kind: W > H ? 'מצגת' : '', w: W, h: H, mm: null, pages, updated: Date.now() };
+    const used = new Set(); pages.forEach((p) => p.els.forEach((e) => e.t === 'text' && used.add(e.font)));
+    loadDoc(d); saveSoon(); setStatus('');
+    if ($('#dlgDesigns').open) $('#dlgDesigns').close();
+    if (S.home) hideHome();
+    const miss = [...used].filter((f) => !document.fonts.check(`16px "${f}"`, 'אבגabc'));
+    toast('המצגת יובאה: ' + pages.length + ' שקפים.' + (stat.skip ? ' ' + stat.skip + ' פריטים (תרשימים או תמונות בפורמט ישן) לא יובאו.' : '') + (miss.length ? ' גופנים שלא נמצאו במחשב: ' + miss.slice(0, 4).join(', ') + '.' : ''));
+  } catch (e) { setStatus(''); toast('ייבוא המצגת נכשל: ' + e.message); console.error(e); }
+}
+A.importPptx = () => $('#filePptx').click();
+$('#filePptx').addEventListener('change', (ev) => { const f = ev.target.files[0]; ev.target.value = ''; if (f) importPptx(f); });
+
 /* ---------- אפליקציה מותקנת (PWA) ---------- */
 const IS_HTTP = /^https?:$/.test(location.protocol);
 const IS_APP = matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: window-controls-overlay)').matches;
@@ -4032,7 +4362,7 @@ A.installApp = async () => {
 };
 
 /* ---------- גרסה ועדכונים ---------- */
-const APP_VERSION = '1.12.0';
+const APP_VERSION = '1.13.0';
 const verNum = (v) => String(v).split('.').map((x) => +x || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 const UPD = { ver: null, files: null, dismissed: null, last: 0 };
