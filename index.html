@@ -6423,7 +6423,7 @@ const IS_HTTP = /^https?:$/.test(location.protocol);
 const IS_APP = matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: window-controls-overlay)').matches;
 let installEvt = null;
 if (IS_HTTP) {
-  const l = document.createElement('link'); l.rel = 'manifest'; l.href = 'manifest.webmanifest'; document.head.appendChild(l);
+  const l = document.createElement('link'); l.rel = 'manifest'; l.href = 'canvas.webmanifest'; document.head.appendChild(l);
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 if (window.CV) CV.visit();
@@ -6439,11 +6439,11 @@ A.installApp = async () => {
 };
 
 /* ---------- גרסה ועדכונים ---------- */
-const APP_VERSION = '1.29.2';
+const APP_VERSION = '1.29.3';
 const verNum = (v) => String(v).split('.').map((x) => +x || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 const UPD = { ver: null, files: null, dismissed: null, last: 0 };
-const UPD_FILES = ['index.html', 'ai-worker.js', 'icons/tabler.json', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png'];
+const UPD_FILES = ['index.html', 'ai-worker.js', 'icons/tabler.json', 'canvas.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png'];
 async function checkUpdate() {
   if (!IS_HTTP || Date.now() - UPD.last < 20000) return; UPD.last = Date.now();
   try {

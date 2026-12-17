@@ -1,11 +1,11 @@
 /* Canvas: עובד גם בלי השרת המקומי, מהעותק השמור */
-const V = 'mishtach-v47';
+const V = 'mishtach-v48';
 const VEND = 'mishtach-vendor-1';
 const FONTS = 'mishtach-fonts';
-const CORE = ['./', './index.html', './ai-worker.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/logo-mark.png', './icons/favicon-64.png', './icons/apple-touch-icon.png', './icons/tabler.json', './config.js', './track.js'];
+const CORE = ['./', './index.html', './ai-worker.js', './canvas.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/logo-mark.png', './icons/favicon-64.png', './icons/apple-touch-icon.png', './icons/tabler.json', './config.js', './track.js'];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(V).then((c) => c.addAll(CORE)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(V).then((c) => c.addAll(CORE.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (e) => {
@@ -25,6 +25,7 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET') return;
   const u = new URL(req.url);
   if (u.origin === location.origin && /\/(login|admin)\.html$|\.gs$/.test(u.pathname)) return; // דפי הכניסה והמנהל: ישר מהשרת, בלי בידוד
+  if (u.origin === location.origin && /\.webmanifest$/.test(u.pathname)) { e.respondWith(fetch(req, { cache: 'no-cache' }).catch(() => caches.match(req, { ignoreSearch: true }))); return; }
   if (u.origin === location.origin && /\/config\.js$/.test(u.pathname)) { e.respondWith(fetch(req).then(async (r) => { if (r.ok) { const c = await caches.open(V); await c.put('./config.js', r.clone()); } return r; }).catch(() => caches.match('./config.js'))); return; }
   if (u.origin === location.origin && u.searchParams.has('v-check')) return; // בדיקת גרסה: ישר מהשרת
   if (u.origin === location.origin && u.pathname.includes('/vendor/')) {
