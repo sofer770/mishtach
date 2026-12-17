@@ -273,11 +273,12 @@ dialog h2{margin:0 0 6px;font-family:Rubik,"Segoe UI",sans-serif;font-size:20px}
 #pnotes{display:none;flex:0 0 auto;max-height:28vh;overflow:auto;background:#141414;color:#eee;padding:14px 28px 70px;font-size:21px;line-height:1.6;white-space:pre-wrap;border-top:1px solid #333}
 #pnotes.open{display:block}
 .newwrap{display:flex;gap:18px;min-height:0}
-.newnav{flex:0 0 200px;display:flex;flex-direction:column;gap:2px}
-.newnav button{display:flex;align-items:center;gap:10px;border:0;background:transparent;padding:10px 12px;border-radius:10px;text-align:right;font-size:15px;color:var(--ink)}
+.newnav{flex:0 0 230px;display:flex;flex-direction:column;gap:2px}
+.newnav button{display:flex;align-items:center;gap:12px;border:0;background:transparent;padding:11px 14px;border-radius:12px;text-align:right;font-size:15px;color:var(--ink)}
 .newnav button:hover{background:var(--soft)}
-.newnav button[aria-pressed=true]{background:#FDF0DC;font-weight:700}
-.newnav .ic{width:28px;height:28px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;color:#fff;flex:0 0 28px}
+.newnav button[aria-pressed=true]{background:#EEEBFC}
+.newnav .ic.plain{color:var(--ink)}.newnav .ic.plain svg.i{width:20px;height:20px}
+.newnav .ic{width:26px;height:26px;border-radius:7px;display:inline-flex;align-items:center;justify-content:center;color:#fff;flex:0 0 28px}
 .newnav .ic svg.i{width:16px;height:16px}
 .newmain{flex:1;min-width:0}
 .keys{width:100%;border-collapse:collapse;margin:10px 0 16px;font-size:14px}
@@ -518,6 +519,7 @@ dialog h2{margin:0 0 6px;font-family:Rubik,"Segoe UI",sans-serif;font-size:20px}
 </dialog>
 <input type="file" id="fileImg" accept="image/*" multiple hidden>
 <input type="file" id="fileDoc" accept=".json,application/json,.pptx,.potx,.ppsx" hidden>
+<input type="file" id="fileNewImg" accept="image/*" hidden>
 <input type="file" id="filePptx" accept=".pptx,.potx,.ppsx,application/vnd.openxmlformats-officedocument.presentationml.presentation" hidden>
 
 <dialog id="dlgExport" aria-labelledby="hExp">
@@ -607,12 +609,12 @@ const isRtlChar = /[֐-ࣿיִ-﷿ﹰ-﻿]/;
 const isLtrChar = /[A-Za-zÀ-ɏͰ-ϿЀ-ӿ]/;
 function paraDir(s) { for (const ch of s) { if (isRtlChar.test(ch)) return 'rtl'; if (isLtrChar.test(ch)) return 'ltr'; } return 'rtl'; }
 
-const PLAT = { ig: ['Instagram', '#C13584'], fb: ['Facebook', '#1877F2'], wa: ['WhatsApp', '#128C4A'], tt: ['TikTok', '#111111'], yt: ['YouTube', '#D40000'], x: ['X', '#000000'], li: ['LinkedIn', '#0A66C2'], pin: ['Pinterest', '#BD081C'], web: ['אתר ובלוג', '#2E7D63'], mail: ['ניוזלטר', '#7C5CBF'], pres: ['מצגת', '#1F2933'], print: ['דפוס', '#B4651E'] };
+const PLAT = { ig: ['Instagram', '#C13584'], fb: ['Facebook', '#1877F2'], wa: ['WhatsApp', '#128C4A'], tt: ['TikTok', '#111111'], yt: ['YouTube', '#D40000'], x: ['X', '#000000'], li: ['LinkedIn', '#0A66C2'], pin: ['Pinterest', '#BD081C'], web: ['אתר ובלוג', '#2E7D63'], mail: ['ניוזלטר', '#7C5CBF'], pres: ['מצגת', '#1F2933'], print: ['דפוס', '#B4651E'], photo: ['תמונה', '#E8467C'], video: ['וידאו', '#B24BF3'], doc: ['מסמך', '#13A3B8'], board: ['לוח', '#1DA851'], sheet: ['גיליון', '#2A8BF2'] };
 const SIZES = [
   { cat: 'רשתות חברתיות', p: 'ig', name: 'פוסט לאינסטגרם (ריבועי)', w: 1080, h: 1080 },
   { cat: 'רשתות חברתיות', p: 'ig', name: 'פוסט לאינסטגרם (לאורך)', w: 1080, h: 1350 },
   { cat: 'רשתות חברתיות', p: 'ig', name: 'סטורי לאינסטגרם', w: 1080, h: 1920 },
-  { cat: 'רשתות חברתיות', p: 'ig', name: 'כיסוי לרילס באינסטגרם', w: 1080, h: 1920 },
+  { cat: 'סרטונים', p: 'ig', name: 'כיסוי לרילס באינסטגרם', w: 1080, h: 1920 },
   { cat: 'רשתות חברתיות', p: 'fb', name: 'פוסט לפייסבוק', w: 1080, h: 1080 },
   { cat: 'רשתות חברתיות', p: 'fb', name: 'תמונת קישור בפייסבוק', w: 1200, h: 630 },
   { cat: 'רשתות חברתיות', p: 'fb', name: 'תמונת נושא לדף פייסבוק', w: 1640, h: 624 },
@@ -620,29 +622,49 @@ const SIZES = [
   { cat: 'רשתות חברתיות', p: 'fb', name: 'סטורי לפייסבוק', w: 1080, h: 1920 },
   { cat: 'רשתות חברתיות', p: 'wa', name: 'סטטוס לוואטסאפ', w: 1080, h: 1920 },
   { cat: 'רשתות חברתיות', p: 'wa', name: 'תמונה לשליחה בוואטסאפ', w: 1080, h: 1080 },
-  { cat: 'רשתות חברתיות', p: 'tt', name: 'כיסוי לסרטון טיקטוק', w: 1080, h: 1920 },
+  { cat: 'סרטונים', p: 'tt', name: 'כיסוי לסרטון טיקטוק', w: 1080, h: 1920 },
   { cat: 'רשתות חברתיות', p: 'x', name: 'פוסט ל־X (טוויטר)', w: 1600, h: 900 },
   { cat: 'רשתות חברתיות', p: 'x', name: 'כותרת לפרופיל ב־X', w: 1500, h: 500 },
   { cat: 'רשתות חברתיות', p: 'li', name: 'פוסט ללינקדאין', w: 1200, h: 627 },
   { cat: 'רשתות חברתיות', p: 'li', name: 'באנר לפרופיל בלינקדאין', w: 1584, h: 396 },
   { cat: 'רשתות חברתיות', p: 'pin', name: 'פין לפינטרסט', w: 1000, h: 1500 },
-  { cat: 'יוטיוב', p: 'yt', name: 'תמונה ממוזערת ליוטיוב', w: 1280, h: 720 },
-  { cat: 'יוטיוב', p: 'yt', name: 'באנר לערוץ יוטיוב', w: 2560, h: 1440 },
-  { cat: 'יוטיוב', p: 'yt', name: 'כיסוי ל־Shorts ביוטיוב', w: 1080, h: 1920 },
-  { cat: 'אתר, בלוג ומייל', p: 'web', name: 'תמונה ראשית למאמר בבלוג', w: 1200, h: 630 },
-  { cat: 'אתר, בלוג ומייל', p: 'web', name: 'באנר ראשי לאתר', w: 1920, h: 1080 },
-  { cat: 'אתר, בלוג ומייל', p: 'web', name: 'באנר רחב לאתר', w: 1920, h: 600 },
-  { cat: 'אתר, בלוג ומייל', p: 'mail', name: 'כותרת לניוזלטר במייל', w: 1200, h: 400 },
+  { cat: 'רשתות חברתיות', p: 'yt', name: 'תמונה ממוזערת ליוטיוב', w: 1280, h: 720 },
+  { cat: 'רשתות חברתיות', p: 'yt', name: 'באנר לערוץ יוטיוב', w: 2560, h: 1440 },
+  { cat: 'סרטונים', p: 'yt', name: 'כיסוי ל־Shorts ביוטיוב', w: 1080, h: 1920 },
+  { cat: 'אתרי אינטרנט', p: 'web', name: 'תמונה ראשית למאמר בבלוג', w: 1200, h: 630 },
+  { cat: 'אתרי אינטרנט', p: 'web', name: 'באנר ראשי לאתר', w: 1920, h: 1080 },
+  { cat: 'אתרי אינטרנט', p: 'web', name: 'באנר רחב לאתר', w: 1920, h: 600 },
+  { cat: 'הודעות דוא"ל', p: 'mail', name: 'כותרת לניוזלטר במייל', w: 1200, h: 400 },
+  { cat: 'עורך תמונות', p: 'photo', name: 'תמונה ריבועית', w: 1080, h: 1080 },
+  { cat: 'עורך תמונות', p: 'photo', name: 'תמונה לרוחב (3:2)', w: 1800, h: 1200 },
+  { cat: 'עורך תמונות', p: 'photo', name: 'תמונה לאורך (2:3)', w: 1200, h: 1800 },
+  { cat: 'עורך תמונות', p: 'photo', name: 'תמונה (4:3)', w: 1600, h: 1200 },
+  { cat: 'עורך תמונות', p: 'photo', name: 'תמונת פרופיל', w: 800, h: 800 },
+  { cat: 'עורך תמונות', p: 'photo', name: 'קולאז׳ תמונות', w: 1500, h: 1500 },
+  { cat: 'סרטונים', p: 'video', name: 'פריים לסרטון רחב (16:9)', w: 1920, h: 1080 },
+  { cat: 'סרטונים', p: 'video', name: 'פריים לסרטון לנייד (9:16)', w: 1080, h: 1920 },
+  { cat: 'סרטונים', p: 'video', name: 'פריים לסרטון ריבועי', w: 1080, h: 1080 },
+  { cat: 'מסמכים', p: 'doc', name: 'מסמך A4', w: 2480, h: 3508, mm: [210, 297] },
+  { cat: 'מסמכים', p: 'doc', name: 'דף מידע A4', w: 2480, h: 3508, mm: [210, 297] },
+  { cat: 'מסמכים', p: 'doc', name: 'מכתב רשמי A4', w: 2480, h: 3508, mm: [210, 297] },
+  { cat: 'מסמכים', p: 'doc', name: 'קורות חיים A4', w: 2480, h: 3508, mm: [210, 297] },
+  { cat: 'מסמכים', p: 'doc', name: 'מסמך Letter', w: 2550, h: 3300, mm: [216, 279] },
+  { cat: 'לוחות חכמים', p: 'board', name: 'לוח לבן', w: 3000, h: 2000 },
+  { cat: 'לוחות חכמים', p: 'board', name: 'לוח רעיונות רחב', w: 4000, h: 2250 },
+  { cat: 'לוחות חכמים', p: 'board', name: 'מפת חשיבה', w: 3000, h: 3000 },
+  { cat: 'גיליונות', p: 'sheet', name: 'גיליון ריק A4 לרוחב', w: 3508, h: 2480, mm: [297, 210], tbl: [['', '', '', '', ''], ...Array(9).fill(['', '', '', '', ''])] },
+  { cat: 'גיליונות', p: 'sheet', name: 'תכנון שבועי', w: 3508, h: 2480, mm: [297, 210], tbl: [['יום', 'משימה', 'אחראי', 'סטטוס', 'הערות'], ['ראשון', '', '', '', ''], ['שני', '', '', '', ''], ['שלישי', '', '', '', ''], ['רביעי', '', '', '', ''], ['חמישי', '', '', '', ''], ['שישי', '', '', '', '']] },
+  { cat: 'גיליונות', p: 'sheet', name: 'מעקב תקציב', w: 2480, h: 3508, mm: [210, 297], tbl: [['קטגוריה', 'תכנון', 'בפועל', 'הפרש'], ['דיור', '', '', ''], ['מזון', '', '', ''], ['תחבורה', '', '', ''], ['חינוך', '', '', ''], ['בריאות', '', '', ''], ['פנאי', '', '', ''], ['חיסכון', '', '', ''], ['סה״כ', '', '', '']] },
   { cat: 'מצגות', p: 'pres', name: 'מצגת רחבה (16:9)', w: 1920, h: 1080 },
   { cat: 'מצגות', p: 'pres', name: 'מצגת רגילה (4:3)', w: 1024, h: 768 },
   { cat: 'מצגות', p: 'pres', name: 'מצגת לנייד (9:16)', w: 1080, h: 1920 },
-  { cat: 'דפוס (300 DPI)', p: 'print', name: 'מסמך A4 לאורך', w: 2480, h: 3508, mm: [210, 297] },
-  { cat: 'דפוס (300 DPI)', p: 'print', name: 'תעודה / מסמך A4 לרוחב', w: 3508, h: 2480, mm: [297, 210] },
-  { cat: 'דפוס (300 DPI)', p: 'print', name: 'פלאייר A5', w: 1748, h: 2480, mm: [148, 210] },
-  { cat: 'דפוס (300 DPI)', p: 'print', name: 'פוסטר A3', w: 3508, h: 4961, mm: [297, 420] },
-  { cat: 'דפוס (300 DPI)', p: 'print', name: 'הזמנה 15×21 ס"מ', w: 1772, h: 2480, mm: [150, 210] },
-  { cat: 'דפוס (300 DPI)', p: 'print', name: 'גלויה 10×15 ס"מ', w: 1181, h: 1772, mm: [100, 150] },
-  { cat: 'דפוס (300 DPI)', p: 'print', name: 'כרטיס ביקור 9×5 ס"מ', w: 1063, h: 591, mm: [90, 50] }
+  { cat: 'הדפסה', p: 'print', name: 'מסמך A4 לאורך', w: 2480, h: 3508, mm: [210, 297] },
+  { cat: 'הדפסה', p: 'print', name: 'תעודה / מסמך A4 לרוחב', w: 3508, h: 2480, mm: [297, 210] },
+  { cat: 'הדפסה', p: 'print', name: 'פלאייר A5', w: 1748, h: 2480, mm: [148, 210] },
+  { cat: 'הדפסה', p: 'print', name: 'פוסטר A3', w: 3508, h: 4961, mm: [297, 420] },
+  { cat: 'הדפסה', p: 'print', name: 'הזמנה 15×21 ס"מ', w: 1772, h: 2480, mm: [150, 210] },
+  { cat: 'הדפסה', p: 'print', name: 'גלויה 10×15 ס"מ', w: 1181, h: 1772, mm: [100, 150] },
+  { cat: 'הדפסה', p: 'print', name: 'כרטיס ביקור 9×5 ס"מ', w: 1063, h: 591, mm: [90, 50] }
 ];
 
 /* תבניות ותמונה לדוגמה, מוגדרות ביחידות של 440 ומוגדלות למידת העיצוב */
@@ -1447,8 +1469,10 @@ const A = {
   genBg: () => { const p = S.ai.bPrompt; const map = [['שקיעה', 0], ['ים', 1], ['יער', 2], ['לילה', 3], ['פסטל', 4]]; const hit = map.find((m) => p.includes(m[0])); commit((pg) => { pg.bg = { g: GRADS[hit ? hit[1] : 5] }; }); toast(hit ? 'נוצר רקע מהתיאור.' : 'לא זיהיתי מילת מפתח, אז נבחר רקע חם כללי. נסו: שקיעה, ים, יער, לילה או פסטל.'); },
   suggest: () => { S.ai.sugs = ['הבוקר שלך מתחיל כאן', 'כוס שנייה עלינו, עד 11:00', 'קפה טרי, מאפה חם, 12 ₪']; render(); },
   addSug: (i) => { const m = { y: 180, size: 30 }; addEl({ text: S.ai.sugs[+i], weight: 800, ...centerText(m) }); },
-  newCat: (c) => { S.newCat = c || ''; sizeList(); },
-  createSize: (i) => { const s = SIZES[+i]; pickSize(s.w, s.h, s.mm, s.name, s.cat); },
+  newCat: (c) => { S.newCat = c || 'מצגות'; S.newQ = ''; $('#newQ').value = ''; sizeList(); },
+  createSize: (i) => { const s = SIZES[+i]; pickSize(s.w, s.h, s.mm, s.name, s.cat, s); },
+  setCustom: (v) => { const [w, h] = v.split('x'); $('#cw').value = w; $('#ch').value = h; $('#cw').focus(); },
+  newFromImage: () => $('#fileNewImg').click(),
   createCustom: () => { const w = +$('#cw').value, h = +$('#ch').value; if (!(w >= 40 && w <= 8000 && h >= 40 && h <= 8000)) { toast('רוחב וגובה צריכים להיות בין 40 ל־8000 פיקסלים.'); return; } pickSize(w, h, null, 'מידה מותאמת ' + w + '×' + h, ''); },
   pickFolder: () => pickFolder(), connectFolder: () => connectFolder(), disconnectFolder: () => disconnectFolder(),
   openFolderDesign: async (i) => { await saveNow(); const en = FS.list[+i]; if (!en) return; try { const h = await FS.dir.getFileHandle(en.name); const { f, d } = await readEntry(h); openEntry({ name: en.name, mtime: f.lastModified, d }); $('#dlgDesigns').close(); } catch (e) { toast('לא ניתן לפתוח: ' + e.message); } },
@@ -1577,6 +1601,7 @@ $('#fileImg').addEventListener('change', async (ev) => {
   if (S.replaceId && files[0]) { const id = S.replaceId; S.replaceId = null; const r = await readImage(files[0]); const tg = page().els.find((x) => x.id === id); if (r && tg && tg.t === 'frame') fillFrame(id, r.src, r.w, r.h, r.nm); else if (r) patchEl(id, { src: r.src, nm: r.nm, nobg: false }); return; }
   for (const f of files) await importImage(f);
 });
+$('#fileNewImg').addEventListener('change', (ev) => { const f = ev.target.files[0]; ev.target.value = ''; if (f) newFromImageFile(f); });
 $('#fileDoc').addEventListener('change', (ev) => { const f = ev.target.files[0]; ev.target.value = ''; if (f) readDocFile(f); });
 
 /* ---------- גרירה, שינוי גודל ועריכת טקסט ---------- */
@@ -2061,7 +2086,19 @@ async function openDesigns() {
   }
   if (!dl.open) dl.showModal();
 }
-const CATS = [['', 'הכול', 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', '#52606D'], ['מצגות', 'מצגות', 'M3 4h18v12H3zM8 20h8M12 16v4', '#E8833A'], ['רשתות חברתיות', 'רשתות חברתיות', 'M12 20s-7-4.4-7-9.6A3.9 3.9 0 0 1 12 8a3.9 3.9 0 0 1 7 2.4C19 15.6 12 20 12 20z', '#C13584'], ['יוטיוב', 'יוטיוב', 'M3 6h18v12H3zM10 9l5 3-5 3z', '#D40000'], ['אתר, בלוג ומייל', 'אתר, בלוג ומייל', 'M3 5h18v14H3zM3 9h18', '#2E7D63'], ['דפוס (300 DPI)', 'הדפסה', 'M6 9V3h12v6M6 17H3v-8h18v8h-3M6 14h12v7H6z', '#7C5CBF']];
+const CATS = [
+  ['מצגות', 'מצגות', 'M4 5h16v11H4zM12 16v4M8 20h8M9 12l2-3 2 2 2-3', 'linear-gradient(135deg,#F2672E,#FFA23A)'],
+  ['רשתות חברתיות', 'רשתות חברתיות', 'M12 19s-6.5-4-6.5-8.8A3.6 3.6 0 0 1 12 8a3.6 3.6 0 0 1 6.5 2.2C18.5 15 12 19 12 19z', 'linear-gradient(135deg,#F0386B,#FF6A88)'],
+  ['עורך תמונות', 'עורך תמונות', 'M4 8h3l2-2h6l2 2h3v11H4zM12 10.5a3 3 0 1 0 0 6 3 3 0 0 0 0-6', 'linear-gradient(135deg,#F0389B,#FF5FB8)'],
+  ['סרטונים', 'סרטונים', 'M3 7h12v10H3zM15 10l6-3v10l-6-3', 'linear-gradient(135deg,#B24BF3,#E35BF0)'],
+  ['הדפסה', 'הדפסה', 'M7 9V4h10v5M7 17H4v-8h16v8h-3M7 14h10v6H7z', 'linear-gradient(135deg,#7B3FE4,#A86BF5)'],
+  ['מסמכים', 'Docs', 'M6 3h9l4 4v14H6zM9 12h7M9 16h7M9 8h3', 'linear-gradient(135deg,#0FB5AE,#2BD4C4)'],
+  ['לוחות חכמים', 'לוחות חכמים', 'M4 4h5M4 4v5M20 4h-5M20 4v5M4 20h5M4 20v-5M20 20h-5M20 20v-5', 'linear-gradient(135deg,#12A150,#2FD06D)'],
+  ['גיליונות', 'גיליונות', 'M4 5h16v14H4zM4 10h16M4 14.5h16M10 5v14M15 5v14', 'linear-gradient(135deg,#2A8BF2,#47B4FF)'],
+  ['אתרי אינטרנט', 'אתרי אינטרנט', 'M3 5h18v14H3zM3 9h18M6 7h.01M8.5 7h.01', 'linear-gradient(135deg,#4B5CF0,#6E7BFF)'],
+  ['הודעות דוא"ל', 'הודעות דוא"ל', 'M3 6h18v12H3zM3 7l9 6 9-6', 'linear-gradient(135deg,#5A4FE8,#8A7DFF)'],
+  ['custom', 'מידה מותאמת אישית', 'M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6', 'transparent']];
+const CAT_NOTE = { 'סרטונים': 'פריימים, כריכות ותמונות פתיחה במידות וידאו. האפליקציה לא עורכת וידאו.', 'גיליונות': 'עמוד עם טבלה מוכנה למילוי. אפשר להדביק לתוכה נתונים מאקסל.', 'לוחות חכמים': 'משטח גדול לרעיונות, פתקים, חצים ומפות חשיבה.' };
 function openNew(mode) {
   closeMenu(); S.newMode = mode === 'resize' ? 'resize' : 'new'; S.resizeCopy = false; S.newQ = ''; S.newCat = ''; $('#newQ').value = '';
   $('#hNew').textContent = S.newMode === 'resize' ? 'שינוי גודל' : 'עיצוב חדש';
@@ -2071,20 +2108,35 @@ function openNew(mode) {
 }
 function sizeList() {
   $('#resizeMode').innerHTML = S.newMode === 'resize' ? `<p class="note">המידה הנוכחית: ${S.doc.w}×${S.doc.h} פיקסלים. התוכן יותאם למידה החדשה וימורכז.</p><div class="row" style="margin-bottom:12px"><button class="opt" data-act="setResizeCopy" data-arg="0" aria-pressed="${!S.resizeCopy}"><b>שינוי העיצוב הזה</b><small>אפשר לבטל עם Ctrl+Z</small></button><button class="opt" data-act="setResizeCopy" data-arg="1" aria-pressed="${!!S.resizeCopy}"><b>עותק במידה החדשה</b><small>המקור נשאר כמו שהוא</small></button></div>` : '';
-  $('#newNav').innerHTML = CATS.map(([c, l, d, col]) => `<button data-act="newCat" data-arg="${esc(c)}" aria-pressed="${S.newCat === c}"><span class="ic" style="background:${col}">${svg(d)}</span>${esc(l)}</button>`).join('');
+  if (!S.newCat) S.newCat = 'מצגות';
+  $('#newNav').innerHTML = CATS.map(([c, l, d, col]) => `<button data-act="newCat" data-arg="${esc(c)}" aria-pressed="${S.newCat === c && !(S.newQ || '').trim()}"><span class="ic${c === 'custom' ? ' plain' : ''}" style="background:${col}">${svg(d)}</span>${esc(l)}</button>`).join('');
   const q = (S.newQ || '').trim().toLowerCase();
   const card = (z) => { const i = SIZES.indexOf(z); const [pn, pc] = PLAT[z.p]; const k = Math.min(110 / z.w, 92 / z.h); const w = Math.round(z.w * k), h = Math.round(z.h * k);
     return `<button class="scard" data-act="createSize" data-arg="${i}"><div class="pv"><div class="shp" style="width:${w}px;height:${h}px;background:${pc}">${h >= 22 ? esc(pn) : ''}</div></div><b>${esc(z.name)}</b><small>${z.mm ? z.mm[0] + '×' + z.mm[1] + ' מ"מ' : z.w + '×' + z.h + ' פיקסלים'}</small></button>`; };
-  const html = CATS.slice(1).map((c) => c[0]).filter((c) => !S.newCat || c === S.newCat).map((c) => {
+  if (S.newCat === 'custom' && !q) { $('#sizeList').innerHTML = `<h3>מידה מותאמת אישית</h3><p class="note">הקלידו רוחב וגובה בפיקסלים בשדות למטה ולחצו על "${S.newMode === 'resize' ? 'שינוי למידה מותאמת' : 'יצירה במידה מותאמת'}". לדפוס ב-300 DPI: כל סנטימטר הוא 118 פיקסלים.</p><div class="sgrid">${[[1080, 1080], [1920, 1080], [1080, 1920], [3000, 2000], [2480, 3508], [1200, 628]].map(([w, h]) => `<button class="scard" data-act="setCustom" data-arg="${w}x${h}"><div class="pv"><div class="shp" style="width:${Math.round(w * Math.min(110 / w, 92 / h))}px;height:${Math.round(h * Math.min(110 / w, 92 / h))}px;background:#52606D"></div></div><b dir="ltr">${w}×${h}</b><small>פיקסלים</small></button>`).join('')}</div>`; setTimeout(() => $('#cw').focus(), 30); return; }
+  const html = CATS.map((c) => c[0]).filter((c) => c !== 'custom' && (q || c === S.newCat)).map((c) => {
     const l = SIZES.filter((z) => z.cat === c && (!q || (z.name + ' ' + PLAT[z.p][0] + ' ' + z.cat).toLowerCase().includes(q)));
-    return l.length ? `<h3>${esc(CATS.find((x) => x[0] === c)[1])}</h3><div class="sgrid">${l.map(card).join('')}</div>` : '';
+    const top = c === 'עורך תמונות' && !q && S.newMode !== 'resize' ? `<button class="scard" data-act="newFromImage"><div class="pv"><div class="shp" style="width:92px;height:70px;background:linear-gradient(135deg,#F0389B,#FF5FB8)">${svg('M12 16V6M7 11l5-5 5 5M5 19h14')}</div></div><b>פתיחת תמונה מהמחשב</b><small>במידה המקורית של התמונה</small></button>` : '';
+    return l.length ? `<h3>${esc(CATS.find((x) => x[0] === c)[1])}</h3>${CAT_NOTE[c] && !q ? `<p class="note" style="margin:-4px 0 8px">${CAT_NOTE[c]}</p>` : ''}<div class="sgrid">${top}${l.map(card).join('')}</div>` : '';
   }).join('');
   $('#sizeList').innerHTML = html || '<p class="note">לא נמצאה מידה מתאימה. אפשר להגדיר מידה משלכם למטה.</p>';
 }
-function pickSize(w, h, mm, name, cat) { const kind = cat === 'מצגות' ? 'מצגת' : name; if (S.newMode === 'resize') resizeDoc(w, h, mm, kind); else createDoc(w, h, mm, kind); }
-async function createDoc(w, h, mm, kind) {
+function pickSize(w, h, mm, name, cat, z) { const kind = cat === 'מצגות' ? 'מצגת' : name; if (S.newMode === 'resize') resizeDoc(w, h, mm, kind); else createDoc(w, h, mm, kind, z); }
+async function newFromImageFile(file) {
+  if (!file || !file.type.startsWith('image/')) return;
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('הדפדפן לא מצליח לקרוא את התמונה')); i.src = url; });
+    const k = Math.min(1, 4000 / Math.max(img.naturalWidth, img.naturalHeight)), w = Math.max(40, Math.round(img.naturalWidth * k)), h = Math.max(40, Math.round(img.naturalHeight * k));
+    const c = cnv(w, h); c.getContext('2d').drawImage(img, 0, 0, w, h); const src = c.toDataURL(/png|gif|webp|svg/.test(file.type) ? 'image/png' : 'image/jpeg', 0.92);
+    await createDoc(w, h, null, 'תמונה');
+    S.doc.name = file.name.replace(/\.[^.]+$/, ''); const e = mk({ t: 'image', src, x: 0, y: 0, w, h, nm: S.doc.name }); S.doc.pages[0].els.push(e); S.sel = e.id; changed();
+  } catch (err) { toast(err.message); } finally { URL.revokeObjectURL(url); }
+}
+async function createDoc(w, h, mm, kind, z) {
   await saveNow(); newDoc(w, h, mm, false); S.doc.kind = kind || '';
   if (isPres()) S.doc.pages = [layoutPage(0)];
+  if (z && z.tbl) { const m = Math.round(Math.min(w, h) * 0.06), fs = Math.round(Math.min(h * 0.74 / (z.tbl.length * 2.75), w / 34)), t = mk({ t: 'table', ts: 1, rows: JSON.parse(JSON.stringify(z.tbl)), x: m, y: Math.round(m * 2.7), w: w - 2 * m, h: 100, fs, nm: 'טבלה' }); t.h = r1(tableH(t)); const ti = mk({ t: 'text', x: m, y: m * 0.7, w: w - 2 * m, text: z.name, size: Math.round(fs * 2), weight: 800, color: '#1F2933', align: 'right', nm: 'כותרת' }); S.doc.pages[0].els.push(ti, t); }
   S.cur = 0; S.sel = null; S.past = []; S.future = []; S.fileHandle = null; S.fit = true; S.grid = false; S.tab = 'templates';
   $('#dlgNew').close(); hideHome(); render(); saveNow();
 }
@@ -2253,7 +2305,7 @@ async function homeRef(ref) {
 Object.assign(A, {
   showHome: () => showHome(), hideHome: () => hideHome(),
   hGo: (id) => { const el = $('#' + id); if (id === 'hTop') $('#hmain').scrollTop = 0; else el.scrollIntoView({ block: 'start' }); document.querySelectorAll('#hrail [data-act=hGo]').forEach((b) => b.setAttribute('aria-current', String(b.dataset.arg === id))); },
-  hCreate: (i) => { const z = SIZES[+i]; if (!z) return; S.newMode = 'new'; pickSize(z.w, z.h, z.mm, z.name, z.cat); },
+  hCreate: (i) => { const z = SIZES[+i]; if (!z) return; S.newMode = 'new'; pickSize(z.w, z.h, z.mm, z.name, z.cat, z); },
   hCustom: () => { openNew(); setTimeout(() => $('#cw') && $('#cw').focus(), 50); },
   hFilt: (k) => { H.filt = k; renderHomeLists(); },
   hOpen: async (ref) => { try { const r = await homeRef(ref); if (!r) return; await saveNow(); if (r.src === 'f') openEntry(r.en); else if (r.src === 'db') loadDoc(r.d); hideHome(); } catch (e) { toast('לא ניתן לפתוח: ' + e.message); } },
@@ -4587,7 +4639,7 @@ A.installApp = async () => {
 };
 
 /* ---------- גרסה ועדכונים ---------- */
-const APP_VERSION = '1.14.0';
+const APP_VERSION = '1.15.0';
 const verNum = (v) => String(v).split('.').map((x) => +x || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 const UPD = { ver: null, files: null, dismissed: null, last: 0 };
