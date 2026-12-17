@@ -455,7 +455,7 @@ dialog h2{margin:0 0 6px;font-family:Rubik,"Segoe UI",sans-serif;font-size:20px}
 .brl:hover .x,.brl:focus-within .x,.brc:hover .x,.brc:focus-within .x{display:block}
 .brl.add{border-style:dashed;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;color:var(--muted);cursor:pointer;background:#fff}
 .brc{position:relative;display:inline-flex}.csw.add{position:relative;display:inline-flex;align-items:center;justify-content:center;border:1px dashed var(--muted);background:#fff}
-.brinfo{display:flex;gap:6px;margin-top:6px;align-items:stretch}.brinfo .brv{flex:1 1 auto;min-width:0;height:auto;min-height:40px;padding:6px 10px;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;text-align:start;white-space:normal}.brinfo .brv small{color:var(--muted);font-size:11px;font-weight:400}.brinfo .brv span{overflow-wrap:anywhere;line-height:1.3}.brinfo .brx{flex:0 0 32px;width:32px;height:auto}.bradd{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.brinfo{display:flex;gap:6px;margin-top:6px;align-items:stretch}.brinfo .brv{flex:1 1 auto;min-width:0;height:auto;min-height:40px;padding:6px 10px;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;text-align:start;white-space:normal}.brinfo .brv small{color:var(--muted);font-size:11px;font-weight:400}.brinfo .brv span{overflow-wrap:anywhere;line-height:1.3}.brinfo .brx{flex:0 0 32px;width:32px;height:auto}.bradd{display:flex;flex-direction:column;gap:6px;margin-top:8px}.bkok{color:#1E7B4F;font-weight:700}.bktbl{overflow:auto;max-height:150px;border:1px solid var(--line);border-radius:8px;margin-top:6px}.bktbl table{border-collapse:collapse;font-size:12px;min-width:100%}.bktbl th,.bktbl td{padding:4px 6px;border-bottom:1px solid var(--line);text-align:start;white-space:nowrap;max-width:140px;overflow:hidden;text-overflow:ellipsis}.bktbl th{background:#F5F7FA;position:sticky;top:0}.bkmap{display:flex;gap:6px;margin-top:6px;align-items:stretch}.bkmap>button{flex:1 1 50%;min-width:0;height:auto;min-height:40px;padding:4px 8px;flex-direction:column;align-items:flex-start;justify-content:center;gap:0;text-align:start}.bkmap>button small{color:var(--muted);font-size:11px;font-weight:400}.bkmap>button span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.bkmap select{flex:1 1 50%;min-width:0}.bkdest{display:flex;flex-direction:column;gap:6px;margin-top:8px}.bkdest .opt{width:100%}.bkdone{margin:0 0 10px;border-color:#1E7B4F}.bkchk{display:flex;gap:8px;align-items:center;font-size:13px;margin:4px 0}
 .qrpv{margin:12px auto;width:200px;height:200px;display:flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:12px;background:#fff}.qrpv img{width:180px;height:180px;image-rendering:pixelated}
 
 .angrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin:6px 0 4px}.anb{border:1px solid var(--line);background:#fff;border-radius:10px;padding:10px 4px;font-size:13px;cursor:pointer;color:var(--ink)}.anb:hover{background:var(--soft)}.anb[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
@@ -1313,6 +1313,7 @@ function sideHtml() {
   if (t === 'brand') return brandHtml();
   if (t === 'anim') return animHtml();
   if (t === 'qr') { setTimeout(qrPreview, 0); return qrHtml(); }
+  if (t === 'bulk') return bkHtml();
   if (t === 'text') return `<h2>טקסט</h2>
     <button class="addtxt" data-act="addText" data-arg="h1" style="font-family:Rubik,sans-serif;font-size:24px;font-weight:800">הוספת כותרת</button>
     <button class="addtxt" data-act="addText" data-arg="h2" style="font-size:18px;font-weight:700">הוספת כותרת משנה</button>
@@ -1655,7 +1656,7 @@ function mi(act, label, arg, kbd, extra) { return `<button role="menuitem" data-
 function menuHtml(k) {
   const L = (t) => `<div class="mlabel">${t}</div>`;
   const e = selEl(), dis = e ? '' : 'disabled';
-  if (k === 'file') return mi('showHome', 'דף הבית') + (installEvt && !IS_APP ? mi('installApp', 'התקנה כאפליקציה במחשב') : '') + mi('newDesign', 'עיצוב חדש…') + mi('openFile', 'פתיחת קובץ עיצוב…') + mi('importPptx', 'ייבוא מצגת PowerPoint…') + mi('designs', 'העיצובים שלי') + '<hr>' + L('תיקיית עבודה') + (FS.dir ? (FS.ok ? `<p class="note" style="padding:0 10px;margin:2px 0 4px">שומר אוטומטית ל: <b>${esc(FS.name)}</b></p>` : mi('connectFolder', 'חיבור לתיקייה "' + esc(FS.name) + '"')) + mi('pickFolder', 'החלפת תיקיית העבודה…') + mi('disconnectFolder', 'ניתוק תיקיית העבודה') : mi('pickFolder', 'בחירת תיקיית עבודה…')) + '<hr>' + mi('saveFile', 'שמירה לקובץ', null, 'Ctrl+S') + mi('saveAs', 'שמירה בשם…') + '<hr>' + mi('openExport', 'הורדה (PNG, JPEG, PDF)…') + mi('printAll', 'הדפסה…') + '<hr>' + mi('openResize', 'שינוי גודל…') + `<hr><div class="ver">Canvas · גרסה ${APP_VERSION}</div>`;
+  if (k === 'file') return mi('showHome', 'דף הבית') + (installEvt && !IS_APP ? mi('installApp', 'התקנה כאפליקציה במחשב') : '') + mi('newDesign', 'עיצוב חדש…') + mi('openFile', 'פתיחת קובץ עיצוב…') + mi('importPptx', 'ייבוא מצגת PowerPoint…') + mi('designs', 'העיצובים שלי') + '<hr>' + L('תיקיית עבודה') + (FS.dir ? (FS.ok ? `<p class="note" style="padding:0 10px;margin:2px 0 4px">שומר אוטומטית ל: <b>${esc(FS.name)}</b></p>` : mi('connectFolder', 'חיבור לתיקייה "' + esc(FS.name) + '"')) + mi('pickFolder', 'החלפת תיקיית העבודה…') + mi('disconnectFolder', 'ניתוק תיקיית העבודה') : mi('pickFolder', 'בחירת תיקיית עבודה…')) + '<hr>' + mi('saveFile', 'שמירה לקובץ', null, 'Ctrl+S') + mi('saveAs', 'שמירה בשם…') + '<hr>' + mi('openExport', 'הורדה (PNG, JPEG, PDF)…') + mi('printAll', 'הדפסה…') + '<hr>' + mi('openResize', 'שינוי גודל…') + mi('bkOpen', 'יצירה מרובה מטבלה…') + `<hr><div class="ver">Canvas · גרסה ${APP_VERSION}</div>`;
   if (k === 'edit') return mi('undo', 'ביטול', null, 'Ctrl+Z', S.past.length ? '' : 'disabled') + mi('redo', 'חידוש', null, 'Ctrl+Shift+Z', S.future.length ? '' : 'disabled') + '<hr>' + mi('copySel', 'העתקה', null, 'Ctrl+C', dis) + mi('pasteClip', 'הדבקה', null, 'Ctrl+V', S.clip ? '' : 'disabled') + mi('dup', 'שכפול', null, 'Ctrl+D', selIds().length ? '' : 'disabled') + mi('del', 'מחיקה', null, 'Delete', selIds().length ? '' : 'disabled') + '<hr>' + mi('selectAll', 'בחירת הכול', null, 'Ctrl+A') + (isPic(e) ? '<hr>' + mi('openImgEdit', 'עריכת תמונה…') + mi('openMagic', 'שכבות קסם…') : '') + mi('groupSel', 'קיבוץ', null, 'Ctrl+G', S.ms.length > 1 ? '' : 'disabled') + mi('ungroup', 'פירוק קבוצה', null, 'Ctrl+Shift+G', e && e.t === 'group' ? '' : 'disabled') + '<hr>' + viewMenuHtml(L) + '<hr>' + mi(S.propsOpen ? 'closeProps' : 'openProps', S.propsOpen ? 'הסתרת חלונית המאפיינים' : 'הצגת חלונית המאפיינים') + mi('help', 'קיצורי מקלדת');
   if (k === 'present') return L('הצגה במסך מלא') + mi('present', 'מהדף הנוכחי', 'cur') + mi('present', 'מההתחלה', 'start') + mi('present', 'עם הערות לדובר', 'notes') + mi('present', 'הצגה אוטומטית', 'auto') + `<p class="note" style="padding:0 10px;margin:4px 0">את זמן ההצגה של כל דף קובעים ב"משך זמן" שבתחתית.</p>`;
   if (k === 'share') return L('הכול נשאר במחשב שלך') + mi('openExport', 'הורדה (PNG, JPEG, PDF)…') + mi('saveFile', 'שמירה לקובץ עיצוב', null, 'Ctrl+S') + mi('printAll', 'הדפסה…') + '<hr>' + mi('present', 'הצגה במסך מלא', 'start');
@@ -2295,7 +2296,7 @@ async function doExport() {
     if (S.exp.fmt === 'pdf') { $('#dlgExport').close(); await printPdf(pages); return; }
     if (['pptx', 'video', 'gif'].includes(S.exp.fmt)) { await exportOne(pages, b); return; }
     const mime = { png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp' }[S.exp.fmt], ext = S.exp.fmt;
-    const name = (i) => safeName() + (pages.length > 1 ? ' - עמוד ' + (i + 1) : '') + '.' + ext;
+    const nms = pages.map((p, i) => (p.nm ? String(p.nm).replace(/[\\/:*?"<>|\n\r\t]+/g, '-').trim().slice(0, 80) : '')), name = (i) => (nms[i] ? nms[i] + (nms.indexOf(nms[i]) !== i || nms.lastIndexOf(nms[i]) !== i ? ' (' + (i + 1) + ')' : '') : safeName() + (pages.length > 1 ? ' - עמוד ' + (i + 1) : '')) + '.' + ext;
     const blobOf = async (i) => { const c = await renderCanvas(pages[i], S.exp.scale); return new Promise((r) => c.toBlob(r, mime, S.exp.q)); };
     const write = async (fh, blob) => { const w = await fh.createWritable(); await w.write(blob); await w.close(); };
     let where = 'לתיקיית ההורדות';
@@ -2529,7 +2530,7 @@ function brandHtml() {
     <h3>פרטי העסק</h3><p class="note" style="margin-top:0">לחיצה מוסיפה את הטקסט לעיצוב.</p>
     ${BR.info.map((it, i) => `<div class="brinfo"><button class="btn sm brv" data-act="brInfo" data-arg="${i}" title="הוספה לעיצוב"><small>${esc(it.l)}</small><span>${esc(it.v)}</span></button><button class="btn sm icon brx" data-act="brInfoDel" data-arg="${i}" aria-label="מחיקת ${esc(it.l)}" title="מחיקה">✕</button></div>`).join('')}
     <div class="bradd"><input id="brl" class="field" placeholder="כותרת, למשל: טלפון"><input id="brv" class="field" placeholder="ערך, למשל: 050-1234567" dir="auto"><button class="btn sm wide" data-act="brInfoAdd">הוספת פרט</button></div>
-    <h3>עוד</h3><button class="btn wide" data-act="qrOpen">${svg('M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM14 18h2M18 14h2')}יצירת קוד QR</button>`;
+    <h3>עוד</h3><button class="btn wide" data-act="qrOpen">${svg('M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM14 18h2M18 14h2')}יצירת קוד QR</button><button class="btn wide" style="margin-top:6px" data-act="bkOpen">${svg('M4 5h16M4 10h16M4 15h16M4 20h10')}יצירה מרובה מטבלה</button>`;
 }
 async function brLogoFile(f) {
   const r = await readImage(f); if (!r) return;
@@ -2558,6 +2559,205 @@ Object.assign(A, {
 });
 IN.brColAdd = (v) => { const c = normHex(v); if (c && !BR.colors.includes(c)) { BR.colors.push(c); brSave(); render(); } };
 IN.brFont = (v, n) => { const arg = n.dataset.arg; BR[arg] = v; brSave(); if (v) S.defaultFont = BR.fb || BR.fh || S.defaultFont; render(); };
+
+/* ---------- יצירה מרובה מטבלה ---------- */
+const BK = { cols: [], rows: [], map: {}, imgs: {}, fit: true, dest: 'doc', nameCol: '', src: '', busy: false, done: 0 };
+function parseDSV(txt) {
+  txt = txt.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+  const first = txt.split('\n', 1)[0];
+  const d = first.includes('\t') ? '\t' : (first.split(';').length > first.split(',').length ? ';' : ',');
+  const rows = []; let row = [], f = '', q = false;
+  for (let i = 0; i < txt.length; i++) {
+    const ch = txt[i];
+    if (q) { if (ch === '"') { if (txt[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += ch; continue; }
+    if (ch === '"' && f === '') q = true;
+    else if (ch === d) { row.push(f); f = ''; }
+    else if (ch === '\n') { row.push(f); rows.push(row); row = []; f = ''; }
+    else f += ch;
+  }
+  if (f !== '' || row.length) { row.push(f); rows.push(row); }
+  return rows.filter((r) => r.some((c) => c.trim() !== ''));
+}
+async function unzipEntries(buf) {
+  const v = new DataView(buf), u8 = new Uint8Array(buf); let e = buf.byteLength - 22;
+  while (e >= 0 && v.getUint32(e, true) !== 0x06054b50) e--;
+  if (e < 0) throw new Error('הקובץ אינו קובץ Excel תקין');
+  const n = v.getUint16(e + 10, true); let p = v.getUint32(e + 16, true); const out = {};
+  for (let i = 0; i < n; i++) {
+    const meth = v.getUint16(p + 10, true), csz = v.getUint32(p + 20, true), nl = v.getUint16(p + 28, true), xl = v.getUint16(p + 30, true), cl = v.getUint16(p + 32, true), off = v.getUint32(p + 42, true);
+    const name = new TextDecoder().decode(u8.subarray(p + 46, p + 46 + nl));
+    out[name] = async () => {
+      const ds = off + 30 + v.getUint16(off + 26, true) + v.getUint16(off + 28, true), raw = u8.subarray(ds, ds + csz);
+      if (meth === 0) return new TextDecoder().decode(raw);
+      return await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+    };
+    p += 46 + nl + xl + cl;
+  }
+  return out;
+}
+async function parseXlsx(buf) {
+  const z = await unzipEntries(buf), X = (s) => new DOMParser().parseFromString(s, 'application/xml');
+  const tx = (n) => [...n.getElementsByTagName('t')].map((t) => t.textContent).join('');
+  const ss = z['xl/sharedStrings.xml'] ? [...X(await z['xl/sharedStrings.xml']()).getElementsByTagName('si')].map(tx) : [];
+  let path = 'xl/worksheets/sheet1.xml';
+  try {
+    const wb = X(await z['xl/workbook.xml']()), sh = wb.getElementsByTagName('sheet')[0], rid = sh.getAttribute('r:id') || sh.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id');
+    const rel = [...X(await z['xl/_rels/workbook.xml.rels']()).getElementsByTagName('Relationship')].find((r) => r.getAttribute('Id') === rid);
+    if (rel) { const t = rel.getAttribute('Target').replace(/^\/?(xl\/)?/, ''); path = 'xl/' + t; }
+  } catch (e) { /* ברירת מחדל: הגיליון הראשון */ }
+  if (!z[path]) throw new Error('לא נמצא גיליון בקובץ');
+  const col = (r) => { let n = 0; for (const ch of r.replace(/\d+/g, '')) n = n * 26 + ch.charCodeAt(0) - 64; return n - 1; };
+  const rows = [];
+  for (const r of X(await z[path]()).getElementsByTagName('row')) {
+    const ri = +r.getAttribute('r') - 1, row = rows[ri] = [];
+    for (const c of r.getElementsByTagName('c')) {
+      const t = c.getAttribute('t'), vv = c.getElementsByTagName('v')[0]; let val = '';
+      if (t === 's') val = ss[+(vv && vv.textContent)] || '';
+      else if (t === 'inlineStr') val = tx(c);
+      else if (t === 'b') val = vv && vv.textContent === '1' ? 'כן' : 'לא';
+      else if (vv) { val = vv.textContent; if (t !== 'str' && /^-?\d+\.\d{9,}/.test(val)) val = String(parseFloat((+val).toPrecision(12))); }
+      row[col(c.getAttribute('r'))] = val;
+    }
+  }
+  return [...rows].map((r) => [...(r || [])].map((x) => x ?? '')).filter((r) => r.some((c) => String(c).trim() !== ''));
+}
+async function bkReadFile(f) {
+  try {
+    let rows;
+    if (/\.xlsx$/i.test(f.name)) rows = await parseXlsx(await f.arrayBuffer());
+    else if (/\.xls$/i.test(f.name)) { toast('קובץ XLS ישן לא נתמך. שמרו אותו ב-Excel כ-xlsx או כ-CSV.'); return; }
+    else { const b = await f.arrayBuffer(); let t; try { t = new TextDecoder('utf-8', { fatal: true }).decode(b); } catch (e) { t = new TextDecoder('windows-1255').decode(b); } rows = parseDSV(t); }
+    bkSet(rows, f.name);
+  } catch (e) { toast('לא הצלחתי לקרוא את הקובץ: ' + e.message); }
+}
+function bkSet(rows, src) {
+  if (!rows.length) { toast('הטבלה ריקה.'); return; }
+  const w = Math.max(...rows.map((r) => r.length));
+  BK.cols = Array.from({ length: w }, (_, i) => String(rows[0][i] ?? '').trim() || 'עמודה ' + (i + 1));
+  BK.rows = rows.slice(1).map((r) => Array.from({ length: w }, (_, i) => String(r[i] ?? '').trim()));
+  if (BK.rows.length > 300) { toast('נלקחו 300 השורות הראשונות מתוך ' + BK.rows.length + '.'); BK.rows = BK.rows.slice(0, 300); }
+  BK.src = src; BK.done = 0; BK.map = {}; BK.nameCol = '';
+  const T = bkTargets(), norm = (s) => s.replace(/\s+/g, ' ').trim().toLowerCase();
+  T.forEach((t) => { const i = BK.cols.findIndex((c) => norm(c) === norm(t.lbl) || (t.e.t === 'text' && norm(c) === norm(t.e.text || '')) || (t.e.nm && norm(c) === norm(t.e.nm))); if (i >= 0) BK.map[t.e.id] = i; });
+  render();
+}
+function bkTargets() {
+  const out = []; let nt = 0, ni = 0;
+  const walk = (els, top) => els.forEach((e) => {
+    if (e.parts && e.t !== 'flat') walk(e.parts, top || e.id);
+    else if (e.t === 'text') out.push({ e, top: top || e.id, kind: 't', lbl: 'טקסט ' + ++nt });
+    else if ((e.t === 'image' && !e.qr) || e.t === 'frame') out.push({ e, top: top || e.id, kind: 'i', lbl: 'תמונה ' + ++ni });
+  });
+  walk(page().els); return out;
+}
+const bkPh = () => [...new Set(page().els.flatMap(function f(e) { return e.parts ? e.parts.flatMap(f) : e.t === 'text' ? [...(e.text || '').matchAll(/\{\{\s*([^{}]+?)\s*\}\}/g)].map((m) => m[1]) : []; }))];
+const bkKey = (s) => String(s || '').trim().toLowerCase().replace(/\.[a-z0-9]{2,5}$/, '');
+function bkHtml() {
+  const T = bkTargets(), ph = bkPh(), has = BK.cols.length > 0;
+  const colOpts = (sel) => `<option value="">ללא</option>` + BK.cols.map((c, i) => `<option value="${i}" ${sel === i ? 'selected' : ''}>${esc(c)}</option>`).join('');
+  const snip = (t) => t.kind === 't' ? (t.e.text || '').replace(/\s+/g, ' ').slice(0, 28) : (t.e.nm || (t.e.t === 'frame' ? 'מסגרת' : 'תמונה'));
+  const mapped = T.filter((t) => BK.map[t.e.id] != null).length + ph.filter((p) => BK.cols.some((c) => bkKey(c) === bkKey(p))).length;
+  const imgCols = new Set(T.filter((t) => t.kind === 'i' && BK.map[t.e.id] != null).map((t) => BK.map[t.e.id]));
+  const nImgs = Object.keys(BK.imgs).length;
+  return `<h2>יצירה מרובה</h2>
+    <p class="note" style="margin-top:0">הדף הנוכחי משמש כתבנית. כל שורה בטבלה הופכת לדף משלה, עם הטקסטים והתמונות של אותה שורה.</p>
+${BK.done ? `<div class="card bkdone"><b>✓ נוצרו ${BK.done} דפים.</b><p class="note" style="margin:4px 0 8px">כל דף יישמר כקובץ נפרד${BK.doneName ? ', בשם מהעמודה שבחרתם' : ''}.</p><button class="btn amber wide" data-act="bkExport">ייצוא כקבצים נפרדים</button><p class="note" style="margin:8px 0 0">ליצירה נוספת, בחרו דף תבנית וטענו טבלה.</p></div>` : ''}
+    <h3>1. הטבלה</h3>
+    <div class="row" style="gap:6px"><button class="btn sm" data-act="bkFile">${svg('M12 16V4M7 9l5-5 5 5M5 20h14')}קובץ Excel או CSV</button><button class="btn sm" data-act="bkSample">טבלה לדוגמה</button></div>
+    <label class="lbl" for="bkTxt">או הדביקו כאן טבלה (מ-Excel או מ-Google Sheets). השורה הראשונה היא כותרות.</label>
+    <textarea id="bkTxt" class="field" dir="auto" rows="4" style="height:auto;resize:vertical" placeholder="שם&#9;זמן הכנה&#9;תמונה"></textarea>
+    <button class="btn sm wide" style="margin-top:6px" data-act="bkPaste">קריאת הטבלה שהודבקה</button>
+    ${has ? `<p class="note bkok">✓ ${BK.rows.length} שורות, ${BK.cols.length} עמודות${BK.src ? ' (' + esc(BK.src) + ')' : ''}</p>
+    <div class="bktbl"><table><tr>${BK.cols.map((c) => `<th>${esc(c)}</th>`).join('')}</tr>${BK.rows.slice(0, 4).map((r) => `<tr>${r.map((v) => `<td>${esc(v.slice(0, 40))}</td>`).join('')}</tr>`).join('')}</table></div>
+    <h3>2. חיבור לעיצוב</h3>
+    ${T.length ? `<p class="note" style="margin-top:0">בחרו לכל רכיב בדף מאיזו עמודה הוא יקבל את התוכן.</p>${T.map((t) => `<div class="bkmap"><button class="btn sm" data-act="bkPick" data-arg="${t.top}" title="סימון הרכיב בדף"><small>${t.lbl}</small><span>${esc(snip(t))}</span></button><select class="field" data-chg="bkMap" data-arg="${t.e.id}" aria-label="עמודה עבור ${t.lbl}">${colOpts(BK.map[t.e.id])}</select></div>`).join('')}` : `<p class="note">אין בדף טקסטים או תמונות לחבר. הוסיפו אותם או בחרו תבנית.</p>`}
+    <p class="note">טיפ: אפשר לכתוב בתוך טקסט את שם העמודה בסוגריים מסולסלים כפולים, למשל "מתכון: {{שם}}", ורק החלק הזה יוחלף.${ph.length ? ' נמצאו בדף: ' + ph.map((p) => '<b>{{' + esc(p) + '}}</b>' + (BK.cols.some((c) => bkKey(c) === bkKey(p)) ? ' ✓' : ' (אין עמודה כזו)')).join(', ') : ''}</p>
+    ${imgCols.size ? `<h3>תמונות</h3><p class="note" style="margin-top:0">בעמודת התמונה כתבו קישור לתמונה, או שם של קובץ תמונה ממחשב שלכם (למשל lemon.jpg) והעלו כאן את הקבצים.</p><button class="btn sm wide" data-act="bkImgs">העלאת תמונות לטבלה${nImgs ? ' (' + nImgs + ' הועלו)' : ''}</button>` : ''}
+    <h3>3. יצירה</h3>
+    <label class="bkchk"><input type="checkbox" data-chg="bkFit" ${BK.fit ? 'checked' : ''}> הקטנת טקסט ארוך כדי שיישאר בגובה המקורי</label>
+    <label class="lbl" for="bkName">שם הקובץ של כל דף בייצוא</label>
+    <select id="bkName" class="field" data-chg="bkName"><option value="">לפי המספר (עמוד 1, עמוד 2...)</option>${BK.cols.map((c, i) => `<option value="${i}" ${String(BK.nameCol) === String(i) ? 'selected' : ''}>לפי העמודה "${esc(c)}"</option>`).join('')}</select>
+    <div class="bkdest"><button class="opt" data-act="bkDest" data-arg="doc" aria-pressed="${BK.dest === 'doc'}"><b>עיצוב חדש</b><small>התבנית נשארת כמו שהיא</small></button><button class="opt" data-act="bkDest" data-arg="pages" aria-pressed="${BK.dest === 'pages'}"><b>דפים בעיצוב הזה</b><small>אחרי הדף הנוכחי</small></button></div>
+    <button class="btn amber wide" style="margin-top:8px" data-act="bkGo" ${mapped && !BK.busy ? '' : 'disabled'}>${BK.busy === 'img' ? 'טוען תמונות…' : BK.busy ? 'יוצר…' : 'יצירת ' + BK.rows.length + ' דפים'}</button>
+    ${!mapped ? '<p class="note">חברו לפחות רכיב אחד לעמודה.</p>' : ''}
+` : ''}`;
+}
+const bkIn = document.createElement('input'); bkIn.type = 'file'; bkIn.accept = '.csv,.tsv,.txt,.xlsx,.xls,text/csv'; bkIn.hidden = true; document.body.appendChild(bkIn);
+bkIn.addEventListener('change', () => { const f = bkIn.files[0]; bkIn.value = ''; if (f) bkReadFile(f); });
+const bkImgIn = document.createElement('input'); bkImgIn.type = 'file'; bkImgIn.accept = 'image/*'; bkImgIn.multiple = true; bkImgIn.hidden = true; document.body.appendChild(bkImgIn);
+bkImgIn.addEventListener('change', async () => { const fs = [...bkImgIn.files]; bkImgIn.value = ''; if (!fs.length) return; BK.busy = 'img'; render(); let ok = 0; try { for (const f of fs) { const r = await readImage(f); if (r) { BK.imgs[bkKey(f.name)] = r.src; ok++; } } } finally { BK.busy = false; } toast(ok + ' תמונות מוכנות לטבלה.'); render(); });
+async function bkImgSrc(v, cache) {
+  v = String(v || '').trim(); if (!v) return null;
+  if (BK.imgs[bkKey(v.split(/[\\/]/).pop())]) return BK.imgs[bkKey(v.split(/[\\/]/).pop())];
+  if (/^data:image\//.test(v)) return v;
+  if (!/^https?:\/\//i.test(v)) return null;
+  if (!cache.has(v)) cache.set(v, (async () => { const r = await fetch(v); if (!r.ok) throw new Error(r.status); const b = await r.blob(); const out = await readImage(new File([b], 'x', { type: b.type || 'image/jpeg' })); return out && out.src; })().catch(() => null));
+  return cache.get(v);
+}
+function bkFill(text, row) { return text.replace(/\{\{\s*([^{}]+?)\s*\}\}/g, (m, k) => { const i = BK.cols.findIndex((c) => bkKey(c) === bkKey(k)); return i >= 0 ? row[i] : m; }); }
+async function bkMake() {
+  const tpl = page(); await ensureFonts(tpl);
+  const ctx = cnv(4, 4).getContext('2d'), cache = new Map(), miss = new Set(); const pages = [];
+  const imgEls = bkTargets().filter((t) => t.kind === 'i' && BK.map[t.e.id] != null);
+  for (let ri = 0; ri < BK.rows.length; ri++) {
+    const row = BK.rows[ri]; if (ri % 10 === 0) { BK.busy = ri + 1; $('[data-act="bkGo"]') && ($('[data-act="bkGo"]').textContent = 'יוצר דף ' + (ri + 1) + ' מתוך ' + BK.rows.length + '…'); await new Promise((r) => setTimeout(r)); }
+    const one = async (e) => {
+      const o = { ...e, id: uid() }; if (e.parts && e.t !== 'flat') o.parts = await Promise.all(e.parts.map(one));
+      const ci = BK.map[e.id];
+      if (o.t === 'text') {
+        const before = o.text || ''; let txt = ci != null ? row[ci] : bkFill(before, row);
+        if (ci != null && /\{\{/.test(before)) txt = bkFill(before, row);
+        if (txt !== before) {
+          const h0 = textHeight(ctx, e); o.text = txt;
+          if (BK.fit && !o.curve) { const s0 = o.size; while (textHeight(ctx, o) > h0 * 1.04 && o.size > s0 * 0.5) o.size = r1(o.size * 0.94); }
+        }
+      } else if (ci != null && imgEls.some((t) => t.e.id === e.id)) {
+        const v = row[ci]; const src = await bkImgSrc(v, cache);
+        if (src) { if (o.t === 'frame') { const im = await loadImg(src); Object.assign(o, { src, ir: im.naturalHeight / im.naturalWidth, fx: 50, fy: 50, fz: 100 }); } else Object.assign(o, { src, nobg: false }); }
+        else if (v) miss.add(v);
+      }
+      return o;
+    };
+    const els = []; for (const e of tpl.els) els.push(await one(e));
+    const nm = BK.nameCol !== '' ? row[+BK.nameCol] : '';
+    pages.push({ ...tpl, id: uid(), els, nm: nm || undefined });
+  }
+  return { pages, miss };
+}
+Object.assign(A, {
+  bkOpen: () => { hideHome(); S.tab = 'bulk'; render(); },
+  bkFile: () => bkIn.click(),
+  bkImgs: () => bkImgIn.click(),
+  bkPaste: () => { const t = $('#bkTxt').value; if (!t.trim()) { $('#bkTxt').focus(); toast('הדביקו קודם טבלה בתיבה.'); return; } bkSet(parseDSV(t), 'הדבקה'); },
+  bkPick: (id) => { setSel([id]); render(); },
+  bkDest: (v) => { BK.dest = v; render(); },
+  bkSample: () => {
+    const T = bkTargets(), ph = bkPh(); const cols = [...ph, ...T.filter((t) => !(t.kind === 't' && /\{\{/.test(t.e.text || ''))).map((t) => t.lbl)];
+    if (!cols.length) { toast('אין בדף טקסטים או תמונות.'); return; }
+    const val = (c) => { const t = T.find((x) => x.lbl === c); return t ? (t.kind === 't' ? t.e.text || '' : '') : ''; };
+    const q = (s) => /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+    const csv = '\uFEFF' + [cols, cols.map(val), cols.map(() => '')].map((r) => r.map(q).join(',')).join('\r\n');
+    download(new Blob([csv], { type: 'text/csv;charset=utf-8' }), safeName() + ' - טבלה ליצירה מרובה.csv');
+    toast('נשמרה טבלה לדוגמה. מלאו אותה ב-Excel, שמרו, וטענו אותה כאן.');
+  },
+  bkGo: async () => {
+    if (BK.busy) return; BK.busy = 1; render();
+    try {
+      const { pages, miss } = await bkMake();
+      if (BK.dest === 'doc') {
+        const old = S.doc; await saveNow(); newDoc(old.w, old.h, old.mm, false);
+        Object.assign(S.doc, { kind: old.kind, name: old.name + ' (יצירה מרובה)', pages });
+        S.cur = 0; S.past = []; S.future = []; S.fileHandle = null; S.fit = true;
+      } else { pushHist(snap()); S.doc.pages = [...S.doc.pages.slice(0, S.cur + 1), ...pages, ...S.doc.pages.slice(S.cur + 1)]; S.cur++; }
+      S.sel = null; BK.done = pages.length; BK.doneName = BK.nameCol !== ''; BK.busy = false; BK.cols = []; BK.rows = []; BK.map = {}; BK.src = ''; S.tab = 'bulk'; changed(); saveNow();
+      toast('נוצרו ' + pages.length + ' דפים.' + (miss.size ? (miss.size === 1 ? ' תמונה אחת לא נמצאה: ' : ' ' + miss.size + ' תמונות לא נמצאו, למשל ') + [...miss][0] + '. בדפים האלה נשארה התמונה המקורית.' : ''));
+    } catch (e) { BK.busy = false; render(); toast('היצירה נכשלה: ' + e.message); }
+  },
+  bkExport: () => { S.exp.pages = 'all'; if (!['png', 'jpg', 'webp'].includes(S.exp.fmt)) S.exp.fmt = 'png'; openExport(); }
+});
+IN.bkMap = (v, n) => { const id = n.dataset.arg; if (v === '') delete BK.map[id]; else BK.map[id] = +v; render(); };
+IN.bkFit = (v, n) => { BK.fit = n.checked; };
+IN.bkName = (v) => { BK.nameCol = v; };
 
 /* ---------- קוד QR ---------- */
 const QR = { v: 'https://el-habriut.co.il', fg: '#111111', bg: '#FFFFFF', logo: false, edit: null };
@@ -3794,7 +3994,7 @@ function elementsHtml() {
       + (['3d', 'people', 'animals', 'food', 'life', 'edu', 'symbols', 'letters'].includes(key) ? '<p class="note" style="margin-top:10px">האימוג\'י והאיורים בתלת מימד מתוך Fluent Emoji של מיקרוסופט, ברישיון MIT החינמי.</p>' : '');
   }
   const q = (S.elQ || '').trim();
-  const top = `<h2>אלמנטים</h2><div class="row" style="margin:0 0 8px;gap:6px"><button class="btn sm" data-act="qrOpen">${svg('M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2z')}קוד QR</button><button class="btn sm" data-act="tab" data-arg="brand">${svg('M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z')}ערכת המותג</button></div><label class="lbl sr" for="elq">חיפוש אלמנט</label><input id="elq" class="field" placeholder="חיפוש: לב, תפוח, ספר, חתול, טלפון…" value="${esc(S.elQ || '')}" data-in="elQ">`;
+  const top = `<h2>אלמנטים</h2><div class="row" style="margin:0 0 8px;gap:6px"><button class="btn sm" data-act="qrOpen">${svg('M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2z')}קוד QR</button><button class="btn sm" data-act="tab" data-arg="brand">${svg('M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z')}ערכת המותג</button></div><button class="btn sm wide" style="margin:0 0 8px" data-act="bkOpen">${svg('M4 5h16M4 10h16M4 15h16M4 20h10')}יצירה מרובה מטבלה</button><label class="lbl sr" for="elq">חיפוש אלמנט</label><input id="elq" class="field" placeholder="חיפוש: לב, תפוח, ספר, חתול, טלפון…" value="${esc(S.elQ || '')}" data-in="elQ">`;
   if (q) {
     const res = elSearch(q), loading = EMO_CATS.some((c) => !EMO[c]) || !EMO['3d'];
     return top + `<p class="note" style="margin:8px 0 6px">${res.length} תוצאות${loading ? ' (ממשיך לחפש…)' : ''}</p><div class="libgrid">${res.slice(0, 240).map((x) => x[1]).join('')}</div>`;
@@ -5473,7 +5673,7 @@ A.installApp = async () => {
 };
 
 /* ---------- גרסה ועדכונים ---------- */
-const APP_VERSION = '1.20.2';
+const APP_VERSION = '1.21.0';
 const verNum = (v) => String(v).split('.').map((x) => +x || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 const UPD = { ver: null, files: null, dismissed: null, last: 0 };
