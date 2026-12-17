@@ -455,7 +455,7 @@ dialog h2{margin:0 0 6px;font-family:Rubik,"Segoe UI",sans-serif;font-size:20px}
 .brl:hover .x,.brl:focus-within .x,.brc:hover .x,.brc:focus-within .x{display:block}
 .brl.add{border-style:dashed;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;color:var(--muted);cursor:pointer;background:#fff}
 .brc{position:relative;display:inline-flex}.csw.add{position:relative;display:inline-flex;align-items:center;justify-content:center;border:1px dashed var(--muted);background:#fff}
-.brinfo{gap:6px;margin-top:4px}
+.brinfo{display:flex;gap:6px;margin-top:6px;align-items:stretch}.brinfo .brv{flex:1 1 auto;min-width:0;height:auto;min-height:40px;padding:6px 10px;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;text-align:start;white-space:normal}.brinfo .brv small{color:var(--muted);font-size:11px;font-weight:400}.brinfo .brv span{overflow-wrap:anywhere;line-height:1.3}.brinfo .brx{flex:0 0 32px;width:32px;height:auto}.bradd{display:flex;flex-direction:column;gap:6px;margin-top:8px}
 .qrpv{margin:12px auto;width:200px;height:200px;display:flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:12px;background:#fff}.qrpv img{width:180px;height:180px;image-rendering:pixelated}
 
 .angrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin:6px 0 4px}.anb{border:1px solid var(--line);background:#fff;border-radius:10px;padding:10px 4px;font-size:13px;cursor:pointer;color:var(--ink)}.anb:hover{background:var(--soft)}.anb[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
@@ -2527,8 +2527,8 @@ function brandHtml() {
     <label class="lbl" for="brfb">טקסט רגיל</label><select id="brfb" class="field" data-chg="brFont" data-arg="fb"><option value="">ללא</option>${fo(BR.fb)}</select>
     ${BR.fh || BR.fb ? `<button class="btn wide" style="margin-top:8px" data-act="brFontsApply">החלת הגופנים על כל העיצוב</button>` : ''}
     <h3>פרטי העסק</h3><p class="note" style="margin-top:0">לחיצה מוסיפה את הטקסט לעיצוב.</p>
-    ${BR.info.map((it, i) => `<div class="row brinfo"><button class="btn sm" style="flex:1;justify-content:flex-start;overflow:hidden" data-act="brInfo" data-arg="${i}"><small style="color:var(--muted)">${esc(it.l)}:</small> ${esc(it.v)}</button><button class="btn sm icon" data-act="brInfoDel" data-arg="${i}" aria-label="מחיקת ${esc(it.l)}" title="מחיקה">✕</button></div>`).join('')}
-    <div class="row" style="margin-top:6px;gap:6px"><input id="brl" class="field" placeholder="כותרת (טלפון)" style="flex:1"><input id="brv" class="field" placeholder="ערך" style="flex:2"><button class="btn sm" data-act="brInfoAdd">הוספה</button></div>
+    ${BR.info.map((it, i) => `<div class="brinfo"><button class="btn sm brv" data-act="brInfo" data-arg="${i}" title="הוספה לעיצוב"><small>${esc(it.l)}</small><span>${esc(it.v)}</span></button><button class="btn sm icon brx" data-act="brInfoDel" data-arg="${i}" aria-label="מחיקת ${esc(it.l)}" title="מחיקה">✕</button></div>`).join('')}
+    <div class="bradd"><input id="brl" class="field" placeholder="כותרת, למשל: טלפון"><input id="brv" class="field" placeholder="ערך, למשל: 050-1234567" dir="auto"><button class="btn sm wide" data-act="brInfoAdd">הוספת פרט</button></div>
     <h3>עוד</h3><button class="btn wide" data-act="qrOpen">${svg('M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM14 18h2M18 14h2')}יצירת קוד QR</button>`;
 }
 async function brLogoFile(f) {
@@ -5473,7 +5473,7 @@ A.installApp = async () => {
 };
 
 /* ---------- גרסה ועדכונים ---------- */
-const APP_VERSION = '1.20.1';
+const APP_VERSION = '1.20.2';
 const verNum = (v) => String(v).split('.').map((x) => +x || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 const UPD = { ver: null, files: null, dismissed: null, last: 0 };

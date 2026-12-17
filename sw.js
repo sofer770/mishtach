@@ -1,0 +1,54 @@
+/* Canvas: עובד גם בלי השרת המקומי, מהעותק השמור */
+const V = 'mishtach-v33';
+const VEND = 'mishtach-vendor-1';
+const FONTS = 'mishtach-fonts';
+const CORE = ['./', './index.html', './ai-worker.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/logo-mark.png', './icons/favicon-64.png', './icons/apple-touch-icon.png', './icons/tabler.json'];
+
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(V).then((c) => c.addAll(CORE)).then(() => self.skipWaiting()));
+});
+
+self.addEventListener('activate', (e) => {
+  e.waitUntil(caches.keys()
+    .then((ks) => Promise.all(ks.filter((k) => k !== V && k !== FONTS && k !== VEND).map((k) => caches.delete(k))))
+    .then(() => self.clients.claim()));
+});
+
+/* בידוד בין-מקורות: מאפשר לכלי ה-AI לרוץ על כמה ליבות במקביל (מהיר יותר) */
+function iso(r) {
+  if (!r || r.type === 'opaque' || r.status === 0) return r;
+  const h = new Headers(r.headers); h.set('Cross-Origin-Opener-Policy', 'same-origin'); h.set('Cross-Origin-Embedder-Policy', 'credentialless'); h.set('Cross-Origin-Resource-Policy', 'same-origin');
+  return new Response(r.body, { status: r.status, statusText: r.statusText, headers: h });
+}
+self.addEventListener('fetch', (e) => {
+  const req = e.request;
+  if (req.method !== 'GET') return;
+  const u = new URL(req.url);
+  if (u.origin === location.origin && u.searchParams.has('v-check')) return; // בדיקת גרסה: ישר מהשרת
+  if (u.origin === location.origin && u.pathname.includes('/vendor/')) {
+    e.respondWith((async () => { const c = await caches.open(VEND); const hit = await c.match(req, { ignoreSearch: true }); if (hit) return iso(hit); const r = await fetch(req); if (r.ok) await c.put(req, r.clone()); return iso(r); })());
+    return;
+  }
+  if (u.origin === location.origin) {
+    const key = req.mode === 'navigate' ? './index.html' : req;
+    const net = fetch(req).then(async (r) => {
+      if (r.ok) { const c = await caches.open(V); await c.put(key, r.clone()); }
+      return r;
+    }).catch(() => null);
+    e.waitUntil(net);
+    e.respondWith((async () => {
+      const hit = await caches.match(key, { ignoreSearch: true });
+      if (hit) return iso(hit);
+      const r = await net;
+      return r ? iso(r.clone()) : new Response('Canvas לא זמין כרגע', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+    })());
+  } else if (/^fonts\.(googleapis|gstatic)\.com$/.test(u.hostname)) {
+    e.respondWith((async () => {
+      const c = await caches.open(FONTS);
+      const hit = await c.match(req);
+      if (hit) return hit;
+      try { const r = await fetch(req); if (r.ok || r.type === 'opaque') await c.put(req, r.clone()); return r; }
+      catch (x) { return new Response('', { status: 504 }); }
+    })());
+  }
+});
