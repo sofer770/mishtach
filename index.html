@@ -4647,24 +4647,9 @@ $('#filePptx').addEventListener('change', (ev) => { const f = ev.target.files[0]
 const IE = { tool: '', ver: 0, busy: '', prog: '', blur: 14, blurMode: 'bg', focus: 60, ret: 55, adj: null };
 const ADJ0 = { br: 0, ct: 0, sat: 0, warm: 0, tint: 0, hl: 0, sh: 0, vig: 0, sharp: 0, auto: 0 };
 const ADJ_UI = [['br', 'בהירות', -100, 100], ['ct', 'ניגודיות', -100, 100], ['sat', 'רוויה', -100, 100], ['warm', 'חום', -100, 100], ['tint', 'גוון', -100, 100], ['hl', 'אזורים בהירים', -100, 100], ['sh', 'צללים', -100, 100], ['sharp', 'חדות', 0, 100], ['vig', 'הצללת שוליים', 0, 100]];
-const AIM = { tf: null, pipes: {}, masks: new Map(), depth: new Map() };
+const AIM = { masks: new Map() };
 const ieBump = () => { IE.ver++; render(); };
 function ieProg(t) { IE.prog = t; const n = document.getElementById('ieprog'); if (n) n.textContent = t; }
-async function aiLib() {
-  if (!AIM.tf) AIM.tf = import(new URL('vendor/transformers.min.js', location.href).href).then((m) => { m.env.allowLocalModels = false; m.env.backends.onnx.wasm.wasmPaths = new URL('vendor/', location.href).href; return m; }).catch((e) => { AIM.tf = null; throw e; });
-  return AIM.tf;
-}
-async function aiPipe(task, model, opts = {}) {
-  const key = task + '|' + model;
-  if (!AIM.pipes[key]) AIM.pipes[key] = (async () => {
-    const T = await aiLib(), files = {};
-    return T.pipeline(task, model, { device: 'wasm', ...opts, progress_callback: (p) => {
-      if (p.status === 'progress' && p.total) { files[p.file] = [p.loaded, p.total]; const v = Object.values(files), L = v.reduce((a, b) => a + b[0], 0), Tt = v.reduce((a, b) => a + b[1], 0); ieProg('מוריד מודל AI (פעם אחת בלבד): ' + Math.round(L / 1048576) + ' מתוך ' + Math.round(Tt / 1048576) + ' MB'); }
-      else if (p.status === 'ready') ieProg('המודל מוכן, מעבד…');
-    } });
-  })().catch((e) => { delete AIM.pipes[key]; throw e; });
-  return AIM.pipes[key];
-}
 async function ieCanvas(src, max = 2400) { const img = await loadImg(src); const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight)); const c = cnv(img.naturalWidth * k, img.naturalHeight * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); return c; }
 function cAlpha(c) { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; for (let i = 3; i < d.length; i += 4 * 97) if (d[i] < 250) return true; return false; }
 const cUrl = (c) => (cAlpha(c) ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', 0.92));
@@ -4678,10 +4663,8 @@ async function ieRun(label, fn) {
 /* מסכת הנושא (AI להסרת רקע) */
 async function subjectMask(src) {
   if (AIM.masks.has(src)) return AIM.masks.get(src);
-  const seg = await aiPipe('background-removal', 'briaai/RMBG-1.4', { dtype: 'q8' });
-  ieProg('ה-AI מזהה את הנושא בתמונה…');
-  const base = await ieCanvas(src), out = await seg(base.toDataURL('image/png'));
-  const r = (Array.isArray(out) ? out[0] : out), oc = r.toCanvas(), m = cnv(base.width, base.height); m.getContext('2d').drawImage(oc, 0, 0, m.width, m.height);
+  const base = await ieCanvas(src), bmp = await createImageBitmap(base), R = await runAiWorker('subject', { bmp }, [bmp]);
+  const im = await loadImg(await blobUrl(R.mask)), m = cnv(base.width, base.height); m.getContext('2d').drawImage(im, 0, 0, m.width, m.height);
   AIM.masks.set(src, m); return m;
 }
 function maskCut(base, mask) { const o = cnv(base.width, base.height), x = o.getContext('2d'); x.drawImage(base, 0, 0); x.globalCompositeOperation = 'destination-in'; x.drawImage(mask, 0, 0, o.width, o.height); return o; }
@@ -4697,33 +4680,13 @@ async function ieBlur(e) {
   const m = await subjectMask(e.src), x = bl.getContext('2d'); x.drawImage(maskCut(base, blurC(m, 1)), 0, 0); ieSave(e, bl); toast('הרקע טושטש. Ctrl+Z מחזיר.');
 }
 async function ieFocus(e) {
-  const base = await ieCanvas(e.src, 2000), W = base.width, H = base.height;
-  let dm = AIM.depth.get(e.src);
-  if (!dm) { const dp = await aiPipe('depth-estimation', 'onnx-community/depth-anything-v2-small', { dtype: 'q8' }); ieProg('ה-AI מחשב עומק…'); const o = await dp(base.toDataURL('image/jpeg', 0.9)); const dc = (o.depth || o[0].depth).toCanvas(); dm = cnv(W, H); dm.getContext('2d').drawImage(dc, 0, 0, W, H); AIM.depth.set(e.src, dm); }
-  const D = dm.getContext('2d').getImageData(0, 0, W, H).data;
-  let f = 0; { const v = []; for (let i = 0; i < D.length; i += 4 * 13) v.push(D[i]); v.sort((a, b) => a - b); f = v[Math.floor(v.length * 0.93)]; }
-  const R = Math.max(2, Math.round(IE.focus / 100 * Math.max(W, H) * 0.025)), L = [base, blurC(base, R / 3), blurC(base, R * 2 / 3), blurC(base, R)].map((c) => c.getContext('2d').getImageData(0, 0, W, H).data);
-  const out = cnv(W, H), ox = out.getContext('2d'), od = ox.createImageData(W, H), O = od.data;
-  for (let i = 0; i < O.length; i += 4) {
-    const t = Math.min(3, Math.max(0, (f - D[i]) / 255 * 3 * 2.2)), a = Math.floor(t), b = Math.min(3, a + 1), w = t - a;
-    for (let k = 0; k < 4; k++) O[i + k] = L[a][i + k] * (1 - w) + L[b][i + k] * w;
-  }
-  ox.putImageData(od, 0, 0); ieSave(e, out); toast('פוקוס אוטומטי הוחל. Ctrl+Z מחזיר.');
+  const base = await ieCanvas(e.src, 2000), bmp = await createImageBitmap(base), R = await runAiWorker('focus', { bmp, strength: IE.focus }, [bmp]);
+  const im = await loadImg(await blobUrl(R.img)), out = cnv(base.width, base.height); out.getContext('2d').drawImage(im, 0, 0); ieSave(e, out); toast('פוקוס אוטומטי הוחל. Ctrl+Z מחזיר.');
 }
 async function ieRetouch(e) {
-  const base = await ieCanvas(e.src, 2400), W = base.width, H = base.height, s = IE.ret / 100;
-  const bx = base.getContext('2d'), B = bx.getImageData(0, 0, W, H), P = B.data, sm = blurC(base, Math.max(2, Math.round(Math.max(W, H) / 260))).getContext('2d').getImageData(0, 0, W, H).data;
-  const mk0 = cnv(W, H), mx = mk0.getContext('2d'), md = mx.createImageData(W, H), M = md.data;
-  for (let i = 0; i < P.length; i += 4) { const r = P[i], g = P[i + 1], b = P[i + 2], cb = 128 - 0.169 * r - 0.331 * g + 0.5 * b, cr = 128 + 0.5 * r - 0.419 * g - 0.081 * b; M[i + 3] = cr > 133 && cr < 178 && cb > 80 && cb < 132 && r > 70 && r > b ? 255 : 0; }
-  mx.putImageData(md, 0, 0); const MS = blurC(mk0, Math.max(2, Math.round(Math.max(W, H) / 200))).getContext('2d').getImageData(0, 0, W, H).data;
-  let n = 0;
-  for (let i = 0; i < P.length; i += 4) {
-    const m = MS[i + 3] / 255; if (m < 0.02) continue; n++;
-    const d = Math.abs(P[i] - sm[i]) + Math.abs(P[i + 1] - sm[i + 1]) + Math.abs(P[i + 2] - sm[i + 2]), w = s * m * Math.max(0, 1 - d / 120);
-    for (let k = 0; k < 3; k++) P[i + k] = Math.min(255, (P[i + k] * (1 - w) + sm[i + k] * w) * (1 + 0.04 * s * m));
-  }
-  if (n < W * H * 0.005) { toast('לא זוהה עור בתמונה.'); return; }
-  bx.putImageData(B, 0, 0); ieSave(e, base); toast('הריטוש הוחל. Ctrl+Z מחזיר.');
+  const base = await ieCanvas(e.src, 2400), bmp = await createImageBitmap(base), R = await runAiWorker('retouch', { bmp, s: IE.ret / 100 }, [bmp]);
+  if (!R.img) { toast('לא זוהה עור בתמונה.'); return; }
+  const im = await loadImg(await blobUrl(R.img)), out = cnv(base.width, base.height); out.getContext('2d').drawImage(im, 0, 0); ieSave(e, out); toast('הריטוש הוחל. Ctrl+Z מחזיר.');
 }
 /* התאמות צבע ותאורה */
 function adjCanvas(base, p) {
@@ -4900,7 +4863,7 @@ A.installApp = async () => {
 };
 
 /* ---------- גרסה ועדכונים ---------- */
-const APP_VERSION = '1.17.0';
+const APP_VERSION = '1.17.1';
 const verNum = (v) => String(v).split('.').map((x) => +x || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 const UPD = { ver: null, files: null, dismissed: null, last: 0 };

@@ -28,7 +28,7 @@ async function ortLib() {
 }
 async function fetchModel(url, label) {
   const cache = await caches.open('mishtach-models').catch(() => null);
-  let r = cache && (await cache.match(url));
+  let r = (cache && (await cache.match(url))) || (await caches.match(url).catch(() => null));
   if (!r) {
     const res = await fetch(url); if (!res.ok) throw new Error('הורדת המודל נכשלה (' + res.status + ')');
     const total = +res.headers.get('content-length') || 0, rd = res.body.getReader(), parts = []; let got = 0, last = 0;
@@ -215,6 +215,61 @@ async function lamaFill(img, hole, label) {
   return out;
 }
 
+/* ---------- הנושא בתמונה (RMBG) ---------- */
+const RMBG_URL = 'https://huggingface.co/briaai/RMBG-1.4/resolve/main/onnx/model_quantized.onnx';
+const DEPTH_URL = 'https://huggingface.co/onnx-community/depth-anything-v2-small/resolve/main/onnx/model_quantized.onnx';
+function toBase(bmp) { const c = cnv(bmp.width, bmp.height); ctx2(c).drawImage(bmp, 0, 0); bmp.close && bmp.close(); return c; }
+async function subject(base) {
+  const ses = await session('rmbg', RMBG_URL, 'מוריד מודל AI לזיהוי הנושא'), o = await ortLib();
+  prog('ה-AI מזהה את הנושא בתמונה…');
+  const S = 1024, c = cnv(S, S), x = ctx2(c); x.imageSmoothingQuality = 'high'; x.drawImage(base, 0, 0, S, S);
+  const d = x.getImageData(0, 0, S, S).data, n = S * S, f = new Float32Array(3 * n);
+  for (let i = 0; i < n; i++) for (let ch = 0; ch < 3; ch++) f[ch * n + i] = d[i * 4 + ch] / 255 - 0.5;
+  const r = await ses.run({ [ses.inputNames[0]]: new o.Tensor('float32', f, [1, 3, S, S]) }), R = r[ses.outputNames[0]].data;
+  let mn = Infinity, mx = -Infinity; for (let i = 0; i < n; i++) { if (R[i] < mn) mn = R[i]; if (R[i] > mx) mx = R[i]; }
+  const mc = cnv(S, S), mxx = ctx2(mc), md = mxx.createImageData(S, S); for (let i = 0; i < n; i++) md.data[i * 4 + 3] = (R[i] - mn) / (mx - mn || 1) * 255;
+  mxx.putImageData(md, 0, 0);
+  const m = cnv(base.width, base.height), mm = m.getContext('2d'); mm.imageSmoothingQuality = 'high'; mm.drawImage(mc, 0, 0, m.width, m.height); return m;
+}
+/* ---------- עומק (Depth Anything) ---------- */
+async function depth(base) {
+  const ses = await session('depth', DEPTH_URL, 'מוריד מודל AI לחישוב עומק'), o = await ortLib();
+  prog('ה-AI מחשב עומק…');
+  const W = base.width, H = base.height, k = 518 / Math.min(W, H), dw = Math.max(14, Math.round(W * k / 14) * 14), dh = Math.max(14, Math.round(H * k / 14) * 14);
+  const c = cnv(dw, dh), x = ctx2(c); x.imageSmoothingQuality = 'high'; x.drawImage(base, 0, 0, dw, dh);
+  const d = x.getImageData(0, 0, dw, dh).data, n = dw * dh, f = new Float32Array(3 * n), mean = [0.485, 0.456, 0.406], std = [0.229, 0.224, 0.225];
+  for (let i = 0; i < n; i++) for (let ch = 0; ch < 3; ch++) f[ch * n + i] = (d[i * 4 + ch] / 255 - mean[ch]) / std[ch];
+  const r = await ses.run({ [ses.inputNames[0]]: new o.Tensor('float32', f, [1, 3, dh, dw]) }), out = r[ses.outputNames[0]], R = out.data, ow = out.dims[out.dims.length - 1], oh = out.dims[out.dims.length - 2];
+  let mn = Infinity, mx = -Infinity; for (let i = 0; i < R.length; i++) { if (R[i] < mn) mn = R[i]; if (R[i] > mx) mx = R[i]; }
+  const dc = cnv(ow, oh), dx = ctx2(dc), dd = dx.createImageData(ow, oh); for (let i = 0; i < ow * oh; i++) { const v = (R[i] - mn) / (mx - mn || 1) * 255; dd.data[i * 4] = dd.data[i * 4 + 1] = dd.data[i * 4 + 2] = v; dd.data[i * 4 + 3] = 255; }
+  dx.putImageData(dd, 0, 0);
+  const m = cnv(W, H), mm = ctx2(m); mm.imageSmoothingQuality = 'high'; mm.drawImage(dc, 0, 0, W, H); return m;
+}
+async function focus(base, strength) {
+  const W = base.width, H = base.height, D = ctx2(await depth(base)).getImageData(0, 0, W, H).data;
+  prog('מחיל פוקוס…');
+  let f = 0; { const v = []; for (let i = 0; i < D.length; i += 4 * 13) v.push(D[i]); v.sort((a, b) => a - b); f = v[Math.floor(v.length * 0.93)]; }
+  const R = Math.max(2, Math.round(strength / 100 * Math.max(W, H) * 0.025)), L = [base, blurC(base, R / 3), blurC(base, R * 2 / 3), blurC(base, R)].map((c) => ctx2(c).getImageData(0, 0, W, H).data);
+  const out = cnv(W, H), ox = ctx2(out), od = ox.createImageData(W, H), O = od.data;
+  for (let i = 0; i < O.length; i += 4) { const t = Math.min(3, Math.max(0, (f - D[i]) / 255 * 3 * 2.2)), a = Math.floor(t), b = Math.min(3, a + 1), w = t - a; for (let k = 0; k < 4; k++) O[i + k] = L[a][i + k] * (1 - w) + L[b][i + k] * w; }
+  ox.putImageData(od, 0, 0); return out;
+}
+function retouch(base, s) {
+  prog('מחליק את העור…');
+  const W = base.width, H = base.height, bx = ctx2(base), B = bx.getImageData(0, 0, W, H), P = B.data, sm = ctx2(blurC(base, Math.max(2, Math.round(Math.max(W, H) / 260)))).getImageData(0, 0, W, H).data;
+  const mk0 = cnv(W, H), mx = ctx2(mk0), md = mx.createImageData(W, H), M = md.data;
+  for (let i = 0; i < P.length; i += 4) { const r = P[i], g = P[i + 1], b = P[i + 2], cb = 128 - 0.169 * r - 0.331 * g + 0.5 * b, cr = 128 + 0.5 * r - 0.419 * g - 0.081 * b; M[i + 3] = cr > 133 && cr < 178 && cb > 80 && cb < 132 && r > 70 && r > b ? 255 : 0; }
+  mx.putImageData(md, 0, 0); const MS = ctx2(blurC(mk0, Math.max(2, Math.round(Math.max(W, H) / 200)))).getImageData(0, 0, W, H).data;
+  let n = 0;
+  for (let i = 0; i < P.length; i += 4) {
+    const m = MS[i + 3] / 255; if (m < 0.02) continue; n++;
+    const d = Math.abs(P[i] - sm[i]) + Math.abs(P[i + 1] - sm[i + 1]) + Math.abs(P[i + 2] - sm[i + 2]), w = s * m * Math.max(0, 1 - d / 120);
+    for (let k = 0; k < 3; k++) P[i + k] = Math.min(255, (P[i + k] * (1 - w) + sm[i + k] * w) * (1 + 0.04 * s * m));
+  }
+  if (n < W * H * 0.005) return null;
+  bx.putImageData(B, 0, 0); return base;
+}
+
 /* ---------- שכבות קסם ---------- */
 async function layers(bmp) {
   const W = bmp.width, H = bmp.height, area = W * H, base = cnv(W, H); ctx2(base).drawImage(bmp, 0, 0); bmp.close && bmp.close();
@@ -254,5 +309,8 @@ self.onmessage = async (ev) => {
   const m = ev.data; if (m.lamaUrl) LAMA_URL = m.lamaUrl;
   try {
     if (m.cmd === 'layers') self.postMessage({ type: 'done', res: await layers(m.bmp) });
+    else if (m.cmd === 'subject') self.postMessage({ type: 'done', res: { mask: await (await subject(toBase(m.bmp))).convertToBlob({ type: 'image/png' }) } });
+    else if (m.cmd === 'focus') self.postMessage({ type: 'done', res: { img: await (await focus(toBase(m.bmp), m.strength)).convertToBlob({ type: 'image/png' }) } });
+    else if (m.cmd === 'retouch') { const r = retouch(toBase(m.bmp), m.s); self.postMessage({ type: 'done', res: { img: r ? await r.convertToBlob({ type: 'image/png' }) : null } }); }
   } catch (er) { console.error(er); self.postMessage({ type: 'error', msg: er && er.message ? er.message : String(er) }); }
 };
