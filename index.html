@@ -378,6 +378,27 @@ dialog h2{margin:0 0 6px;font-family:Rubik,"Segoe UI",sans-serif;font-size:20px}
 #upd .dot{width:10px;height:10px;border-radius:50%;background:var(--amber);flex:0 0 auto;box-shadow:0 0 0 4px #FCEBD0}
 #upd b{font-weight:700}
 #hrail .ver{font-size:11px;color:var(--muted);margin-top:4px}
+#hrail .hptog{width:40px;height:40px;padding:0;justify-content:center;margin:0 0 4px}
+#hrail .hptog[aria-expanded=true]{background:var(--soft)}
+.hcred{text-align:center;font-weight:700;line-height:1.35;color:var(--ink)}
+.hcred a{color:var(--ink);text-decoration:underline;text-underline-offset:2px}
+#hrail .hcred{font-size:11px;width:80px;margin-top:8px}
+#hrail .hcred a{display:inline;width:auto;padding:0;border-radius:0;font-size:11px;text-decoration:underline}
+#home.pane #hrail .hcred{display:none}
+#hpane{width:272px;flex:0 0 272px;border-inline-end:1px solid var(--line);background:#FBFAF8;display:none;flex-direction:column;min-height:0}
+#home.pane #hpane{display:flex}
+#hpane .hph{display:flex;align-items:center;gap:6px;padding:14px 14px 8px}#hpane .hph h3{margin:0;font-size:16px;flex:1}
+#hpane .hpx{border:0;background:transparent;border-radius:8px;width:32px;height:32px;display:flex;align-items:center;justify-content:center}#hpane .hpx:hover{background:var(--soft)}
+#hpBody{flex:1;overflow:auto;padding:0 8px 10px}
+#hpBody h4{font-size:12px;color:var(--muted);margin:12px 8px 4px;font-weight:700}
+#hpBody .hpr{display:flex;align-items:center;gap:10px;width:100%;border:0;background:transparent;border-radius:10px;padding:6px 8px;text-align:start;font-size:13px;color:var(--ink)}
+#hpBody .hpr:hover,#hpBody .hpr:focus-visible{background:#F0ECE6}
+#hpBody .hpr .ico{width:30px;height:30px;border-radius:8px;flex:0 0 30px;display:flex;align-items:center;justify-content:center;color:#fff}#hpBody .hpr .ico svg{width:16px;height:16px}
+#hpBody .hpr .tn{width:40px;height:30px;flex:0 0 40px;border-radius:6px;background:#EEE center/cover no-repeat;border:1px solid var(--line)}
+#hpBody .hpr span.t{flex:1;min-width:0;display:flex;flex-direction:column}#hpBody .hpr span.t b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#hpBody .hpr small{color:var(--muted);font-size:11px}
+#hpBody details summary{cursor:pointer;padding:6px 8px;border-radius:8px;font-size:13px;font-weight:600}#hpBody details summary:hover{background:#F0ECE6}
+#hpBody .chips{display:flex;gap:6px;flex-wrap:wrap;padding:4px 8px}
+#hpane .hcred{font-size:13px;padding:12px 10px 14px;border-top:1px solid var(--line)}
 #menu .ver{font-size:12px;color:var(--muted);padding:6px 10px 4px}
 .libgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .libb{aspect-ratio:1/1;border:1px solid #E4E7EB;border-radius:10px;background:var(--soft);display:flex;align-items:center;justify-content:center;padding:4px;min-width:0}
@@ -414,6 +435,7 @@ dialog h2{margin:0 0 6px;font-family:Rubik,"Segoe UI",sans-serif;font-size:20px}
 <div id="upd" role="status" aria-live="polite"><span class="dot"></span><span>גרסה חדשה של Canvas מוכנה: <b id="updVer"></b></span><button class="btn primary sm" data-act="applyUpdate">רענון</button><button class="btn sm" data-act="laterUpdate">אחר כך</button></div>
 <div id="home" role="region" aria-label="דף הבית">
   <nav id="hrail" aria-label="ניווט בדף הבית">
+    <button class="hptog" data-act="hPane" aria-expanded="false" aria-controls="hpane" title="פתיחת חלונית הכלים" aria-label="פתיחת חלונית הכלים"><svg class="i" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM10 4v16"/></svg></button>
     <div class="hl logo"><i aria-hidden="true"><b></b></i><span class="lname">Canvas</span></div>
     <button data-act="newDesign"><span class="plus"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span>יצירה</button>
     <button data-act="hGo" data-arg="hTop" aria-current="true"><svg class="i" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7M5 10v10h5v-6h4v6h5V10"/></svg>דף הבית</button>
@@ -422,9 +444,15 @@ dialog h2{margin:0 0 6px;font-family:Rubik,"Segoe UI",sans-serif;font-size:20px}
     <button data-act="hGo" data-arg="hProjSec"><svg class="i" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>פרויקטים</button>
     <button data-act="installApp" id="hInstall" style="display:none" title="התקנת Canvas כאפליקציה במחשב"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 19h16"/></svg>התקנה</button>
     <span style="flex:1"></span>
+    <div class="hcred">נוצר ע"י<br>יאיר גלעדי ©<br>"המרכז<br>לבריאות טבעית"<br><a href="https://el-habriut.co.il" target="_blank" rel="noopener" dir="ltr">https://<br>el-habriut<br>.co.il</a></div>
     <span class="ver" id="hVer"></span>
     <button data-act="hideHome" id="hBack" title="חזרה לעיצוב הפתוח (Esc)"><svg class="i" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>לעיצוב</button>
   </nav>
+  <aside id="hpane" aria-label="חלונית כלים">
+    <div class="hph"><h3 id="hpTitle"></h3><button class="hpx" data-act="hPane" title="סגירת החלונית" aria-label="סגירת החלונית"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div id="hpBody"></div>
+    <div class="hcred">נוצר ע"י יאיר גלעדי ©<br>"המרכז לבריאות טבעית"<br><a href="https://el-habriut.co.il" target="_blank" rel="noopener">https://el-habriut.co.il</a></div>
+  </aside>
   <div id="hmain">
     <div class="hhero" id="hTop">
       <h1>מה <em>נעצב</em> היום?</h1>
@@ -2223,7 +2251,7 @@ async function printPdf(pages) {
 /* ---------- הפעלה ---------- */
 
 /* ---------- דף הבית ---------- */
-const H = { items: [], filt: 'all', q: '' };
+const H = { items: [], filt: 'all', q: '', sel: 'hTop', pane: (() => { try { return localStorage.getItem('hPane') === '1'; } catch (e) { return false; } })() };
 const sizeIdx = (n) => SIZES.findIndex((z) => z.name === n);
 const QUICK = [
   ['new', 'עיצוב חדש', '', '#1F2933', 'M12 5v14M5 12h14'],
@@ -2299,6 +2327,44 @@ function renderHomeLists() {
   const list = all.filter((d) => (H.filt === 'all' || (H.filt === 'done') === !!d.done) && (!q || (d.name + ' ' + (d.kind || '')).toLowerCase().includes(q)));
   $('#hProj').innerHTML = list.length ? `<div class="hgrid">${list.map(pcard).join('')}</div>` : '<p class="note">אין עיצובים להצגה כאן.</p>';
   $('#hDrive').innerHTML = folderCard();
+  renderPane();
+}
+function hpRow(d) {
+  const ref = d.src + ':' + (d.src === 'f' ? d.idx : d.id);
+  return `<button class="hpr" data-act="hOpen" data-arg="${ref}"><span class="tn" style="${d.thumb ? `background-image:url('${d.thumb}')` : ''}"></span><span class="t"><b>${esc(d.name)}</b><small>${ltrNum(d.kind || (d.w + '×' + d.h))} · ${ago(d.updated || 0)}${d.done ? ' · גמור' : ''}</small></span></button>`;
+}
+function renderPane() {
+  const home = $('#home'); home.classList.toggle('pane', H.pane);
+  const tg = document.querySelector('#hrail .hptog'); if (tg) { tg.setAttribute('aria-expanded', String(H.pane)); tg.title = H.pane ? 'סגירת חלונית הכלים' : 'פתיחת חלונית הכלים'; tg.setAttribute('aria-label', tg.title); }
+  if (!H.pane) return;
+  const all = H.items.slice().sort((a, b) => (b.updated || 0) - (a.updated || 0));
+  const none = (t) => `<p class="note" style="margin:8px">${t}</p>`;
+  let t = '', b = '';
+  if (H.sel === 'hTop') {
+    t = 'דף הבית';
+    b = '<h4>יצירה מהירה</h4>' + QUICK.map(([k, l, sz, bg, d]) => { const i = sizeIdx(k); const act = k === 'new' ? 'data-act="newDesign"' : k === 'pptx' ? 'data-act="importPptx"' : k === 'custom' ? 'data-act="hCustom"' : `data-act="hCreate" data-arg="${i}"`;
+      return `<button class="hpr" ${act}><span class="ico" style="background:${bg}">${hSvg(d)}</span><span class="t"><b>${esc(l)}</b>${sz ? `<small>${ltrNum(sz)}</small>` : ''}</span></button>`; }).join('')
+      + '<h4>עיצובים אחרונים</h4>' + (all.slice(0, 5).map(hpRow).join('') || none('עוד אין עיצובים.'));
+  } else if (H.sel === 'hContSec') {
+    t = 'להמשך';
+    const open = all.filter((d) => !d.done);
+    b = '<h4>עיצובים בעבודה (' + open.length + ')</h4>' + (open.map(hpRow).join('') || none('אין עיצובים פתוחים.'));
+  } else if (H.sel === 'hCatSec') {
+    t = 'תבניות ומידות';
+    b = '<h4>קטגוריות</h4>' + HCATS.map(([k, l, c1, c2]) => { const i = sizeIdx(k); const z = SIZES[i];
+      return `<button class="hpr" data-act="hCreate" data-arg="${i}"><span class="ico" style="background:linear-gradient(120deg,${c2},${c1});color:var(--ink)">${hSvg('M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z')}</span><span class="t"><b>${esc(l)}</b><small>${ltrNum(z.mm ? z.mm[0] + '×' + z.mm[1] + ' מ"מ' : z.w + '×' + z.h)}</small></span></button>`; }).join('');
+    const cats = [...new Set(SIZES.map((z) => z.cat))];
+    b += '<h4>כל המידות</h4>' + cats.map((c) => `<details><summary>${esc(c)}</summary>${SIZES.map((z, i) => [z, i]).filter(([z]) => z.cat === c).map(([z, i]) => `<button class="hpr" data-act="hCreate" data-arg="${i}"><span class="t"><b>${esc(z.name)}</b><small>${ltrNum(z.mm ? z.mm[0] + '×' + z.mm[1] + ' מ"מ' : z.w + '×' + z.h)}</small></span></button>`).join('')}</details>`).join('');
+  } else {
+    t = 'פרויקטים';
+    const nd = all.filter((d) => !d.done).length;
+    b = `<div class="chips">${[['all', 'הכול', all.length], ['open', 'בעבודה', nd], ['done', 'גמורים', all.length - nd]].map(([k, l, n]) => `<button class="chip" data-act="hFilt" data-arg="${k}" aria-pressed="${H.filt === k}">${l} (${n})</button>`).join('')}</div>`;
+    const list = all.filter((d) => H.filt === 'all' || (H.filt === 'done') === !!d.done);
+    b += list.map(hpRow).join('') || none('אין עיצובים להצגה כאן.');
+    b += `<h4>תיקיית העבודה</h4><button class="hpr" data-act="${FS.dir && !FS.ok ? 'connectFolder' : 'pickFolder'}"><span class="ico" style="background:#52606D">${hSvg('M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z')}</span><span class="t"><b>${FS.ok ? esc(FS.name) : FS.dir ? 'חיבור לתיקייה ' + esc(FS.name) : 'בחירת תיקיית עבודה'}</b><small>${FS.ok ? 'מחוברת, הקבצים נשמרים בה' : 'שמירה גם כקבצים במחשב'}</small></span></button>`;
+  }
+  document.querySelectorAll('#hrail [data-act=hGo]').forEach((x) => x.setAttribute('aria-current', String(x.dataset.arg === H.sel)));
+  $('#hpTitle').textContent = t; $('#hpBody').innerHTML = b;
 }
 function renderSearch() {
   const q = H.q.trim().toLowerCase(); const r = $('#hres');
@@ -2326,7 +2392,8 @@ async function homeRef(ref) {
 }
 Object.assign(A, {
   showHome: () => showHome(), hideHome: () => hideHome(),
-  hGo: (id) => { const el = $('#' + id); if (id === 'hTop') $('#hmain').scrollTop = 0; else el.scrollIntoView({ block: 'start' }); document.querySelectorAll('#hrail [data-act=hGo]').forEach((b) => b.setAttribute('aria-current', String(b.dataset.arg === id))); },
+  hPane: () => { H.pane = !H.pane; try { localStorage.setItem('hPane', H.pane ? '1' : '0'); } catch (e) { /* לא חובה */ } renderPane(); },
+  hGo: (id) => { H.sel = id; renderPane(); const el = $('#' + id); if (id === 'hTop') $('#hmain').scrollTop = 0; else el.scrollIntoView({ block: 'start' }); document.querySelectorAll('#hrail [data-act=hGo]').forEach((b) => b.setAttribute('aria-current', String(b.dataset.arg === id))); },
   hCreate: (i) => { const z = SIZES[+i]; if (!z) return; S.newMode = 'new'; pickSize(z.w, z.h, z.mm, z.name, z.cat, z); },
   hCustom: () => { openNew(); setTimeout(() => $('#cw') && $('#cw').focus(), 50); },
   hFilt: (k) => { H.filt = k; renderHomeLists(); },
@@ -2351,7 +2418,7 @@ Object.assign(A, {
   }
 });
 IN.hSearch = (v) => { H.q = v; renderSearch(); renderHomeLists(); };
-$('#hmain').addEventListener('scroll', () => { const ids = ['hTop', 'hContSec', 'hCatSec', 'hProjSec']; const top = $('#hmain').scrollTop + 120; let cur = 'hTop'; ids.forEach((id) => { if ($('#' + id).offsetTop <= top) cur = id; }); document.querySelectorAll('#hrail [data-act=hGo]').forEach((b) => b.setAttribute('aria-current', String(b.dataset.arg === cur))); }, { passive: true });
+$('#hmain').addEventListener('scroll', () => { if (H.pane) return; const ids = ['hTop', 'hContSec', 'hCatSec', 'hProjSec']; const top = $('#hmain').scrollTop + 120; let cur = 'hTop'; ids.forEach((id) => { if ($('#' + id).offsetTop <= top) cur = id; }); document.querySelectorAll('#hrail [data-act=hGo]').forEach((b) => b.setAttribute('aria-current', String(b.dataset.arg === cur))); }, { passive: true });
 
 /* ---------- ספריית אלמנטים: צורות, קווים, אייקונים, איורים, מסגרות ---------- */
 function regPoly(n, ro, ri, rot = -90) {
@@ -4874,7 +4941,7 @@ A.installApp = async () => {
 };
 
 /* ---------- גרסה ועדכונים ---------- */
-const APP_VERSION = '1.17.3';
+const APP_VERSION = '1.17.4';
 const verNum = (v) => String(v).split('.').map((x) => +x || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 const UPD = { ver: null, files: null, dismissed: null, last: 0 };
