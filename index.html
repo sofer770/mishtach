@@ -350,7 +350,7 @@ dialog h2{margin:0 0 6px;font-family:Rubik,"Segoe UI",sans-serif;font-size:20px}
   body.mob #a11yBtn{width:40px;height:40px;bottom:calc(84px + env(safe-area-inset-bottom));left:10px}
   body.mob #a11yBtn svg{width:24px;height:24px}
   body.msSide #a11yBtn,body.msProps #a11yBtn{display:none}
-  body.mob #home.on~#a11yBtn{display:flex;bottom:14px}
+  body.mob #home.on~#a11yBtn{display:flex;bottom:calc(78px + env(safe-area-inset-bottom))}
 }
 @media print{
   html,body{height:auto;background:#fff}
@@ -426,7 +426,24 @@ dialog h2{margin:0 0 6px;font-family:Rubik,"Segoe UI",sans-serif;font-size:20px}
 .drive .dtx small{color:var(--muted)}
 .drive a.btn{text-decoration:none}
 .hfoot{height:40px}
-@media (max-width:760px){#hrail{display:none}.hhero h1{font-size:32px}.hsec{padding:14px 14px 6px}}
+.mfoot,.mbrand{display:none}
+@media (max-width:760px){
+  #home{flex-direction:column}
+  #hmain{order:1;flex:1 1 auto;min-height:0}
+  #home #hrail{order:2;width:auto;flex:0 0 auto;flex-direction:row;align-items:stretch;gap:2px;padding:5px 6px calc(5px + env(safe-area-inset-bottom));border-inline-end:0;border-top:1px solid var(--line);overflow-x:auto;overflow-y:hidden;scrollbar-width:none;box-shadow:0 -4px 14px rgba(31,41,51,.06)}
+  #home #hrail::-webkit-scrollbar{display:none}
+  #home #hrail>:is(.hptog,.hl,span:not(.plus),.hcred,.ver,.hadm){display:none}
+  #home #hrail button{flex:0 0 64px;width:64px;font-size:11px;padding:5px 2px 4px;justify-content:flex-end}
+  #home #hrail .plus{width:30px;height:30px}
+  #home #hrail .plus svg{width:18px;height:18px}
+  #home.pane #hpane{display:none}
+  .mbrand{display:flex;align-items:center;gap:8px;padding:12px 16px 0;font-weight:800;font-size:17px}
+  .mfoot{display:flex;flex-direction:column;align-items:center;gap:8px;padding:22px 16px 8px;margin:10px 14px 0;border-top:1px solid var(--line)}
+  .mfoot .hcred{font-size:13px}
+  .mfoot .ver{font-size:12px;color:var(--muted)}
+  .mfoot .hadm{font-size:12.5px;color:var(--muted);text-decoration:underline}
+}
+@media (max-width:760px){.hhero h1{font-size:32px}.hsec{padding:14px 14px 6px}}
 #upd{position:fixed;top:66px;left:50%;transform:translateX(-50%);z-index:90;display:none;align-items:center;gap:10px;background:#fff;border-radius:14px;padding:10px 12px 10px 16px;box-shadow:0 10px 30px rgba(31,41,51,.25),0 0 0 1px var(--line);max-width:94vw}
 #upd.on{display:flex}
 #upd .dot{width:10px;height:10px;border-radius:50%;background:var(--amber);flex:0 0 auto;box-shadow:0 0 0 4px #FCEBD0}
@@ -552,6 +569,7 @@ body.a-cursor,body.a-cursor *{cursor:url("data:image/svg+xml,%3Csvg xmlns='http:
     <div class="hcred">נוצר ע"י יאיר גלעדי ©<br>"המרכז לבריאות טבעית"<br><a href="https://el-habriut.co.il" target="_blank" rel="noopener">https://el-habriut.co.il</a></div>
   </aside>
   <div id="hmain">
+    <div class="mbrand"><img src="icons/logo-mark.png" alt="" width="30" height="30">Canvas</div>
     <div class="hhero" id="hTop">
       <h1>מה <em>נעצב</em> היום?</h1>
       <label class="hsearch"><svg class="i" viewBox="0 0 24 24" style="width:24px;height:24px;color:var(--muted)"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span class="sr">חיפוש</span><input id="hq" data-in="hSearch" placeholder="חיפוש מידה, סוג עיצוב או עיצוב שלך" autocomplete="off"></label>
@@ -561,6 +579,7 @@ body.a-cursor,body.a-cursor *{cursor:url("data:image/svg+xml,%3Csvg xmlns='http:
     <section class="hsec" id="hContSec"><div class="hd"><h2>להמשיך בעיצוב</h2><span class="grow"></span><button class="hlink" data-act="hGo" data-arg="hProjSec">לכל הפרויקטים</button></div><div id="hCont"></div></section>
     <section class="hsec" id="hCatSec"><div class="hd"><h2>עיון בקטגוריות של תבניות</h2></div><div class="hcats" id="hCats"></div></section>
     <section class="hsec" id="hProjSec"><div class="hd"><h2>הפרויקטים שלי</h2></div><div id="hDrive"></div><div class="row" id="hFilt" style="justify-content:flex-start;margin-bottom:14px;flex-wrap:wrap"></div><div id="hProj"></div></section>
+    <div class="mfoot"><div class="hcred">נוצר ע"י יאיר גלעדי ©<br>"המרכז לבריאות טבעית"<br><a href="https://el-habriut.co.il" target="_blank" rel="noopener">https://el-habriut.co.il</a></div><span class="ver" id="hVer2"></span><a class="hadm" href="admin.html">כניסת מנהל</a></div>
     <div class="hfoot"></div>
   </div>
 </div>
@@ -1280,6 +1299,7 @@ function mctxSync() {
 }
 /* טלפון: סרגל כלים תחתון וחלוניות שעולות מלמטה */
 const MOB = matchMedia('(max-width:760px)');
+document.body.classList.toggle('mob', MOB.matches);
 function mobSync() {
   const m = MOB.matches; document.body.classList.toggle('mob', m);
   document.body.classList.toggle('msSide', m && S.mSheet === 'side');
@@ -2210,7 +2230,7 @@ $('#viewport').addEventListener('wheel', (ev) => { if (!ev.ctrlKey) return; ev.p
     else if (Math.abs(h - h0) < 4) { document.body.style.setProperty('--mSheet', (h0 < innerHeight * 0.6 ? max : innerHeight * 0.46) + 'px'); } };
   addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up);
 }));
-MOB.addEventListener('change', () => { if (S.doc) render(); });
+MOB.addEventListener('change', () => { document.body.classList.toggle('mob', MOB.matches); if (S.doc) render(); });
 new ResizeObserver(() => { if (S.fit && S.doc) { renderPage(); renderOverlay(); updZoomUi(); } }).observe($('#viewport'));
 
 /* ---------- מקלדת והדבקה ---------- */
@@ -6568,7 +6588,7 @@ A.installApp = async () => {
 };
 
 /* ---------- גרסה ועדכונים ---------- */
-const APP_VERSION = '1.32.0';
+const APP_VERSION = '1.33.0';
 const verNum = (v) => String(v).split('.').map((x) => +x || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 const UPD = { ver: null, files: null, dismissed: null, last: 0 };
@@ -6613,7 +6633,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) chec
   else if (FS.dir) setStatus('התיקייה "' + FS.name + '" לא מחוברת');
   else setStatus(dbOk ? 'נשמר במחשב' : 'השמירה האוטומטית לא זמינה. השתמשו ב"שמירה לקובץ"');
   if (!d && !FS.ok) saveNow();
-  $('#hVer').textContent = 'גרסה ' + APP_VERSION;
+  $('#hVer').textContent = $('#hVer2').textContent = 'גרסה ' + APP_VERSION;
   showHome(); setTimeout(checkUpdate, 1500);
   document.fonts.ready.then(() => { initFonts(); render(); });
 })();
