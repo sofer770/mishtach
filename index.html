@@ -1091,7 +1091,7 @@ function elH(e) { return e.t === 'text' ? (textH[e.id] || e.size * LH) : e.h; }
 function ftoolHtml(e) {
   const col = e[colorKey(e)];
   const hasCol = !['image', 'flat', 'group'].includes(e.t);
-  return (e.t === 'image' && e.tl ? `<button data-act="toText" title="המרת שכבת הטקסט לטקסט שאפשר לערוך">${svg('M5 6h14M12 6v13M9 19h6')}המרה לטקסט לעריכה</button><span class="sep"></span>` : '') + (e.t === 'image' && e.src ? `<button data-act="openImgEdit" title="עריכת תמונה: התאמות, הסרת רקע, טשטוש ועוד">${svg(ICONS.ai)}עריכה</button><span class="sep"></span>
+  return (e.t === 'image' && e.tl ? `<button data-act="toText" title="המרת שכבת הטקסט לטקסט שאפשר לערוך">${svg('M5 6h14M12 6v13M9 19h6')}המרה לטקסט לעריכה</button><span class="sep"></span>` : '') + (isPic(e) ? `<button data-act="openImgEdit" title="עריכת תמונה: התאמות, הסרת רקע, טשטוש ועוד">${svg(ICONS.ai)}עריכה</button><span class="sep"></span>
     <button data-act="openProps" title="חלונית המאפיינים">מאפיינים</button>` : `<button data-act="tab" data-arg="ai" title="כלי AI">${svg(ICONS.ai)}כלי AI</button><span class="sep"></span>
     <button data-act="openProps" title="חלונית המאפיינים">עריכה</button>`) + `
     ${e.t === 'image' ? '<button data-act="replaceImg">החלפה</button>' : ''}${e.t === 'frame' ? `<button data-act="replaceImg">${e.src ? 'החלפת תמונה' : 'תמונה'}</button>` : ''}${e.t === 'group' ? '<button data-act="ungroup">פירוק</button>' : ''}
@@ -1176,7 +1176,7 @@ function sideHtml() {
   const e = selEl(); const t = S.tab;
   if (t === 'imgedit') return imgEditHtml();
   if (t === 'ai') {
-    const isFlat = e && e.t === 'flat', isImg = e && e.t === 'image' && e.src;
+    const isFlat = e && e.t === 'flat', isImg = isPic(e);
     const STEPS = ['מזהה טקסט בעברית ובאנגלית', 'מפריד אובייקטים וצורות', 'משחזר את הרקע שמאחורי האובייקטים', 'מתאים גופנים וצבעים'];
     return `<h2>כלי AI</h2>
     <div class="card dark">
@@ -1557,7 +1557,7 @@ function menuHtml(k) {
   const L = (t) => `<div class="mlabel">${t}</div>`;
   const e = selEl(), dis = e ? '' : 'disabled';
   if (k === 'file') return mi('showHome', 'דף הבית') + (installEvt && !IS_APP ? mi('installApp', 'התקנה כאפליקציה במחשב') : '') + mi('newDesign', 'עיצוב חדש…') + mi('openFile', 'פתיחת קובץ עיצוב…') + mi('importPptx', 'ייבוא מצגת PowerPoint…') + mi('designs', 'העיצובים שלי') + '<hr>' + L('תיקיית עבודה') + (FS.dir ? (FS.ok ? `<p class="note" style="padding:0 10px;margin:2px 0 4px">שומר אוטומטית ל: <b>${esc(FS.name)}</b></p>` : mi('connectFolder', 'חיבור לתיקייה "' + esc(FS.name) + '"')) + mi('pickFolder', 'החלפת תיקיית העבודה…') + mi('disconnectFolder', 'ניתוק תיקיית העבודה') : mi('pickFolder', 'בחירת תיקיית עבודה…')) + '<hr>' + mi('saveFile', 'שמירה לקובץ', null, 'Ctrl+S') + mi('saveAs', 'שמירה בשם…') + '<hr>' + mi('openExport', 'הורדה (PNG, JPEG, PDF)…') + mi('printAll', 'הדפסה…') + '<hr>' + mi('openResize', 'שינוי גודל…') + `<hr><div class="ver">Canvas · גרסה ${APP_VERSION}</div>`;
-  if (k === 'edit') return mi('undo', 'ביטול', null, 'Ctrl+Z', S.past.length ? '' : 'disabled') + mi('redo', 'חידוש', null, 'Ctrl+Shift+Z', S.future.length ? '' : 'disabled') + '<hr>' + mi('copySel', 'העתקה', null, 'Ctrl+C', dis) + mi('pasteClip', 'הדבקה', null, 'Ctrl+V', S.clip ? '' : 'disabled') + mi('dup', 'שכפול', null, 'Ctrl+D', selIds().length ? '' : 'disabled') + mi('del', 'מחיקה', null, 'Delete', selIds().length ? '' : 'disabled') + '<hr>' + mi('selectAll', 'בחירת הכול', null, 'Ctrl+A') + (e && e.t === 'image' && e.src ? '<hr>' + mi('openImgEdit', 'עריכת תמונה…') + mi('openMagic', 'שכבות קסם…') : '') + mi('groupSel', 'קיבוץ', null, 'Ctrl+G', S.ms.length > 1 ? '' : 'disabled') + mi('ungroup', 'פירוק קבוצה', null, 'Ctrl+Shift+G', e && e.t === 'group' ? '' : 'disabled') + '<hr>' + viewMenuHtml(L) + '<hr>' + mi(S.propsOpen ? 'closeProps' : 'openProps', S.propsOpen ? 'הסתרת חלונית המאפיינים' : 'הצגת חלונית המאפיינים') + mi('help', 'קיצורי מקלדת');
+  if (k === 'edit') return mi('undo', 'ביטול', null, 'Ctrl+Z', S.past.length ? '' : 'disabled') + mi('redo', 'חידוש', null, 'Ctrl+Shift+Z', S.future.length ? '' : 'disabled') + '<hr>' + mi('copySel', 'העתקה', null, 'Ctrl+C', dis) + mi('pasteClip', 'הדבקה', null, 'Ctrl+V', S.clip ? '' : 'disabled') + mi('dup', 'שכפול', null, 'Ctrl+D', selIds().length ? '' : 'disabled') + mi('del', 'מחיקה', null, 'Delete', selIds().length ? '' : 'disabled') + '<hr>' + mi('selectAll', 'בחירת הכול', null, 'Ctrl+A') + (isPic(e) ? '<hr>' + mi('openImgEdit', 'עריכת תמונה…') + mi('openMagic', 'שכבות קסם…') : '') + mi('groupSel', 'קיבוץ', null, 'Ctrl+G', S.ms.length > 1 ? '' : 'disabled') + mi('ungroup', 'פירוק קבוצה', null, 'Ctrl+Shift+G', e && e.t === 'group' ? '' : 'disabled') + '<hr>' + viewMenuHtml(L) + '<hr>' + mi(S.propsOpen ? 'closeProps' : 'openProps', S.propsOpen ? 'הסתרת חלונית המאפיינים' : 'הצגת חלונית המאפיינים') + mi('help', 'קיצורי מקלדת');
   if (k === 'present') return L('הצגה במסך מלא') + mi('present', 'מהדף הנוכחי', 'cur') + mi('present', 'מההתחלה', 'start') + mi('present', 'עם הערות לדובר', 'notes') + mi('present', 'הצגה אוטומטית', 'auto') + `<p class="note" style="padding:0 10px;margin:4px 0">את זמן ההצגה של כל דף קובעים ב"משך זמן" שבתחתית.</p>`;
   if (k === 'share') return L('הכול נשאר במחשב שלך') + mi('openExport', 'הורדה (PNG, JPEG, PDF)…') + mi('saveFile', 'שמירה לקובץ עיצוב', null, 'Ctrl+S') + mi('printAll', 'הדפסה…') + '<hr>' + mi('present', 'הצגה במסך מלא', 'start');
   if (k === 'addpage') return mi('addPage', 'דף ריק') + mi('dupPage', 'שכפול הדף הנוכחי') + mi('delPage', 'מחיקת הדף הנוכחי', null, null, S.doc.pages.length < 2 ? 'disabled' : '') + '<hr>' + L('דף חדש מפריסה') + LAYOUTS.map((l, i) => mi('layout', l.name, i)).join('');
@@ -2039,7 +2039,7 @@ async function imgData(src, max) {
   return { c, ctx, d: ctx.getImageData(0, 0, c.width, c.height) };
 }
 async function colorLayers() {
-  const e = selEl(); if (!e || e.t !== 'image' || !e.src) return;
+  let e = selEl(); if (!isPic(e)) return; e = await frameToImage(e);
   S.ai.running = true; render(); await new Promise((r) => setTimeout(r, 30));
   try {
     const { c, ctx, d } = await imgData(e.src, 1600); const px = d.data, W = c.width, H = c.height, N = W * H, k = S.ai.k;
@@ -2065,7 +2065,7 @@ async function colorLayers() {
   S.ai.running = false; render();
 }
 async function removeBg() {
-  const e = selEl(); if (!e || e.t !== 'image' || !e.src) return;
+  const e = selEl(); if (!isPic(e)) return;
   S.ai.running = true; render(); await new Promise((r) => setTimeout(r, 30));
   try {
     const { c, ctx, d } = await imgData(e.src, 2400); const px = d.data, W = c.width, H = c.height, tol = S.ai.tol, t2 = tol * tol;
@@ -4653,9 +4653,19 @@ function ieProg(t) { IE.prog = t; const n = document.getElementById('ieprog'); i
 async function ieCanvas(src, max = 2400) { const img = await loadImg(src); const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight)); const c = cnv(img.naturalWidth * k, img.naturalHeight * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); return c; }
 function cAlpha(c) { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; for (let i = 3; i < d.length; i += 4 * 97) if (d[i] < 250) return true; return false; }
 const cUrl = (c) => (cAlpha(c) ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', 0.92));
+const isPic = (e) => !!(e && (e.t === 'image' || e.t === 'frame') && e.src);
+/* תמונה בתוך מסגרת (למשל מתבנית) הופכת לתמונה רגילה בדיוק כפי שהיא נראית, כדי לפרק אותה לשכבות */
+async function frameToImage(e) {
+  if (!e || e.t !== 'frame') return e;
+  const img = await loadImg(e.src), r = frameImgRect(e), [bx, by, bw, bh] = frameBox(e), k = img.naturalWidth / r.w, q = Math.min(1, 2400 / Math.max(bw * k, bh * k));
+  const c = cnv(bw * k * q, bh * k * q); c.getContext('2d').drawImage(img, (bx - r.x) * k, (by - r.y) * k, bw * k, bh * k, 0, 0, c.width, c.height);
+  const ne = mk({ t: 'image', src: c.toDataURL('image/jpeg', 0.93), x: r1(e.x + bx), y: r1(e.y + by), w: r1(bw), h: r1(bh), rot: e.rot || 0, op: e.op, nm: e.nm || 'תמונה' });
+  commit((pg) => { const i = pg.els.findIndex((x) => x.id === e.id); pg.els.splice(i, 1, ne); }); S.sel = ne.id; S.ms = [];
+  return ne;
+}
 function ieSave(e, c, extra = {}) { patchEl(e.id, { src: cUrl(c), orig: e.orig || e.src, adj: undefined, adjBase: undefined, ...extra }); }
 async function ieRun(label, fn) {
-  if (IE.busy) return; const e = selEl(); if (!e || e.t !== 'image' || !e.src) { toast('בחרו תמונה בעמוד.'); return; }
+  if (IE.busy) return; const e = selEl(); if (!isPic(e)) { toast('בחרו תמונה בעמוד.'); return; }
   IE.busy = label; IE.prog = ''; ieBump(); await new Promise((r) => setTimeout(r, 30));
   try { await fn(e); } catch (er) { console.error(er); toast(label + ' נכשל: ' + (er && er.message ? er.message : er)); }
   IE.busy = ''; IE.prog = ''; ieBump();
@@ -4718,12 +4728,12 @@ async function adjPrepare(e) {
 function adjPreview() {
   cancelAnimationFrame(ADJ.raf);
   ADJ.raf = requestAnimationFrame(async () => {
-    const e = selEl(); if (!e || e.t !== 'image') return; await adjPrepare(e);
-    const n = nodeCache.get(e), im = n && n.querySelector('img'); if (im) im.src = adjCanvas(ADJ.prev, IE.adj).toDataURL('image/png');
+    const e = selEl(); if (!isPic(e)) return; await adjPrepare(e);
+    const n = nodeCache.get(e), u = adjCanvas(ADJ.prev, IE.adj).toDataURL('image/png'), im = n && n.querySelector('img'), si = n && n.querySelector('image'); if (im) im.src = u; else if (si) si.setAttribute('href', u);
   });
 }
 async function adjCommit() {
-  const e = selEl(); if (!e || e.t !== 'image') return; await adjPrepare(e);
+  const e = selEl(); if (!isPic(e)) return; await adjPrepare(e);
   const c = adjCanvas(ADJ.base, IE.adj), base = e.adjBase || e.src;
   patchEl(e.id, { src: cUrl(c), adjBase: base, adj: { ...IE.adj }, orig: e.orig || e.src }, 'adj'); ADJ.id = selEl() && selEl().id; ADJ.base = await ieCanvas(base, 2400);
 }
@@ -4733,7 +4743,7 @@ const IE_TOOLS = [
   ['לדמיין מחדש', [['layers', 'שכבות קסם', 'card_index_dividers', 'linear-gradient(135deg,#B9A6E3,#E9E1FB)']]]];
 function ieToolBtn([k, l, emo, bg]) { return `<button class="ietool" data-act="ieTool" data-arg="${k}"><span class="iec" style="background:${bg}">${emo ? `<img src="emoji/3d/${emo}.webp" alt="" draggable="false">` : svg('M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M14 4v4M8 10v4M16 16v4')}</span><span>${l}</span></button>`; }
 function imgEditHtml() {
-  const e = selEl(), ok = e && e.t === 'image' && e.src;
+  const e = selEl(), ok = isPic(e);
   const head = `<div class="iehead"><h2>ערוך תמונה</h2><button class="xclose" data-act="tab" data-arg="ai" aria-label="סגירה" title="סגירה">${svg('M6 6l12 12M18 6L6 18')}</button></div>`;
   if (!ok) return head + '<p class="note">בחרו תמונה בעמוד כדי לערוך אותה. אפשר גם ללחוץ על "עריכה" בסרגל שמעל התמונה.</p>';
   const busy = IE.busy ? `<div class="iebusy"><span class="spin"></span><div><b>${esc(IE.busy)}…</b><small id="ieprog">${esc(IE.prog)}</small></div></div>` : '';
@@ -4798,6 +4808,7 @@ function runAiWorker(cmd, payload, transfer) {
   });
 }
 async function magicLayers(e) {
+  e = await frameToImage(e);
   const src = await ieCanvas(e.src, 1600), bmp = await createImageBitmap(src);
   const R = await runAiWorker('layers', { bmp }, [bmp]);
   if (R.empty) { toast('לא נמצאו בתמונה אובייקטים או טקסט נפרדים.'); return; }
@@ -4863,7 +4874,7 @@ A.installApp = async () => {
 };
 
 /* ---------- גרסה ועדכונים ---------- */
-const APP_VERSION = '1.17.2';
+const APP_VERSION = '1.17.3';
 const verNum = (v) => String(v).split('.').map((x) => +x || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 const UPD = { ver: null, files: null, dismissed: null, last: 0 };

@@ -208,6 +208,22 @@ function dilate(m, r) {
   x.putImageData(d, 0, 0); return b;
 }
 
+/* צל של אובייקט: אזור כהה צמוד אליו, כהה יותר מהרקע שמסביב. נמחק יחד איתו כדי שלא יישאר כתם */
+function withShadow(m, base, b) {
+  const W = base.width, H = base.height, R = Math.round(Math.max(b.w, b.h) * 0.14 + 4);
+  const near = ctx2(dilate(m, R)).getImageData(0, 0, W, H).data, far = ctx2(dilate(m, R * 2)).getImageData(0, 0, W, H).data, own = ctx2(m).getImageData(0, 0, W, H).data, d = ctx2(base).getImageData(0, 0, W, H).data;
+  const x0 = Math.max(0, b.x - R * 2), y0 = Math.max(0, b.y - R * 2), x1 = Math.min(W, b.x + b.w + R * 2), y1 = Math.min(H, b.y + b.h + R * 2), ring = [];
+  const L = (i) => d[i * 4] * 0.3 + d[i * 4 + 1] * 0.59 + d[i * 4 + 2] * 0.11;
+  const ch = (i) => { const sm = d[i * 4] + d[i * 4 + 1] + d[i * 4 + 2] + 1; return [d[i * 4] / sm, d[i * 4 + 1] / sm]; }; let cr = 0, cg = 0;
+  for (let y = y0; y < y1; y += 2) for (let x = x0; x < x1; x += 2) { const i = y * W + x; if (far[i * 4 + 3] && !near[i * 4 + 3]) { ring.push(L(i)); const c = ch(i); cr += c[0]; cg += c[1]; } }
+  if (ring.length < 20) return m;
+  cr /= ring.length; cg /= ring.length;
+  ring.sort((a, c) => a - c); const med = ring[ring.length >> 1], lo = ring[Math.floor(ring.length * 0.1)], th = Math.min(med * 0.86, lo);
+  const o = cnv(W, H), ox = ctx2(o), od = ox.createImageData(W, H); let n = 0;
+  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const i = y * W + x; if (own[i * 4 + 3] > 20 || (near[i * 4 + 3] && L(i) < th && L(i) > 8 && (() => { const c = ch(i); return Math.abs(c[0] - cr) + Math.abs(c[1] - cg) < 0.07; })())) { od.data[i * 4 + 3] = 255; n++; } }
+  ox.putImageData(od, 0, 0); return o;
+}
+
 /* ---------- LaMa: שחזור הרקע שמאחורי מה שהוצא ---------- */
 async function lamaFill(img, hole, label) {
   const W = img.width, H = img.height, hd = ctx2(hole).getImageData(0, 0, W, H).data;
@@ -316,7 +332,7 @@ async function layers(bmp) {
   prog('מפריד לשכבות…');
   const la = lw * lh, tl = (() => { const c = cnv(lw, lh), x = ctx2(c); x.drawImage(tmk, 0, 0, lw, lh); const d = x.getImageData(0, 0, lw, lh).data, m = new Uint8Array(la); for (let i = 0; i < la; i++) m[i] = d[i * 4 + 3] > 60 ? 1 : 0; return m; })();
   const edges = (o) => (o.bb[0] <= 1) + (o.bb[1] <= 1) + (o.bb[2] >= lw - 2) + (o.bb[3] >= lh - 2);
-  const cands = list.filter((o) => o.n > la * 0.004 && o.n < la * 0.35).map((o) => lowMask(o, lw)).filter((o) => !(edges(o) >= 2 && o.n > la * 0.08) && edges(o) < 3).filter((o) => { let t = 0; for (let i = 0; i < la; i++) if (o.m[i] && tl[i]) t++; return t < o.n * 0.35; });
+  const cands = list.filter((o) => o.n > la * 0.0015 && o.n < la * 0.35).map((o) => lowMask(o, lw)).filter((o) => !(edges(o) >= 2 && o.n > la * 0.08) && edges(o) < 3).filter((o) => { let t = 0; for (let i = 0; i < la; i++) if (o.m[i] && tl[i]) t++; return t < o.n * 0.35; });
   cands.sort((a, b) => b.n * b.sc - a.n * a.sc);
   const keep = [];
   for (const o of cands) { if (keep.length >= 14) break; let dup = false; for (const k of keep) { const ov = overlap(o, k, lw); if (ov > o.n * 0.6 || ov > k.n * 0.8) { dup = true; break; } } if (!dup) keep.push(o); }
@@ -324,7 +340,7 @@ async function layers(bmp) {
   const objs = keep.map((o) => refineMask(samToCanvas(o, lw, lh, W, H), base));
   if (!lines.length && !objs.length) return { W, H, empty: true };
   const clean = lines.length ? await lamaFill(base, tmk, 'משחזר את מה שמאחורי הטקסט') : base;
-  const hole = cnv(W, H), hx = hole.getContext('2d'); objs.forEach((m) => { const b = maskBox(m, 20); if (!b) return; hx.drawImage(dilate(m, Math.round(Math.max(W, H) * 0.008 + Math.max(b.w, b.h) * 0.05)), 0, 0); });
+  const hole = cnv(W, H), hx = hole.getContext('2d'); objs.forEach((m) => { const b = maskBox(m, 20); if (!b) return; hx.drawImage(dilate(withShadow(m, base, b), Math.round(Math.max(W, H) * 0.005 + Math.max(b.w, b.h) * 0.025)), 0, 0); });
   const bg = objs.length ? await lamaFill(clean, hole, 'משחזר את הרקע') : clean;
   prog('מכין את השכבות…');
   const res = { W, H, bg: await bg.convertToBlob({ type: 'image/jpeg', quality: 0.92 }), objs: [], texts: [] };
