@@ -3920,6 +3920,18 @@ const TSK = {
     return [tPH(0, 0, W, H, P[3], c.ph), tR(0, H * 0.38, W, H * 0.62, '#000000', 0, { op: 0.5 }), tR(0, 0, W, H, '#000000', 0, { op: 0.12 }), tO(c.o, W - d - 20, 20, d),
       ...tStack(tBlock(c, Q, F, m, W - 2 * m, 'center', tall ? 1.1 : 1), H * 0.42, H * 0.95, 12)];
   },
+  photoCard(c, P, F, U) {
+    const { W, H, tall, wide } = dims(U), m = W * 0.07, d = Math.min(W, H) * 0.2;
+    if (wide) { const cw = W * 0.46, cx = W - cw - m; return [tPH(0, 0, W, H, P[3], c.ph), tR(cx, m, cw, H - 2 * m, P[0], 22, { op: 0.96 }), tO(c.o, cx - d * 0.55, H - m - d * 0.9, d), ...tStack(tBlock(c, P, F, cx + 30, cw - 60, 'right', 0.9), m + 24, H - m - 24, 12)]; }
+    const ch = H * (tall ? 0.42 : 0.5), cy = H - ch - m;
+    return [tPH(0, 0, W, H, P[3], c.ph), tR(m, cy, W - 2 * m, ch, P[0], 24, { op: 0.96 }), tO(c.o, W - m - d * 0.8, cy - d * 0.6, d), ...tStack(tBlock(c, P, F, m + 26, W - 2 * m - 52, 'center', tall ? 1 : 0.85), cy + 22, cy + ch - 18, 10)];
+  },
+  photoArch(c, P, F, U) {
+    const { W, H, tall, wide } = dims(U), d = Math.min(W, H) * 0.2;
+    if (wide) { const aw = W * 0.36, ax = W * 0.06; return [tC(-W * 0.08, H * 0.45, W * 0.4, P[3], { op: 0.35 }), tPH(ax, H * 0.08, aw, H * 0.84, P[3], c.ph, 'arch'), tO(c.o, ax + aw - d * 0.6, H * 0.92 - d * 0.8, d), ...tStack(tBlock(c, P, F, ax + aw + W * 0.06, W - ax - aw - W * 0.12, 'right'), 28, H - 28, 14)]; }
+    const aw = W * (tall ? 0.74 : 0.52), ah = H * (tall ? 0.5 : 0.5), ax = (W - aw) / 2, ay = H * 0.06;
+    return [tC(W * 0.55, -W * 0.15, W * 0.6, P[3], { op: 0.35 }), tPH(ax, ay, aw, ah, P[3], c.ph, 'arch'), tO(c.o, ax + aw - d * 0.55, ay + ah - d * 0.75, d), ...tStack(tBlock(c, P, F, W * 0.09, W * 0.82, 'center', tall ? 1.05 : 0.82), ay + ah + 16, H - 16, 10)];
+  },
   quote(c, P, F, U) {
     const { W, H, tall } = dims(U), m = W * 0.11, d = Math.min(W, H) * 0.2, z = tall ? 1.15 : 1;
     return [tD('halfc', W * 0.7, -10, W * 0.34, W * 0.34, P[3], { op: 0.6 }), tT(m, H * 0.1, W - 2 * m, '״', 140, P[2], { f: 'Frank Ruhl Libre', wt: 700 }),
@@ -4271,12 +4283,13 @@ const TTOP = [
   ['מדע וסביבה', 'תצפית כוכבים', 'dark', 'לילה', 2, 'qs', { k: 'תצפית', t: 'לילה של כוכבים', s: '[מקום] · 21:00', o: 'telescope' }],
   ['מדע וסביבה', 'הרצאה מדעית', 'event', 'טק', 0, 'qsw', { k: 'הרצאה', t: 'המוח המופלא', s: '[מקום] · 19:00', day: '20', mon: 'מרץ', o: 'brain' }]
 ];
+const TPH_Q = {"השקת מוצר": "product launch box", "שעות פתיחה": "cafe open sign", "מבצע 50%": "shopping woman bags", "בלאק פריידי": "shopping sale store", "קופון הנחה": "gift shopping", "משלוח חינם": "delivery boxes", "שאלות נפוצות": "customer service desk", "דרושים": "team meeting office", "תודה לעוקבים": "happy friends smartphone", "עדכון חשוב": "laptop desk work", "אחד פלוס אחד": "shopping bags", "הגרלה": "gift boxes", "כנס": "conference audience", "ערב הרצאות": "lecture audience", "וובינר": "laptop video call", "מסיבה": "party friends", "יום הולדת": "birthday cake candles", "הזמנה לחתונה": "wedding flowers", "בר מצווה": "celebration family", "ברוך הבא": "newborn baby", "מזל טוב": "celebration confetti", "יריד אמנים": "craft market", "סדנה": "workshop people table", "שנה טובה": "apples honey", "חג סוכות שמח": "sukkah", "חנוכה שמח": "hanukkah candles", "פורים שמח": "carnival masks", "חג פסח שמח": "spring table setting", "יום העצמאות": "israel flag", "שבת שלום": "challah bread", "שבוע טוב": "sunset sky", "יום האם": "mother daughter", "שבועות": "wheat field", "שנה אזרחית": "fireworks night", "ציטוט: צעד אחד": "footpath forest", "ציטוט: הדרך": "road mountains", "ציטוט: שינוי": "butterfly flower", "ציטוט: אמונה": "sunrise sea", "ציטוט: בוקר": "morning coffee window", "טיפים ללמידה": "student studying books", "חזרה ללימודים": "school supplies", "שיעורים פרטיים": "tutor student", "עובדה מעניינת": "library books", "חידון": "question mark chalkboard", "תפריט יומי": "restaurant table food", "מתכון": "cooking kitchen vegetables", "ארוחת בוקר": "breakfast table", "משלוחים": "food delivery", "אימון בבית": "home workout", "אתגר 30 יום": "running shoes", "מרתון": "marathon runners", "טיפ בריאות": "healthy food vegetables", "נשימה": "meditation nature", "קוסמטיקה": "cosmetics skincare", "טיפים לטיסה": "airport travel", "אפליקציה חדשה": "smartphone app hand", "מה חדש": "laptop workspace", "טיפ טכנולוגי": "laptop keyboard", "חוג לילדים": "kids painting", "קייטנת קיץ": "children summer camp", "אבד כלב": "dog portrait", "וטרינר": "veterinarian dog", "פודקאסט": "podcast microphone", "הקרנת סרט": "cinema popcorn", "מועדון קריאה": "reading book coffee", "מתנדבים": "volunteers", "תרומה": "charity hands", "אסיפת דיירים": "apartment building", "יעדים לשנה": "notebook planning desk", "רשימת מטלות": "planner notebook", "תודה": "thank you flowers", "ספירה לאחור": "clock", "שאלה לעוקבים": "smartphone woman", "פוסט ברוכים הבאים": "welcome door", "מבצע השקה": "store opening", "ייעוץ חינם": "consultation meeting", "למה לבחור בנו": "handshake business", "תהליך העבודה": "team working", "נתון מרשים": "business chart", "חגיגת יום הולדת לעסק": "balloons celebration", "שותפות חדשה": "handshake", "תודה ללקוחות": "happy customer shop", "כרטיס ביקור דיגיטלי": "businesswoman portrait", "עדכון מחירים": "shop counter", "סוף עונה": "clothing store sale", "מבצע חגים": "gifts christmas lights", "מחיר מיוחד": "shopping", "מכירה מוקדמת": "shopping bags woman", "מתנה בקנייה": "gift box ribbon", "יום אחד בלבד": "shopping street", "חבר מביא חבר": "friends together", "סייל קיץ": "summer beach", "יש לנו הכרזה": "megaphone", "הודעה חשובה": "desk notebook", "תודה על 10K": "celebration confetti", "לייב הערב": "smartphone filming", "החלק כדי לראות": "smartphone hand", "שמרו את הפוסט": "smartphone coffee", "בית פתוח": "house exterior", "נמכר!": "house keys", "טיפים לקונים": "new home couple", "פרויקט חדש": "modern building", "כנס מקצועי": "conference speaker", "ערב התרמה": "gala dinner", "הרצאה": "lecture hall speaker", "פסטיבל": "music festival crowd", "יריד אוכל": "street food market", "מפגש נטוורקינג": "networking people", "הקרנת סרט בפארק": "outdoor cinema", "תערוכת אמנות": "art gallery", "יום הולדת 30": "birthday party", "מסיבת רווקות": "friends party women", "ברית": "newborn baby", "סיום לימודים": "graduation caps", "מסיבת הפתעה": "surprise party balloons", "גיל מצווה": "celebration family", "דרושים מתנדבים": "volunteers", "תרומת דם": "blood donation", "איסוף בגדים": "clothes donation", "תודה לתורמים": "charity", "ערב קהילתי": "community gathering", "אימוץ גינה": "community garden", "פתיחת שנת לימודים": "classroom", "קורס אונליין": "online learning laptop", "שיעורי אנגלית": "english books", "מועד אחרון להרשמה": "calendar", "מילה בשבוע": "dictionary", "טיפים למבחן": "student exam", "יום פתוח במכללה": "university campus", "סדנת כתיבה": "writing notebook pen", "תעודת הוקרה": "award trophy", "סוכות": "sukkah", "חנוכה": "hanukkah menorah", "פורים": "carnival costume", "פסח": "matzah", "יום ירושלים": "jerusalem old city", "ראש חודש": "new moon sky", "שנה אזרחית חדשה": "fireworks", "ציטוט על התמדה": "mountain climber", "ציטוט על אומץ": "lion", "ציטוט על שמחה": "sunflowers", "תזכורת יומית": "morning sunlight", "ציטוט על חברות": "friends sunset", "אישור חיובי": "flowers sunlight", "פיצה": "pizza", "מאפייה": "bakery bread", "סושי": "sushi", "גלידה": "ice cream", "משלוחי פירות": "fruit basket", "תפריט עסקי": "restaurant lunch", "מתכון השבוע": "cooking kitchen", "אימון פילאטיס": "pilates", "אתגר צעדים": "walking shoes", "ליגת כדורגל": "soccer ball field", "מאמן אישי": "personal trainer gym", "טניס": "tennis court", "רכיבה על אופניים": "cycling road", "שתו מים": "glass water", "שינה טובה": "bedroom sleep", "יום ללא סוכר": "fresh fruit", "בדיקה שנתית": "doctor stethoscope", "יוגה בפארק": "yoga park", "מניקור": "manicure", "מספרה": "barber shop", "טיפוח עור": "skincare", "מכירת יד שנייה": "vintage clothes", "תכשיטים בעבודת יד": "handmade jewelry", "רשימת ציוד": "backpack travel gear", "טיסה": "airplane sky", "קמפינג": "camping tent", "עדכון אבטחה": "computer security", "קיצורי מקלדת": "keyboard", "תיקון מחשבים": "computer repair", "גרסה חדשה": "laptop", "משחקי מחשב": "gaming controller", "הפעלה לילדים": "children playing", "לוח מטלות": "kids chores", "הולדת אחות": "newborn baby", "קייטנת חורף": "kids winter", "טיפים לכלבים": "dog park", "פנסיון לכלבים": "dogs playing", "מופע חי": "live concert", "שיעורי פסנתר": "piano", "ערב שירה": "guitar singing", "רשימת יעדים": "notebook goals", "הודעת מעבר דירה": "moving boxes", "תודה למורה": "teacher classroom", "יומן הכרת תודה": "journal writing", "מתכון של סבתא": "grandmother cooking", "צמחי בית": "house plants", "שיפוצים": "home renovation", "ניקיון לפסח": "cleaning home", "סידור הבית": "tidy living room", "מוסך": "car mechanic", "שיעורי נהיגה": "driving car", "נסיעה בטוחה": "car road", "אופניים חשמליים": "electric bike", "הסעות": "bus", "ייעוץ פיננסי": "financial advisor", "החזרי מס": "calculator documents", "טיפים לחיסכון": "piggy bank", "ביטוח רכב": "car", "רואה חשבון": "accountant desk", "דוח שנתי": "business report", "מחזור": "recycling", "עובדה מדעית": "science laboratory", "חיסכון באנרגיה": "solar panels", "תצפית כוכבים": "night sky stars", "הרצאה מדעית": "science lecture"};
 const CAT_PH = { 'עסקים ושיווק': 'business office', 'מבצעים': 'shopping bags', 'רשתות חברתיות': 'smartphone lifestyle', 'נדל״ן': 'modern house', 'אירועים': 'event crowd', 'ימי הולדת ושמחות': 'celebration party', 'קהילה ועמותות': 'volunteers community', 'חינוך וקורסים': 'classroom students', 'חגים': 'festive table', 'ציטוטים והשראה': 'nature landscape', 'אוכל ומסעדות': 'food table', 'כושר וספורט': 'fitness workout', 'בריאות ואיכות חיים': 'healthy lifestyle', 'אופנה ויופי': 'fashion', 'טיולים ונופש': 'travel landscape', 'טכנולוגיה': 'technology laptop', 'ילדים ומשפחה': 'family kids', 'בעלי חיים': 'pets', 'מוזיקה ותרבות': 'concert music', 'אישי': 'desk notebook', 'בית ועיצוב': 'home interior', 'רכב ותחבורה': 'car road', 'כספים וביטוח': 'finance', 'מדע וסביבה': 'science nature' };
 const tHash = (t) => [...t].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7);
 /* גרסאות: כל נושא מקבל 5 גרסאות (פריסה, פלטה וגופנים שונים) */
-function tplAdapt(c, sk, cat) {
+function tplAdapt(c, sk, cat, name) {
   const o = { ...c };
-  if (!o.ph && ['photoTop', 'photoFull', 'circle', 'testimonial'].includes(sk)) o.ph = CAT_PH[cat] || 'nature';
+  if (!o.ph && PHOTO_SK.includes(sk)) o.ph = TPH_Q[name] || CAT_PH[cat] || 'nature';
   if (c.i && sk !== 'list' && !c.d) o.d = c.i.map((x) => '• ' + x).join('\n');
   if (c.b && sk !== 'sale' && sk !== 'big') o.t = c.b + ' ' + c.t;
   if (c.q && sk !== 'quote' && sk !== 'testimonial') { o.t = c.q; o.ts = c.q.length > 40 ? 24 : 30; o.s = c.a ? '- ' + c.a : c.s; }
@@ -4284,20 +4297,19 @@ function tplAdapt(c, sk, cat) {
   if (c.day && sk !== 'event') o.d = (c.d ? c.d + '\n' : '') + c.day + ' ב' + (c.mon || '');
   return o;
 }
+const PHOTO_SK = ['photoTop', 'photoFull', 'circle', 'testimonial', 'photoCard', 'photoArch'];
 function tplPools(c, sk) {
   if (sk === 'beforeAfter') return ['beforeAfter', 'beforeAfter', 'beforeAfter', 'beforeAfter'];
-  if (c.i) return ['list', 'card', 'band', 'border'];
-  if (c.b) return [sk === 'sale' ? 'big' : 'sale', 'band', 'dark', 'photoFull'];
-  if (c.q) return [sk === 'quote' ? 'circle' : 'quote', 'photoFull', 'minimal', 'card'];
-  if (c.day) return ['band', 'card', 'photoTop', 'dark'];
-  const G = ['center', 'card', 'border', 'split', 'minimal', 'photoTop', 'photoFull', 'dark', 'band', 'circle'].filter((x) => x !== sk), h = tHash(sk + (c.t || ''));
-  const out = []; for (let i = 0; out.length < 4 && i < 40; i++) { const x = G[(h + i * 7) % G.length]; if (!out.includes(x)) out.push(x); } return out;
+  const h = tHash(sk + (c.t || '') + (c.q || '')), ph = ['photoCard', 'photoFull', 'photoArch', 'photoTop'].filter((x) => x !== sk), r = [];
+    for (let i = 0; r.length < 3; i++) { const x = ph[(h + i) % ph.length]; if (!r.includes(x)) r.push(x); }
+    const alt = c.i ? 'list' : c.b ? (sk === 'sale' ? 'big' : 'sale') : c.q ? (sk === 'quote' ? 'circle' : 'quote') : c.day ? 'band' : ['card', 'band', 'circle', 'dark'][h % 4];
+    r.splice(1 + (h % 3), 0, alt === sk ? 'center' : alt); return r;
 }
 const TPAL_N = Object.keys(TPAL);
 const TPL_ALL = [];
-for (let v = 0; v < 5; v++) TTOP.forEach(([cat, name, sk0, pal0, fnt0, fm, c0], ti) => {
+for (const v of [1, 0, 2, 3, 4]) TTOP.forEach(([cat, name, sk0, pal0, fnt0, fm, c0], ti) => {
   let sk = sk0, pal = pal0, fnt = fnt0, c = c0;
-  if (v) { sk = tplPools(c0, sk0)[v - 1]; const h = tHash(name); pal = TPAL_N[(h + v * 7) % TPAL_N.length]; if (pal === pal0) pal = TPAL_N[(h + v * 7 + 3) % TPAL_N.length]; fnt = (fnt0 + v * 2 + (h % 3)) % TFONT.length; c = tplAdapt(c0, sk, cat); }
+  if (v) { sk = tplPools(c0, sk0)[v - 1]; const h = tHash(name); pal = TPAL_N[(h + v * 7) % TPAL_N.length]; if (pal === pal0) pal = TPAL_N[(h + v * 7 + 3) % TPAL_N.length]; fnt = (fnt0 + v * 2 + (h % 3)) % TFONT.length; c = tplAdapt(c0, sk, cat, name); }
   [...fm].forEach((f) => TPL_ALL.push({ id: ti + f + (v ? 'v' + v : ''), ti, v, cat, name, sk, pal, fnt, f, c }));
 });
 const TPL_CATS = [...new Set(TTOP.map((x) => x[0]))];
@@ -4309,18 +4321,22 @@ function tplBuild(T) {
 }
 /* תמונות אמיתיות מ-Openverse לתבניות (נשמרות בזיכרון הדפדפן לשבוע) */
 const TPH = { cache: lsJson('mishtach:tplph', {}), busy: new Set(), queue: [] };
+const tplPhSrc = () => (PX.keys.pexels ? 'pexels' : PX.keys.pixabay ? 'pixabay' : 'openverse');
 function tplPhoto(q, seed) {
-  const e = TPH.cache[q]; if (e && Date.now() - e.t < 7 * 864e5) return e.items.length ? e.items[seed % e.items.length] : null;
+  const e = TPH.cache[q], src = tplPhSrc();
+  if (e && (e.items.length ? Date.now() - e.t < 30 * 864e5 && (e.s || 'openverse') === src || src === 'openverse' && Date.now() - e.t < 30 * 864e5 : Date.now() < (e.retry || e.t + 3600e3))) return e.items.length ? e.items[seed % e.items.length] : null;
+  if (src === 'openverse' && Date.now() < (TPH.blocked || 0)) return e && e.items.length ? e.items[seed % e.items.length] : null;
   if (!TPH.busy.has(q)) { TPH.busy.add(q); TPH.queue.push(q); tplPhPump(); } return undefined;
 }
 let tplPhRunning = 0;
 function tplPhPump() {
   while (tplPhRunning < 2 && TPH.queue.length) {
     const q = TPH.queue.shift(); tplPhRunning++;
-    fetch(PX_SRC.openverse.req(q, 1, '')[0]).then((r) => (r.ok ? r.json() : Promise.reject(r.status))).then((j) => {
-      const items = PX_SRC.openverse.parse(j).items.filter((p) => p.w >= 500 && p.thumb).slice(0, 8).map((p) => ({ thumb: p.thumb, full: p.full, w: p.w, h: p.h, by: p.by }));
-      TPH.cache[q] = { t: Date.now(), items }; try { localStorage.setItem('mishtach:tplph', JSON.stringify(TPH.cache)); } catch (er) { /* מלא */ }
-    }).catch(() => { TPH.cache[q] = { t: Date.now() - 6.9 * 864e5, items: [] }; })
+    const sn = tplPhSrc(), P = PX_SRC[sn], rq = P.req(q, 1, '', PX.keys[sn]);
+    fetch(rq[0], rq[1]).then((r) => (r.ok ? r.json() : Promise.reject(r.status))).then((j) => {
+      const items = P.parse(j, 1).items.filter((p) => p.w >= 500 && p.thumb).slice(0, 10).map((p) => ({ thumb: p.thumb, full: p.full, w: p.w, h: p.h, by: p.by }));
+      TPH.cache[q] = { t: Date.now(), s: sn, items }; try { localStorage.setItem('mishtach:tplph', JSON.stringify(TPH.cache)); } catch (er) { /* מלא */ }
+    }).catch((st) => { if (st === 429 && sn === 'openverse') TPH.blocked = Date.now() + 3600e3; const o = TPH.cache[q]; TPH.cache[q] = o && o.items.length ? o : { t: Date.now(), s: sn, items: [], retry: Date.now() + 3600e3 }; })
       .finally(() => { tplPhRunning--; TPH.busy.delete(q); tplRefresh(); tplPhPump(); });
   }
 }
@@ -4352,7 +4368,7 @@ function templatesHtml() {
     <label class="lbl sr" for="tplq">חיפוש תבנית</label><input id="tplq" class="field" placeholder="חיפוש: מבצע, יום הולדת, כנס, חנוכה…" value="${esc(S.tplQ || '')}" data-in="tplQ">
     <div class="segs" style="margin-top:8px;flex-wrap:wrap"><button class="btn sm" data-act="tplFmt" data-arg="auto" aria-pressed="${f === 'auto'}">מתאים לעיצוב (${TFMT[auto].n})</button>${Object.entries(TFMT).map(([k, v]) => `<button class="btn sm" data-act="tplFmt" data-arg="${k}" aria-pressed="${f === k}">${v.n}</button>`).join('')}</div>
     <div class="pxchips tplcats" style="margin:8px 0">${['', ...TPL_CATS].map((c) => `<button class="chip" data-act="tplCat" data-arg="${esc(c)}" aria-pressed="${(S.tplCat || '') === c}">${c || 'הכול'}</button>`).join('')}</div>
-    <p class="note" style="margin:0 0 6px">לחיצה מחליפה את הדף הנוכחי (Ctrl+Z מבטל). "+" מוסיף כדף חדש. התמונות מ-Openverse, ברישיון לשימוש מסחרי.</p>
+    <p class="note" style="margin:0 0 6px">לחיצה מחליפה את הדף הנוכחי (Ctrl+Z מבטל). "+" מוסיף כדף חדש. התמונות מ-Openverse ברישיון לשימוש מסחרי (או מ-Pexels / Pixabay אם הוזן מפתח בלשונית התמונות).</p>
     <div id="tplwrap">${tplGridHtml()}</div>`;
 }
 let tplRT = null;
@@ -4941,7 +4957,7 @@ A.installApp = async () => {
 };
 
 /* ---------- גרסה ועדכונים ---------- */
-const APP_VERSION = '1.17.5';
+const APP_VERSION = '1.18.0';
 const verNum = (v) => String(v).split('.').map((x) => +x || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 const UPD = { ver: null, files: null, dismissed: null, last: 0 };
