@@ -447,6 +447,18 @@ dialog h2{margin:0 0 6px;font-family:Rubik,"Segoe UI",sans-serif;font-size:20px}
 .fshapes button[aria-pressed=true]{outline:2px solid var(--blue)}
 .fshapes svg{width:100%;height:100%}
 
+
+.brlogos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.brl{position:relative;aspect-ratio:1;border:1px solid var(--line);border-radius:12px;background:repeating-conic-gradient(#F3F3F3 0 25%,#fff 0 50%) 0 0/14px 14px;display:flex}
+.brl>button:first-child{flex:1;border:0;background:transparent;padding:8px;display:flex;align-items:center;justify-content:center;cursor:pointer}.brl img{max-width:100%;max-height:100%;object-fit:contain}
+.brl .x,.brc .x{position:absolute;top:-6px;left:-6px;width:20px;height:20px;border-radius:50%;border:1px solid var(--line);background:#fff;font-size:10px;line-height:1;padding:0;cursor:pointer;display:none}
+.brl:hover .x,.brl:focus-within .x,.brc:hover .x,.brc:focus-within .x{display:block}
+.brl.add{border-style:dashed;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;color:var(--muted);cursor:pointer;background:#fff}
+.brc{position:relative;display:inline-flex}.csw.add{position:relative;display:inline-flex;align-items:center;justify-content:center;border:1px dashed var(--muted);background:#fff}
+.brinfo{gap:6px;margin-top:4px}
+.qrpv{margin:12px auto;width:200px;height:200px;display:flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:12px;background:#fff}.qrpv img{width:180px;height:180px;image-rendering:pixelated}
+
+.angrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin:6px 0 4px}.anb{border:1px solid var(--line);background:#fff;border-radius:10px;padding:10px 4px;font-size:13px;cursor:pointer;color:var(--ink)}.anb:hover{background:var(--soft)}.anb[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
 /* ---------- תוסף נגישות ---------- */
 #a11yBtn{position:fixed;left:14px;bottom:14px;z-index:60;width:46px;height:46px;border-radius:50%;border:0;background:#1A5FD0;color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer}
 #a11yBtn:hover{background:#174FAD}#a11yBtn svg{width:28px;height:28px;fill:#fff;stroke:none}
@@ -548,6 +560,7 @@ body.a-cursor,body.a-cursor *{cursor:url("data:image/svg+xml,%3Csvg xmlns='http:
       <div class="strip" id="strip" aria-label="דפים"></div>
       <div class="bbar">
         <button class="hbtn" data-act="toggleNotes" id="bNotes" aria-pressed="false"><svg class="i" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM14 20h6"/></svg>הערות</button>
+        <button class="hbtn" data-act="animOpen" title="הנפשת הדף"><svg class="i" viewBox="0 0 24 24"><path d="M5 12a7 7 0 0 1 12-5M19 12a7 7 0 0 1-12 5M17 3v4h-4M7 21v-4h4"/></svg>הנפשה</button>
         <button class="hbtn" data-act="menu" data-arg="dur" aria-haspopup="menu" aria-expanded="false"><svg class="i" viewBox="0 0 24 24"><path d="M3 5h18v14H3zM10 9l5 3-5 3z"/></svg>משך זמן</button>
         <span class="grow"></span>
         <label for="zoomRange" class="sr">זום</label><input type="range" id="zoomRange" min="10" max="400" data-in="zoomR">
@@ -680,6 +693,7 @@ const bgCss = (bg) => bg.g ? `linear-gradient(${bg.g.a}deg, ${bg.g.stops.map((s)
 const ICONS = {
   ai: 'M12 3l1.8 4.6L18 9.5l-4.2 1.9L12 16l-1.8-4.6L6 9.5l4.2-1.9zM19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8zM5 15l.6 1.5 1.5.6-1.5.6L5 19l-.6-1.3L3 17.1l1.4-.6z',
   templates: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
+  brand: 'M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z',
   text: 'M5 7V4h14v3M12 4v16M9 20h6',
   shapes: 'M4 13h7v7H4zM16.5 4l4 7h-8zM17 13.5a3.5 3.5 0 1 0 0 7a3.5 3.5 0 1 0 0-7',
   uploads: 'M12 16V4M7 9l5-5 5 5M4 20h16',
@@ -691,7 +705,7 @@ const ICONS = {
   draw: 'M3 18c2.5-4 4.5-9 7-9s1 6 3.5 6S18 9 21 6',
   photos: 'M3 6h18v13H3zM3 15l5-4 4 3 3-2 6 5M15.5 9.5a1.5 1.5 0 1 0 0.01 0'
 };
-const TABS = [['ai', 'AI'], ['templates', 'תבניות'], ['text', 'טקסט'], ['elements', 'אלמנטים'], ['photos', 'תמונות'], ['draw', 'ציור'], ['uploads', 'העלאות'], ['colors', 'צבעים'], ['bg', 'רקע'], ['fonts', 'גופנים'], ['layers', 'שכבות']];
+const TABS = [['ai', 'AI'], ['templates', 'תבניות'], ['brand', 'מותג'], ['text', 'טקסט'], ['elements', 'אלמנטים'], ['photos', 'תמונות'], ['draw', 'ציור'], ['uploads', 'העלאות'], ['colors', 'צבעים'], ['bg', 'רקע'], ['fonts', 'גופנים'], ['layers', 'שכבות']];
 const svg = (d) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 const KIND = { chart: 'תרשים', table: 'טבלה', text: 'טקסט', rect: 'מלבן', circle: 'עיגול', image: 'תמונה', flat: 'תמונה שטוחה (הדגמה)' , shape: 'צורה', line: 'קו', icon: 'אייקון', ill: 'איור', frame: 'מסגרת', group: 'קבוצה', draw: 'ציור', deco: 'קישוט'};
 const isRtlChar = /[֐-ࣿיִ-﷿ﹰ-﻿]/;
@@ -838,7 +852,7 @@ const S = {
   clip: null, fileHandle: null, defaultFont: 'Heebo', fontQuery: '',
   fonts: { he: [], other: [], source: '' },
   ai: { running: false, step: -1, k: 4, tol: 40, wPrompt: 'מבצע בוקר לבית קפה', sugs: [], bPrompt: 'שקיעה חמה בים' },
-  exp: { fmt: 'png', pages: 'all', scale: 1, q: 0.92 }
+  exp: { fmt: 'png', pages: 'all', scale: 1, q: 0.92, ptext: true }
 };
 const K = () => Math.min(S.doc.w, S.doc.h) / 440;
 const page = () => S.doc.pages[S.cur];
@@ -1176,6 +1190,7 @@ function ftoolHtml(e) {
     ${e.t === 'image' ? '<button data-act="replaceImg">החלפה</button>' : ''}${e.t === 'frame' ? `<button data-act="replaceImg">${e.src ? 'החלפת תמונה' : 'תמונה'}</button>` : ''}${e.t === 'group' ? '<button data-act="ungroup">פירוק</button>' : ''}
     ${e.t === 'text' ? '<button data-act="editText">עריכת טקסט</button>' : ''}
     ${hasCol ? `<button class="dot" style="background:${esc(col)}" data-act="openColor" title="צבע" aria-label="צבע"></button>` : ''}
+    <button data-act="animOpen" title="הנפשה">${svg('M5 12a7 7 0 0 1 12-5M19 12a7 7 0 0 1-12 5M17 3v4h-4M7 21v-4h4')}הנפשה</button>
     <span class="sep"></span>
     <button data-act="menu" data-arg="pos" aria-haspopup="menu" aria-expanded="false">מיקום${svg('M6 9l6 6 6-6')}</button>
     <button data-act="dup" aria-label="שכפול" title="שכפול (Ctrl+D)">${svg('M8 8h12v12H8zM4 16V4h12')}</button>
@@ -1294,6 +1309,9 @@ function sideHtml() {
     <p class="note">הכול רץ במחשב שלך, בלי שליחה לשרת. זיהוי טקסט מתוך תמונה אמיתית והצעות טקסט חכמות דורשים מודל AI, ולכן מוצגים כאן כהדגמה (התמונה לדוגמה ורעיונות הכותרת).</p>`;
   }
   if (t === 'templates') return templatesHtml();
+  if (t === 'brand') return brandHtml();
+  if (t === 'anim') return animHtml();
+  if (t === 'qr') { setTimeout(qrPreview, 0); return qrHtml(); }
   if (t === 'text') return `<h2>טקסט</h2>
     <button class="addtxt" data-act="addText" data-arg="h1" style="font-family:Rubik,sans-serif;font-size:24px;font-weight:800">הוספת כותרת</button>
     <button class="addtxt" data-act="addText" data-arg="h2" style="font-size:18px;font-weight:700">הוספת כותרת משנה</button>
@@ -1405,6 +1423,7 @@ function propsHtml() {
     </div>`;
   if (!['flat', 'group', 'chart', 'table'].includes(e.t)) h += `<h3>${e.t === 'frame' ? 'צבע רקע (כשאין תמונה)' : 'צבע'}</h3><div class="grid5">${SW.map((c) => `<button class="sw" style="background:${c}" data-act="color" data-arg="${c}" aria-label="צבע ${c}" aria-pressed="${col === c}"></button>`).join('')}</div>
     <button class="btn wide" style="margin-top:8px" data-act="openColor"><span class="cdot" style="background:${esc(col)}"></span>עוד צבעים, טפטפת וצבעי המסמך</button>`;
+  if (e.t === 'image' && e.qr) h += `<button class="btn amber wide" style="margin-top:10px" data-act="qrOpen">עריכת קוד ה-QR</button>`;
   if (e.t === 'image') h += `<div class="row" style="margin-top:10px"><button class="btn sm" data-act="replaceImg">החלפת תמונה</button><button class="btn sm" data-act="openImgEdit">עריכת תמונה</button></div>`;
   if (e.t === 'flat') h += `<button class="btn amber wide" data-act="tab" data-arg="ai">פירוק לשכבות</button>`;
   if (isT) h += textFxProps(e);
@@ -1472,7 +1491,7 @@ const A = {
   closeDlg: (id) => $('#' + id).close(),
   openExport: () => openExport(),
   doExport: () => doExport(),
-  expOpt: (arg) => { const [k, v] = arg.split(':'); S.exp[k] = k === 'scale' ? +v : v; expBody(); },
+  expOpt: (arg) => { const [k, v] = arg.split(':'); S.exp[k] = k === 'scale' ? +v : k === 'ptext' ? v === '1' : v; expBody(); },
   page: (i) => { S.cur = +i; S.sel = null; S.grid = false; render(); },
   addPage: () => { pushHist(snap()); S.doc.pages = [...S.doc.pages.slice(0, S.cur + 1), { id: uid(), bg: { c: '#FFFFFF' }, els: [] }, ...S.doc.pages.slice(S.cur + 1)]; S.cur++; S.sel = null; changed(); },
   dupPage: () => { pushHist(snap()); const p = page(); S.doc.pages = [...S.doc.pages.slice(0, S.cur + 1), { id: uid(), bg: { ...p.bg }, els: p.els.map((e) => ({ ...e, id: uid() })) }, ...S.doc.pages.slice(S.cur + 1)]; S.cur++; S.sel = null; changed(); },
@@ -1672,12 +1691,12 @@ function showSlide(keep) {
   const box = $('#slideBox'); const k = Math.min(box.clientWidth / W, box.clientHeight / H) || 1;
   const wrap = document.createElement('div'); wrap.id = 'slide'; wrap.style.width = W * k + 'px'; wrap.style.height = H * k + 'px'; if (keep) wrap.style.animation = 'none';
   const inner = document.createElement('div'); Object.assign(inner.style, { position: 'absolute', left: 0, top: 0, width: W + 'px', height: H + 'px', transform: `scale(${k})`, transformOrigin: '0 0', background: bgCss(pg.bg), overflow: 'hidden' });
-  pg.els.forEach((e) => inner.appendChild(elNode(e, true))); wrap.appendChild(inner); $('#slide').replaceWith(wrap);
+  pg.els.forEach((e) => { const n = elNode(e, true); n.dataset.aid = e.id; inner.appendChild(n); }); wrap.appendChild(inner); $('#slide').replaceWith(wrap); if (!keep) { P.at0 = performance.now(); playDomAnims(pg, inner); } else if (P.at0 && performance.now() - P.at0 < animEnd(pg) * 1000) playDomAnims(pg, inner, performance.now() - P.at0);
   $('#pcount').textContent = (P.i + 1) + ' / ' + S.doc.pages.length;
   $('#pAutoBtn').setAttribute('aria-pressed', P.auto); $('#pAutoBtn').textContent = P.auto ? 'עצירת הצגה אוטומטית' : 'הצגה אוטומטית';
   $('#pNotesBtn').setAttribute('aria-pressed', P.notes);
   clearTimeout(P.timer);
-  if (P.auto && P.i < S.doc.pages.length - 1) P.timer = setTimeout(() => pGo(P.i + 1), (pg.dur || 5) * 1000);
+  if (P.auto && P.i < S.doc.pages.length - 1) P.timer = setTimeout(() => pGo(P.i + 1), Math.max(pg.dur || 5, animEnd(pg) + 1) * 1000);
 }
 function exitPresent() {
   if (!P.on) return; P.on = false; clearTimeout(P.timer); $('#present').classList.remove('open');
@@ -2255,9 +2274,17 @@ function openExport() {
 }
 function expBody() {
   const x = S.exp; const o = (k, v, l, d) => `<button class="opt" data-act="expOpt" data-arg="${k}:${v}" aria-pressed="${String(x[k]) === String(v)}"><b>${l}</b><small>${d}</small></button>`;
-  $('#expBody').innerHTML = `<h3 style="margin:12px 0 6px;font-size:14px">פורמט</h3>${o('fmt', 'png', 'PNG', 'איכות מלאה, מתאים לרשתות')}${o('fmt', 'jpg', 'JPEG', 'קובץ קטן לשליחה')}${o('fmt', 'pdf', 'PDF', 'להדפסה, טקסט וקטורי וגופנים מוטמעים')}
-    <h3 style="margin:12px 0 6px;font-size:14px">עמודים</h3><div class="row">${o('pages', 'all', 'כל העמודים', S.doc.pages.length)}${o('pages', 'cur', 'העמוד הנוכחי', S.cur + 1)}</div>
-    ${x.fmt !== 'pdf' ? `<h3 style="margin:12px 0 6px;font-size:14px">גודל</h3><div class="row">${o('scale', 1, 'רגיל', S.doc.w + '×' + S.doc.h)}${o('scale', 2, 'כפול', S.doc.w * 2 + '×' + S.doc.h * 2)}</div>` : `<p class="note">ייפתח חלון ההדפסה של הדפדפן. בחרו "שמירה כ־PDF" ביעד, וודאו ש"כותרות עליונות ותחתונות" כבויות ו"גרפיקת רקע" מסומנת.</p>`}`;
+  const f = x.fmt, tot = (x.pages === 'all' ? S.doc.pages : [page()]).reduce((t, p) => t + pageDur(p), 0), anim = hasAnim(x.pages === 'all' ? S.doc.pages : [page()]);
+  const H3 = (t) => `<h3 style="margin:12px 0 6px;font-size:14px">${t}</h3>`;
+  $('#expBody').innerHTML = H3('תמונה') + o('fmt', 'png', 'PNG', 'איכות מלאה, מתאים לרשתות') + o('fmt', 'jpg', 'JPEG', 'קובץ קטן לשליחה') + o('fmt', 'webp', 'WebP', 'הכי קטן, מתאים לאתר')
+    + H3('מסמך') + o('fmt', 'pdf', 'PDF', 'להדפסה, טקסט וקטורי וגופנים מוטמעים') + o('fmt', 'pptx', 'PowerPoint', 'מצגת לעריכה ב-PowerPoint')
+    + H3('תנועה') + o('fmt', 'video', 'סרטון ' + (vidMime().startsWith('video/mp4') ? 'MP4' : 'WebM'), anim ? 'עם ההנפשות' : 'מצגת של הדפים') + o('fmt', 'gif', 'GIF מונפש', 'לוואטסאפ ולמייל')
+    + H3('עמודים') + `<div class="row">${o('pages', 'all', 'כל העמודים', S.doc.pages.length)}${o('pages', 'cur', 'העמוד הנוכחי', S.cur + 1)}</div>`
+    + (['png', 'jpg', 'webp'].includes(f) ? H3('גודל') + `<div class="row">${o('scale', 1, 'רגיל', S.doc.w + '×' + S.doc.h)}${o('scale', 2, 'כפול', S.doc.w * 2 + '×' + S.doc.h * 2)}</div>` : '')
+    + (f === 'pdf' ? `<p class="note">ייפתח חלון ההדפסה של הדפדפן. בחרו "שמירה כ־PDF" ביעד, וודאו ש"כותרות עליונות ותחתונות" כבויות ו"גרפיקת רקע" מסומנת.</p>` : '')
+    + (f === 'pptx' ? H3('טקסט') + `<div class="row">${o('ptext', '1', 'ניתן לעריכה', 'תיבות טקסט רגילות')}${o('ptext', '0', 'כתמונה', 'נראה בדיוק כמו כאן')}</div><p class="note">כל השאר (תמונות, צורות, רקע) נשמר כתמונה בכל שקופית. כדי שהטקסט ייראה זהה, הגופן צריך להיות מותקן במחשב שבו פותחים את המצגת. טקסט עם אפקט נשמר כתמונה.</p>` : '')
+    + (f === 'video' ? `<p class="note">אורך הסרטון: כ-${Math.round(tot)} שניות. ההקלטה נמשכת בזמן אמת, אז השאירו את החלון פתוח וגלוי עד הסוף. משך כל דף נקבע ב"משך זמן" (ברירת מחדל 3 שניות, ויותר אם יש הנפשות).</p>` : '')
+    + (f === 'gif' ? `<p class="note">אורך: כ-${Math.round(tot)} שניות, עד 720 פיקסלים. ${anim ? 'ההנפשות נשמרות ב-15 פריימים לשנייה.' : 'כל דף מוצג לפי "משך זמן" (ברירת מחדל 3 שניות).'} ב-GIF יש עד 256 צבעים, אז צילומים ומעברי צבע עלולים להיראות פחות חלקים.</p>` : '');
 }
 async function doExport() {
   const b = $('#bDoExp'); b.disabled = true; b.textContent = 'מכין את הקובץ…';
@@ -2265,7 +2292,8 @@ async function doExport() {
   if (S.exp.pages === 'cur') S._expPageNum = S.cur + 1;
   try {
     if (S.exp.fmt === 'pdf') { $('#dlgExport').close(); await printPdf(pages); return; }
-    const mime = S.exp.fmt === 'png' ? 'image/png' : 'image/jpeg', ext = S.exp.fmt;
+    if (['pptx', 'video', 'gif'].includes(S.exp.fmt)) { await exportOne(pages, b); return; }
+    const mime = { png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp' }[S.exp.fmt], ext = S.exp.fmt;
     const name = (i) => safeName() + (pages.length > 1 ? ' - עמוד ' + (i + 1) : '') + '.' + ext;
     const blobOf = async (i) => { const c = await renderCanvas(pages[i], S.exp.scale); return new Promise((r) => c.toBlob(r, mime, S.exp.q)); };
     const write = async (fh, blob) => { const w = await fh.createWritable(); await w.write(blob); await w.close(); };
@@ -2282,6 +2310,15 @@ async function doExport() {
     }
     $('#dlgExport').close(); toast((pages.length > 1 ? pages.length + ' קבצים נשמרו ' : 'הקובץ נשמר ') + where + '.');
   } catch (e) { if (e.name !== 'AbortError') toast('הייצוא נכשל: ' + e.message + '. העיצוב לא השתנה, אפשר לנסות שוב.'); b.disabled = false; b.textContent = 'ייצוא'; }
+}
+async function exportOne(pages, b) {
+  const f = S.exp.fmt, ext0 = f === 'pptx' ? 'pptx' : f === 'gif' ? 'gif' : vidMime().startsWith('video/mp4') ? 'mp4' : 'webm';
+  const mime = { pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation', gif: 'image/gif', mp4: 'video/mp4', webm: 'video/webm' }[ext0];
+  let fh = null; if (window.showSaveFilePicker) fh = await window.showSaveFilePicker({ suggestedName: safeName() + '.' + ext0, types: [{ description: ext0.toUpperCase(), accept: { [mime]: ['.' + ext0] } }] });
+  const prog = (t) => { b.textContent = t; };
+  const blob = f === 'pptx' ? await exportPptx(pages, prog) : f === 'gif' ? await exportGif(pages, prog) : (await exportVideo(pages, prog)).blob;
+  if (fh) { const w = await fh.createWritable(); await w.write(blob); await w.close(); } else download(blob, safeName() + '.' + ext0);
+  $('#dlgExport').close(); toast('הקובץ נשמר' + (fh ? ' לקובץ ' + fh.name : ' לתיקיית ההורדות') + ' (' + (blob.size / 1048576).toFixed(1) + 'MB).');
 }
 async function printPdf(pages) {
   const mm = S.doc.mm; const W = S.doc.w, H = S.doc.h;
@@ -2472,6 +2509,266 @@ IN.hSearch = (v) => { H.q = v; renderSearch(); renderHomeLists(); };
 $('#hmain').addEventListener('scroll', () => { if (H.pane) return; const ids = ['hTop', 'hContSec', 'hCatSec', 'hProjSec']; const top = $('#hmain').scrollTop + 120; let cur = 'hTop'; ids.forEach((id) => { if ($('#' + id).offsetTop <= top) cur = id; }); document.querySelectorAll('#hrail [data-act=hGo]').forEach((b) => b.setAttribute('aria-current', String(b.dataset.arg === cur))); }, { passive: true });
 
 
+/* ---------- ערכת מותג ---------- */
+const BR = Object.assign({ logos: [], colors: [], fh: '', fb: '', info: [{ l: 'שם העסק', v: 'המרכז לבריאות טבעית' }, { l: 'אתר', v: 'el-habriut.co.il' }] }, (() => { try { return JSON.parse(localStorage.getItem('mishtach:brand')) || {}; } catch (e) { return {}; } })());
+function brSave() { try { localStorage.setItem('mishtach:brand', JSON.stringify(BR)); } catch (e) { toast('אין מספיק מקום לשמירת ערכת המותג. נסו לוגו קטן יותר.'); } }
+const brFonts = () => [...new Set([...WEBFONTS, ...(S.fonts.he || [])])];
+function brandHtml() {
+  const fo = (cur) => brFonts().map((f) => `<option value="${esc(f)}" ${f === cur ? 'selected' : ''}>${esc(HE_NAMES[f] || f)}</option>`).join('');
+  return `<h2>ערכת המותג</h2><p class="note">הלוגו, הצבעים, הגופנים והפרטים של העסק שלך, זמינים בלחיצה בכל עיצוב. נשמרים במחשב הזה.</p>
+    <h3>לוגו</h3><div class="brlogos">${BR.logos.map((l, i) => `<div class="brl"><button data-act="brLogo" data-arg="${i}" title="הוספת הלוגו לעיצוב"><img src="${l.src}" alt="${esc(l.nm)}"></button><button class="x" data-act="brLogoDel" data-arg="${i}" aria-label="מחיקת הלוגו ${esc(l.nm)}" title="מחיקה">✕</button></div>`).join('')}
+      <button class="brl add" data-act="brLogoAdd" title="הוספת לוגו מהמחשב">${svg('M12 5v14M5 12h14')}<span>הוספה</span></button></div>
+    <h3>צבעי המותג</h3><div class="cgrid">${BR.colors.map((c, i) => `<span class="brc">${swb(c, 'brColor')}<button class="x" data-act="brColDel" data-arg="${i}" aria-label="הסרת הצבע ${c}" title="הסרה">✕</button></span>`).join('')}<label class="csw add" title="הוספת צבע"><input type="color" data-chg="brColAdd" value="#2E7D63" style="opacity:0;position:absolute;inset:0;cursor:pointer">${svg('M12 5v14M5 12h14')}</label></div>
+    ${BR.colors.length ? `<div class="row" style="margin-top:8px"><button class="btn sm" data-act="brPal" data-arg="1">החלה על הדף</button><button class="btn sm" data-act="brPal" data-arg="all">החלה על כל הדפים</button></div><p class="note">לחיצה על צבע צובעת את האלמנט הנבחר.</p>` : '<p class="note">הוסיפו את צבעי המותג שלכם (מומלץ 3 עד 6).</p>'}
+    <h3>גופנים</h3>
+    <label class="lbl" for="brfh">כותרות</label><select id="brfh" class="field" data-chg="brFont" data-arg="fh"><option value="">ללא</option>${fo(BR.fh)}</select>
+    <label class="lbl" for="brfb">טקסט רגיל</label><select id="brfb" class="field" data-chg="brFont" data-arg="fb"><option value="">ללא</option>${fo(BR.fb)}</select>
+    ${BR.fh || BR.fb ? `<button class="btn wide" style="margin-top:8px" data-act="brFontsApply">החלת הגופנים על כל העיצוב</button>` : ''}
+    <h3>פרטי העסק</h3><p class="note" style="margin-top:0">לחיצה מוסיפה את הטקסט לעיצוב.</p>
+    ${BR.info.map((it, i) => `<div class="row brinfo"><button class="btn sm" style="flex:1;justify-content:flex-start;overflow:hidden" data-act="brInfo" data-arg="${i}"><small style="color:var(--muted)">${esc(it.l)}:</small> ${esc(it.v)}</button><button class="btn sm icon" data-act="brInfoDel" data-arg="${i}" aria-label="מחיקת ${esc(it.l)}" title="מחיקה">✕</button></div>`).join('')}
+    <div class="row" style="margin-top:6px;gap:6px"><input id="brl" class="field" placeholder="כותרת (טלפון)" style="flex:1"><input id="brv" class="field" placeholder="ערך" style="flex:2"><button class="btn sm" data-act="brInfoAdd">הוספה</button></div>
+    <h3>עוד</h3><button class="btn wide" data-act="qrOpen">${svg('M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM14 18h2M18 14h2')}יצירת קוד QR</button>`;
+}
+async function brLogoFile(f) {
+  const r = await readImage(f); if (!r) return;
+  const im = await loadImg(r.src), k = Math.min(1, 700 / Math.max(im.naturalWidth, im.naturalHeight)), c = cnv(im.naturalWidth * k, im.naturalHeight * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+  BR.logos.push({ src: c.toDataURL('image/png'), nm: r.nm, ir: c.height / c.width }); brSave(); render(); toast('הלוגו נשמר בערכת המותג.');
+}
+const brIn = document.createElement('input'); brIn.type = 'file'; brIn.accept = 'image/*'; brIn.hidden = true; document.body.appendChild(brIn);
+brIn.addEventListener('change', () => { const f = brIn.files[0]; brIn.value = ''; if (f) brLogoFile(f); });
+function brApplyFonts() {
+  const sizes = S.doc.pages.flatMap((p) => p.els.filter((e) => e.t === 'text').map((e) => e.size)).sort((a, b) => a - b); if (!sizes.length) { toast('אין טקסט בעיצוב.'); return; }
+  const med = sizes[Math.floor(sizes.length / 2)];
+  commit((pg, pages) => { pages.forEach((p) => p.els.forEach((e) => { if (e.t !== 'text') return; const head = e.size >= med * 1.35 || (e.weight || 400) >= 700 && e.size >= med; const f = head ? BR.fh || BR.fb : BR.fb || BR.fh; if (f) e.font = f; })); });
+  render(); toast('גופני המותג הוחלו על כל העיצוב. Ctrl+Z מבטל.');
+}
+Object.assign(A, {
+  brLogoAdd: () => brIn.click(),
+  brLogo: (i) => { const l = BR.logos[+i]; if (!l) return; const k = K(), w = r1(Math.min(S.doc.w * 0.25, 140 * k)), ir = l.ir || 1, h = r1(w * ir); addEl({ t: 'image', src: l.src, x: r1(S.doc.w - w - 24 * k), y: r1(24 * k), w, h, nm: 'לוגו · ' + l.nm }); },
+  brLogoDel: (i) => { if (!confirm('למחוק את הלוגו מערכת המותג? (לא יימחק מעיצובים קיימים)')) return; BR.logos.splice(+i, 1); brSave(); render(); },
+  brColor: (c) => { if (!cpTargets().length) { toast('בחרו אלמנט בעיצוב כדי לצבוע אותו בצבע המותג.'); return; } pickColor(c); render(); },
+  brColDel: (i) => { BR.colors.splice(+i, 1); brSave(); render(); },
+  brPal: (w) => { if (BR.colors.length < 2) { toast('הוסיפו לפחות שני צבעים.'); return; } applyPalette(BR.colors, w === 'all', 'brand'); if (w === 'all') toast('צבעי המותג הוחלו על כל הדפים. Ctrl+Z מבטל.'); },
+  brFontsApply: () => brApplyFonts(),
+  brInfo: (i) => { const it = BR.info[+i]; if (!it) return; const m = { y: 380, text: it.v, size: 16, weight: 500 }; addEl({ ...m, ...centerText(m), font: BR.fb || S.defaultFont, color: BR.colors.find((c) => contrast(c, '#FFFFFF') > 4.5) || '#1F2933' }); },
+  brInfoDel: (i) => { BR.info.splice(+i, 1); brSave(); render(); },
+  brInfoAdd: () => { const l = $('#brl').value.trim(), v = $('#brv').value.trim(); if (!v) { $('#brv').focus(); return; } BR.info.push({ l: l || 'פרט', v }); brSave(); render(); }
+});
+IN.brColAdd = (v) => { const c = normHex(v); if (c && !BR.colors.includes(c)) { BR.colors.push(c); brSave(); render(); } };
+IN.brFont = (v, n) => { const arg = n.dataset.arg; BR[arg] = v; brSave(); if (v) S.defaultFont = BR.fb || BR.fh || S.defaultFont; render(); };
+
+/* ---------- קוד QR ---------- */
+const QR = { v: 'https://el-habriut.co.il', fg: '#111111', bg: '#FFFFFF', logo: false, edit: null };
+async function qrLib() { if (window.qrcode) return window.qrcode; await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'vendor/qrcode.js'; s.onload = res; s.onerror = () => rej(new Error('טעינת מחולל ה-QR נכשלה')); document.head.appendChild(s); }); window.qrcode.stringToBytes = window.qrcode.stringToBytesFuncs['UTF-8']; return window.qrcode; }
+async function qrSvg(o) {
+  const lib = await qrLib(), q = lib(0, o.logo ? 'H' : 'M'); q.addData(o.v); q.make();
+  const n = q.getModuleCount(), m = 4, N = n + 2 * m; let d = '';
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += `M${c + m} ${r + m}h1v1h-1z`;
+  let logo = '';
+  if (o.logo && BR.logos[0]) { const L = BR.logos[0], s = N * 0.24, x = (N - s) / 2; logo = `<rect x="${x - 0.6}" y="${x - 0.6}" width="${s + 1.2}" height="${s + 1.2}" rx="1.2" fill="${o.bg}"/><image href="${L.src}" x="${x}" y="${x}" width="${s}" height="${s}" preserveAspectRatio="xMidYMid meet"/>`; }
+  const svgT = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${N} ${N}" width="${N * 10}" height="${N * 10}" shape-rendering="crispEdges"><rect width="${N}" height="${N}" fill="${o.bg}"/><path d="${d}" fill="${o.fg}"/>${logo}</svg>`;
+  return 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svgT)));
+}
+function qrHtml() {
+  const e = QR.edit && elById(QR.edit);
+  return `<div class="row" style="justify-content:space-between;flex:none;margin-bottom:8px"><h2 style="margin:0">קוד QR</h2><button class="btn sm" style="flex:0 0 auto" data-act="tab" data-arg="elements">חזרה</button></div>
+    <label class="lbl" for="qrv">קישור או טקסט</label><textarea id="qrv" class="field" dir="ltr" rows="3" data-in="qrV">${esc(QR.v)}</textarea>
+    <div class="row" style="gap:8px;margin-top:8px"><label class="lbl" style="flex:1">צבע הקוד<input type="color" class="field" style="padding:2px" value="${QR.fg}" data-in="qrFg"></label><label class="lbl" style="flex:1">רקע<input type="color" class="field" style="padding:2px" value="${QR.bg}" data-in="qrBg"></label></div>
+    ${BR.logos.length ? `<label class="row" style="gap:8px;margin-top:8px;justify-content:flex-start"><input type="checkbox" data-chg="qrLogo" ${QR.logo ? 'checked' : ''}> לוגו מערכת המותג באמצע</label>` : '<p class="note">אפשר להוסיף לוגו באמצע הקוד אחרי שמוסיפים לוגו בלשונית "מותג".</p>'}
+    <div class="qrpv" id="qrpv"></div>
+    <button class="btn primary wide" data-act="qrAdd">${e ? 'עדכון הקוד בעיצוב' : 'הוספה לעיצוב'}</button>
+    <p class="note">כדאי לבדוק את הקוד במצלמת הטלפון לפני הדפסה. שמרו על ניגודיות גבוהה בין הקוד לרקע.</p>`;
+}
+let qrT = 0;
+function qrPreview() { clearTimeout(qrT); qrT = setTimeout(async () => { const b = $('#qrpv'); if (!b) return; try { b.innerHTML = QR.v.trim() ? `<img src="${await qrSvg(QR)}" alt="תצוגה מקדימה של קוד ה-QR">` : '<p class="note">הקלידו קישור או טקסט.</p>'; } catch (er) { b.innerHTML = '<p class="note">הטקסט ארוך מדי לקוד QR.</p>'; } }, 120); }
+Object.assign(A, {
+  qrOpen: () => { const e = selEl(); QR.edit = e && e.qr ? e.id : null; if (e && e.qr) Object.assign(QR, e.qr); S.tab = 'qr'; render(); qrPreview(); },
+  qrAdd: async () => {
+    if (!QR.v.trim()) { toast('הקלידו קישור או טקסט.'); return; }
+    let src; try { src = await qrSvg(QR); } catch (er) { toast('הטקסט ארוך מדי לקוד QR.'); return; }
+    const meta = { v: QR.v, fg: QR.fg, bg: QR.bg, logo: QR.logo }, e = QR.edit && elById(QR.edit);
+    if (e) { commit((pg) => { const x = pg.els.find((y) => y.id === e.id); if (x) { x.src = src; x.qr = meta; } }); render(); toast('קוד ה-QR עודכן.'); return; }
+    const k = K(), w = r1(Math.min(S.doc.w, S.doc.h) * 0.32); addEl({ t: 'image', src, qr: meta, x: r1((S.doc.w - w) / 2), y: r1((S.doc.h - w) / 2), w, h: w, nm: 'קוד QR' }); QR.edit = S.sel; void k; render(); qrPreview();
+  }
+});
+IN.qrV = (v) => { QR.v = v; qrPreview(); }; IN.qrFg = (v) => { QR.fg = v; qrPreview(); }; IN.qrBg = (v) => { QR.bg = v; qrPreview(); };
+IN.qrLogo = (v, n) => { QR.logo = !!n.checked; qrPreview(); };
+/* ---------- הנפשה: כניסת אלמנטים, תצוגה מקדימה, מצגת וציור לסרטון ---------- */
+const ANIMS = [['fade', 'דהייה'], ['rise', 'עלייה'], ['drop', 'ירידה'], ['slideR', 'החלקה מימין'], ['slideL', 'החלקה משמאל'], ['zoom', 'התקרבות'], ['pop', 'קפיצה'], ['wipe', 'חשיפה'], ['spin', 'סיבוב'], ['blur', 'מיקוד'], ['pan', 'תנועה עדינה']];
+const easeOut = (p) => 1 - Math.pow(1 - p, 3), easeBack = (p) => { const c = 1.7; return 1 + (c + 1) * Math.pow(p - 1, 3) + c * Math.pow(p - 1, 2); };
+/* מצב האנימציה בהתקדמות p (0 עד 1). D = גודל הדף לחישוב מרחקים */
+function animState(k, p, D) {
+  const q = easeOut(p), o = { a: 1, dx: 0, dy: 0, s: 1, r: 0, clip: 1, blur: 0 };
+  if (k === 'fade') o.a = q;
+  else if (k === 'rise') { o.a = q; o.dy = (1 - q) * D * 0.08; }
+  else if (k === 'drop') { o.a = q; o.dy = -(1 - q) * D * 0.08; }
+  else if (k === 'slideR') { o.a = q; o.dx = (1 - q) * D * 0.18; }
+  else if (k === 'slideL') { o.a = q; o.dx = -(1 - q) * D * 0.18; }
+  else if (k === 'zoom') { o.a = q; o.s = 0.6 + 0.4 * q; }
+  else if (k === 'pop') { o.a = Math.min(1, p * 3); o.s = Math.max(0.01, easeBack(p)); }
+  else if (k === 'wipe') o.clip = q;
+  else if (k === 'spin') { o.a = q; o.r = -(1 - q) * 90; o.s = 0.7 + 0.3 * q; }
+  else if (k === 'blur') { o.a = q; o.blur = (1 - q) * 14; o.s = 1.06 - 0.06 * q; }
+  else if (k === 'pan') { o.a = Math.min(1, p * 2.5); o.s = 1.08 - 0.08 * q; }
+  return o;
+}
+const hasAnim = (pages) => pages.some((p) => p.els.some((e) => e.an && e.an.k));
+const animEnd = (pg) => pg.els.reduce((m, e) => (e.an && e.an.k ? Math.max(m, (e.an.d || 0) + (e.an.du || 0.8)) : m), 0);
+const pageDur = (pg) => Math.max(pg.dur || (hasAnim([pg]) ? 0 : 3), animEnd(pg) + 1.5);
+/* הפעלת ההנפשה על צמתי DOM (עורך ומצגת) */
+function playDomAnims(pg, root, at) {
+  const D = Math.min(S.doc.w, S.doc.h);
+  pg.els.forEach((e) => {
+    if (!e.an || !e.an.k) return; const n = root.querySelector(`[data-aid="${e.id}"]`) || root.querySelector(`[data-id="${e.id}"]`); if (!n) return;
+    const kf = []; for (let i = 0; i <= 12; i++) { const st = animState(e.an.k, i / 12, D); kf.push({ offset: i / 12, opacity: st.a * (e.op ?? 1), transform: `translate(${st.dx}px,${st.dy}px) rotate(${(e.rot || 0) + st.r}deg) scale(${st.s})`, clipPath: st.clip < 1 ? `inset(0 0 0 ${(1 - st.clip) * 100}%)` : 'inset(0 0 0 0)', filter: st.blur ? `blur(${st.blur}px)` : 'blur(0px)' }); }
+    const a = n.animate(kf, { duration: (e.an.du || 0.8) * 1000, delay: (e.an.d || 0) * 1000, fill: 'backwards', easing: 'linear' }); if (at) a.currentTime = at;
+  });
+}
+/* הכנת שכבות לציור מהיר של פריימים (סרטון ו-GIF) */
+async function animPrep(pg, scale) {
+  await ensureFonts(pg);
+  const W = Math.round(S.doc.w * scale), H = Math.round(S.doc.h * scale), bgc = cnv(W, H), bx = bgc.getContext('2d'); bx.scale(scale, scale);
+  if (pg.bg.g) { const a = pg.bg.g.a * Math.PI / 180, vx = Math.sin(a), vy = -Math.cos(a), len = (Math.abs(S.doc.w * vx) + Math.abs(S.doc.h * vy)) / 2; const gr = bx.createLinearGradient(S.doc.w / 2 - vx * len, S.doc.h / 2 - vy * len, S.doc.w / 2 + vx * len, S.doc.h / 2 + vy * len); pg.bg.g.stops.forEach((s) => gr.addColorStop(s[1] / 100, s[0])); bx.fillStyle = gr; } else bx.fillStyle = pg.bg.c;
+  bx.fillRect(0, 0, S.doc.w, S.doc.h);
+  const tmp = cnv(W, H), tx = tmp.getContext('2d', { willReadFrequently: true }), layers = []; let base = null;
+  for (const e of pg.els) {
+    if (e.hidden) continue;
+    if (!e.an || !e.an.k) { if (!layers.length) { await drawEl(bx, e); continue; } }
+    tx.setTransform(1, 0, 0, 1, 0, 0); tx.clearRect(0, 0, W, H); tx.scale(scale, scale); await drawEl(tx, e);
+    const px = tx.getImageData(0, 0, W, H).data; let x0 = W, y0 = H, x1 = -1, y1 = -1;
+    for (let y = 0; y < H; y += 2) for (let x = 0; x < W; x += 2) if (px[(y * W + x) * 4 + 3] > 2) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    if (x1 < 0) continue; x0 = Math.max(0, x0 - 3); y0 = Math.max(0, y0 - 3); x1 = Math.min(W - 1, x1 + 3); y1 = Math.min(H - 1, y1 + 3);
+    const lc = cnv(x1 - x0 + 1, y1 - y0 + 1); lc.getContext('2d').drawImage(tmp, -x0, -y0);
+    layers.push({ c: lc, x: x0, y: y0, an: e.an && e.an.k ? e.an : null });
+  }
+  void base; return { W, H, bg: bgc, layers, D: Math.min(W, H) };
+}
+function animFrame(ctx, P, t) {
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.filter = 'none'; ctx.drawImage(P.bg, 0, 0);
+  for (const L of P.layers) {
+    if (!L.an) { ctx.drawImage(L.c, L.x, L.y); continue; }
+    const p = Math.max(0, Math.min(1, (t - (L.an.d || 0)) / (L.an.du || 0.8))); if (p <= 0) continue;
+    const st = animState(L.an.k, p, P.D), w = L.c.width, h = L.c.height; if (st.a <= 0) continue;
+    ctx.save(); ctx.globalAlpha = Math.min(1, st.a); if (st.blur) ctx.filter = `blur(${st.blur * P.D / Math.min(S.doc.w, S.doc.h)}px)`;
+    ctx.translate(L.x + w / 2 + st.dx, L.y + h / 2 + st.dy); ctx.rotate(st.r * Math.PI / 180); ctx.scale(st.s, st.s);
+    if (st.clip < 1) { ctx.beginPath(); ctx.rect(-w / 2 + w * (1 - st.clip), -h / 2, w * st.clip, h); ctx.clip(); }
+    ctx.drawImage(L.c, -w / 2, -h / 2); ctx.restore();
+  }
+}
+function animHtml() {
+  const e = selEl(), pg = page(), an = (e && e.an) || {}, cur = e ? an.k || '' : '';
+  const btn = (k, l) => `<button class="anb" data-act="animSet" data-arg="${k}" aria-pressed="${cur === k}">${l}</button>`;
+  return `<h2>הנפשה</h2><p class="note">${e ? 'הנפשת כניסה לאלמנט הנבחר.' : 'אין אלמנט נבחר: הבחירה תחול על כל האלמנטים בדף, בזה אחר זה.'}</p>
+    <div class="angrid">${e ? btn('', 'ללא') : ''}${ANIMS.map(([k, l]) => btn(k, l)).join('')}</div>
+    ${e && an.k ? `<label class="lbl" for="and">עיכוב: ${(an.d || 0).toFixed(1)} שנ׳</label><input id="and" type="range" min="0" max="8" step="0.1" value="${an.d || 0}" data-in="animD">
+    <label class="lbl" for="andu">משך: ${(an.du || 0.8).toFixed(1)} שנ׳</label><input id="andu" type="range" min="0.2" max="3" step="0.1" value="${an.du || 0.8}" data-in="animDu">` : ''}
+    ${!e && pg.els.some((x) => x.an && x.an.k) ? `<button class="btn wide" style="margin-top:8px" data-act="animSet" data-arg="">הסרת ההנפשה מכל הדף</button>` : ''}
+    <button class="btn primary wide" style="margin-top:12px" data-act="animPlay">${svg('M7 5l12 7-12 7z')}הצגה מקדימה</button>
+    <h3>משך הדף בסרטון</h3><p class="note" style="margin-top:0">כרגע ${pageDur(pg).toFixed(1)} שניות. אפשר לשנות דרך "משך זמן" בסרגל התחתון.</p>
+    <p class="note">כדי לשמור כסרטון MP4 או כ-GIF מונפש: "שיתוף והורדה" ← "הורדה".</p>`;
+}
+Object.assign(A, {
+  animOpen: () => { S.tab = 'anim'; render(); },
+  animSet: (k) => {
+    const e = selEl();
+    if (e) { commit((pg) => { const x = pg.els.find((y) => y.id === e.id); if (x) x.an = k ? { k, d: (x.an && x.an.d) || 0, du: (x.an && x.an.du) || 0.8 } : null; }); render(); if (k) setTimeout(A.animPlay, 60); return; }
+    commit((pg) => {
+      const tol = S.doc.h * 0.04, rows = []; pg.els.slice().sort((a, b) => a.y - b.y).forEach((x) => { const r = rows.find((q) => Math.abs(q.y - x.y) < tol); if (r) r.els.push(x); else rows.push({ y: x.y, els: [x] }); });
+      const step = rows.length > 1 ? Math.min(0.35, 2.4 / (rows.length - 1)) : 0;
+      rows.forEach((r, j) => r.els.forEach((x) => { x.an = k ? { k, d: Math.round(j * step * 10) / 10, du: 0.8 } : null; }));
+    });
+    render(); if (k) { toast('ההנפשה הוחלה על כל הדף. Ctrl+Z מבטל.'); setTimeout(A.animPlay, 60); }
+  },
+  animPlay: () => { const pe = $('#page'); if (pe) playDomAnims(page(), pe); }
+});
+IN.animD = (v) => { const e = selEl(); if (!e || !e.an) return; patchEl(e.id, { an: { ...e.an, d: +v } }, 'and'); const l = $('#side label[for=and]'); if (l) l.textContent = 'עיכוב: ' + (+v).toFixed(1) + ' שנ׳'; };
+IN.animDu = (v) => { const e = selEl(); if (!e || !e.an) return; patchEl(e.id, { an: { ...e.an, du: +v } }, 'andu'); const l = $('#side label[for=andu]'); if (l) l.textContent = 'משך: ' + (+v).toFixed(1) + ' שנ׳'; };
+/* ---------- ייצוא נוסף: PowerPoint, סרטון ו-GIF מונפש ---------- */
+const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = (u) => { let c = 0xFFFFFFFF; for (let i = 0; i < u.length; i++) c = CRC_T[(c ^ u[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+function zipStore(files) {
+  const te = new TextEncoder(), parts = [], cd = []; let off = 0;
+  for (const f of files) {
+    const name = te.encode(f.name), data = typeof f.data === 'string' ? te.encode(f.data) : f.data, crc = crc32(data);
+    const h = new DataView(new ArrayBuffer(30)); h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true); h.setUint16(10, 0, true); h.setUint16(12, 0x21, true); h.setUint32(14, crc, true); h.setUint32(18, data.length, true); h.setUint32(22, data.length, true); h.setUint16(26, name.length, true); h.setUint16(28, 0, true);
+    parts.push(new Uint8Array(h.buffer), name, data);
+    const c = new DataView(new ArrayBuffer(46)); c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(10, 0, true); c.setUint16(12, 0, true); c.setUint16(14, 0x21, true); c.setUint32(16, crc, true); c.setUint32(20, data.length, true); c.setUint32(24, data.length, true); c.setUint16(28, name.length, true); c.setUint32(42, off, true);
+    cd.push(new Uint8Array(c.buffer), name); off += 30 + name.length + data.length;
+  }
+  const cdSize = cd.reduce((s, u) => s + u.length, 0), e = new DataView(new ArrayBuffer(22)); e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, cdSize, true); e.setUint32(16, off, true);
+  return new Blob([...parts, ...cd, new Uint8Array(e.buffer)], { type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' });
+}
+const xe = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const NS = 'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"';
+const XH = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
+const RELS = (list) => XH + `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${list.map(([id, type, tg]) => `<Relationship Id="${id}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/${type}" Target="${tg}"/>`).join('')}</Relationships>`;
+const PPT_THEME = XH + `<a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" name="Canvas"><a:themeElements><a:clrScheme name="Canvas"><a:dk1><a:srgbClr val="000000"/></a:dk1><a:lt1><a:srgbClr val="FFFFFF"/></a:lt1><a:dk2><a:srgbClr val="1F2933"/></a:dk2><a:lt2><a:srgbClr val="F5F3EE"/></a:lt2><a:accent1><a:srgbClr val="2E7D63"/></a:accent1><a:accent2><a:srgbClr val="F2A541"/></a:accent2><a:accent3><a:srgbClr val="2563EB"/></a:accent3><a:accent4><a:srgbClr val="7C5CBF"/></a:accent4><a:accent5><a:srgbClr val="E4572E"/></a:accent5><a:accent6><a:srgbClr val="13A3B8"/></a:accent6><a:hlink><a:srgbClr val="1A5FD0"/></a:hlink><a:folHlink><a:srgbClr val="7C5CBF"/></a:folHlink></a:clrScheme><a:fontScheme name="Canvas"><a:majorFont><a:latin typeface="Heebo"/><a:ea typeface=""/><a:cs typeface="Heebo"/></a:majorFont><a:minorFont><a:latin typeface="Heebo"/><a:ea typeface=""/><a:cs typeface="Heebo"/></a:minorFont></a:fontScheme><a:fmtScheme name="Canvas"><a:fillStyleLst><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:fillStyleLst><a:lnStyleLst><a:ln w="6350"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln><a:ln w="12700"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln><a:ln w="19050"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln></a:lnStyleLst><a:effectStyleLst><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle></a:effectStyleLst><a:bgFillStyleLst><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:bgFillStyleLst></a:fmtScheme></a:themeElements></a:theme>`;
+const SPTREE0 = '<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>';
+const pptEditable = (e) => e.t === 'text' && !e.hidden && !e.curve && fxOf(e).k === 'none' && String(e.text).trim();
+function pptTextSp(e, id, mctx) {
+  const E = 9525; setFont(mctx, e); const lines = layoutText(mctx, e), h = Math.max(lines.length, 1) * e.size * (e.lh || LH);
+  const extra = e.w * 0.04, x = e.align === 'right' ? e.x - extra : e.align === 'center' ? e.x - extra / 2 : e.x, w = e.w + extra;
+  const algn = { right: 'r', center: 'ctr', left: 'l', justify: 'just' }[e.align] || 'r';
+  const col = (normHex(e.color) || '#000000').slice(1).toUpperCase(), b = (e.weight || 400) >= 600 ? ' b="1"' : '', it = e.italic ? ' i="1"' : '';
+  const spc = e.ls ? ` spc="${Math.round(e.ls * 75)}"` : '', op = (e.op ?? 1) < 1 ? `<a:alpha val="${Math.round((e.op ?? 1) * 100000)}"/>` : '';
+  const paras = String(e.text).split('\n').map((t) => { const rtl = /[\u0590-\u05FF\u0600-\u06FF]/.test(t) ? '1' : '0';
+    return `<a:p><a:pPr algn="${algn}" rtl="${rtl}"><a:lnSpc><a:spcPct val="${Math.round((e.lh || LH) / 1.2 * 100000)}"/></a:lnSpc></a:pPr>${t ? `<a:r><a:rPr lang="${rtl === '1' ? 'he-IL' : 'en-US'}" sz="${Math.max(100, Math.round(e.size * 75))}"${b}${it}${spc} dirty="0"><a:solidFill><a:srgbClr val="${col}">${op}</a:srgbClr></a:solidFill><a:latin typeface="${xe(e.font)}"/><a:cs typeface="${xe(e.font)}"/></a:rPr><a:t>${xe(t)}</a:t></a:r>` : `<a:endParaRPr lang="he-IL" sz="${Math.round(e.size * 75)}"/>`}</a:p>`; }).join('');
+  return `<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="טקסט ${id}"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm${e.rot ? ` rot="${Math.round(e.rot * 60000)}"` : ''}><a:off x="${Math.round(x * E)}" y="${Math.round(e.y * E)}"/><a:ext cx="${Math.round(w * E)}" cy="${Math.round(h * E)}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr><p:txBody><a:bodyPr wrap="square" lIns="0" tIns="0" rIns="0" bIns="0" anchor="t"><a:noAutofit/></a:bodyPr><a:lstStyle/>${paras}</p:txBody></p:sp>`;
+}
+async function exportPptx(pages, prog) {
+  const E = 9525, W = S.doc.w, H = S.doc.h, sc = Math.min(2, 2400 / Math.max(W, H)), files = [], mctx = cnv(10, 10).getContext('2d'), editable = S.exp.ptext !== false;
+  const slides = [];
+  for (let i = 0; i < pages.length; i++) {
+    prog('דף ' + (i + 1) + ' מתוך ' + pages.length + '…'); const pg = pages[i], txt = editable ? pg.els.filter(pptEditable) : [];
+    await ensureFonts(pg);
+    const c = await renderCanvas({ ...pg, els: pg.els.filter((e) => !txt.includes(e)) }, sc), blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.92));
+    files.push({ name: `ppt/media/image${i + 1}.jpeg`, data: new Uint8Array(await blob.arrayBuffer()) });
+    const sps = txt.map((e, j) => pptTextSp(e, j + 2, mctx)).join('');
+    files.push({ name: `ppt/slides/slide${i + 1}.xml`, data: XH + `<p:sld ${NS}><p:cSld><p:bg><p:bgPr><a:blipFill><a:blip r:embed="rId2"/><a:stretch><a:fillRect/></a:stretch></a:blipFill><a:effectLst/></p:bgPr></p:bg><p:spTree>${SPTREE0}${sps}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>` });
+    files.push({ name: `ppt/slides/_rels/slide${i + 1}.xml.rels`, data: RELS([['rId1', 'slideLayout', '../slideLayouts/slideLayout1.xml'], ['rId2', 'image', `../media/image${i + 1}.jpeg`]]) });
+    slides.push(i + 1);
+  }
+  files.unshift(
+    { name: '[Content_Types].xml', data: XH + `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="jpeg" ContentType="image/jpeg"/><Override PartName="/ppt/presentation.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"/><Override PartName="/ppt/slideMasters/slideMaster1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slideMaster+xml"/><Override PartName="/ppt/slideLayouts/slideLayout1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slideLayout+xml"/><Override PartName="/ppt/theme/theme1.xml" ContentType="application/vnd.openxmlformats-officedocument.theme+xml"/>${slides.map((n) => `<Override PartName="/ppt/slides/slide${n}.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/>`).join('')}</Types>` },
+    { name: '_rels/.rels', data: RELS([['rId1', 'officeDocument', 'ppt/presentation.xml']]) },
+    { name: 'ppt/presentation.xml', data: XH + `<p:presentation ${NS} saveSubsetFonts="1"><p:sldMasterIdLst><p:sldMasterId id="2147483648" r:id="rId1"/></p:sldMasterIdLst><p:sldIdLst>${slides.map((n) => `<p:sldId id="${255 + n}" r:id="rId${n + 2}"/>`).join('')}</p:sldIdLst><p:sldSz cx="${Math.round(W * E)}" cy="${Math.round(H * E)}"/><p:notesSz cx="6858000" cy="9144000"/></p:presentation>` },
+    { name: 'ppt/_rels/presentation.xml.rels', data: RELS([['rId1', 'slideMaster', 'slideMasters/slideMaster1.xml'], ['rId2', 'theme', 'theme/theme1.xml'], ...slides.map((n) => [`rId${n + 2}`, 'slide', `slides/slide${n}.xml`])]) },
+    { name: 'ppt/slideMasters/slideMaster1.xml', data: XH + `<p:sldMaster ${NS}><p:cSld><p:spTree>${SPTREE0}</p:spTree></p:cSld><p:clrMap bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" accent1="accent1" accent2="accent2" accent3="accent3" accent4="accent4" accent5="accent5" accent6="accent6" hlink="hlink" folHlink="folHlink"/><p:sldLayoutIdLst><p:sldLayoutId id="2147483649" r:id="rId1"/></p:sldLayoutIdLst></p:sldMaster>` },
+    { name: 'ppt/slideMasters/_rels/slideMaster1.xml.rels', data: RELS([['rId1', 'slideLayout', '../slideLayouts/slideLayout1.xml'], ['rId2', 'theme', '../theme/theme1.xml']]) },
+    { name: 'ppt/slideLayouts/slideLayout1.xml', data: XH + `<p:sldLayout ${NS} type="blank" preserve="1"><p:cSld name="Blank"><p:spTree>${SPTREE0}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sldLayout>` },
+    { name: 'ppt/slideLayouts/_rels/slideLayout1.xml.rels', data: RELS([['rId1', 'slideMaster', '../slideMasters/slideMaster1.xml']]) },
+    { name: 'ppt/theme/theme1.xml', data: PPT_THEME });
+  return zipStore(files);
+}
+function vidMime() { for (const m of ['video/mp4;codecs=avc1.42E01E', 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm']) if (window.MediaRecorder && MediaRecorder.isTypeSupported(m)) return m; return ''; }
+async function exportVideo(pages, prog) {
+  const mime = vidMime(); if (!mime) throw new Error('הדפדפן הזה לא תומך בהקלטת סרטונים. נסו בכרום או באדג׳');
+  const sc0 = Math.min(1, 1920 / Math.max(S.doc.w, S.doc.h)), W = Math.round(S.doc.w * sc0 / 2) * 2, H = Math.round(S.doc.h * sc0 / 2) * 2, sc = W / S.doc.w;
+  const preps = []; for (let i = 0; i < pages.length; i++) { prog('מכין דף ' + (i + 1) + '…'); preps.push(await animPrep(pages[i], sc)); }
+  const c = cnv(W, H), ctx = c.getContext('2d'); animFrame(ctx, preps[0], 0);
+  const stream = c.captureStream(30), rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: Math.round(W * H * 30 * 0.18) }), chunks = [];
+  rec.ondataavailable = (ev) => { if (ev.data.size) chunks.push(ev.data); };
+  const done = new Promise((r) => { rec.onstop = r; }); rec.start(250);
+  const total = pages.reduce((s, p) => s + pageDur(p), 0); let before = 0;
+  for (let i = 0; i < pages.length; i++) {
+    const dur = pageDur(pages[i]), t0 = performance.now(), F = preps[i];
+    for (;;) { const t = (performance.now() - t0) / 1000; if (t >= dur) break; animFrame(ctx, F, t); prog('מקליט: ' + Math.min(100, Math.round((before + t) / total * 100)) + '%'); await new Promise((r) => setTimeout(r, 1000 / 30)); }
+    before += dur;
+  }
+  rec.stop(); await done; stream.getTracks().forEach((t) => t.stop());
+  return { blob: new Blob(chunks, { type: mime.split(';')[0] }), ext: mime.startsWith('video/mp4') ? 'mp4' : 'webm' };
+}
+async function exportGif(pages, prog) {
+  const { GIFEncoder, quantize, applyPalette } = await import('./vendor/gifenc.esm.js');
+  const sc = Math.min(1, 720 / Math.max(S.doc.w, S.doc.h)), gif = GIFEncoder(), fps = 15;
+  for (let i = 0; i < pages.length; i++) {
+    prog('מכין דף ' + (i + 1) + '…'); const P = await animPrep(pages[i], sc), c = cnv(P.W, P.H), ctx = c.getContext('2d', { willReadFrequently: true }), dur = pageDur(pages[i]), an = hasAnim([pages[i]]);
+    const frame = (t, delay) => { animFrame(ctx, P, t); const d = ctx.getImageData(0, 0, P.W, P.H).data, pal = quantize(d, 256), idx = applyPalette(d, pal); gif.writeFrame(idx, P.W, P.H, { palette: pal, delay: Math.round(delay) }); };
+    if (!an) frame(0, dur * 1000);
+    else { const end = Math.min(dur, animEnd(pages[i]) + 0.1), n = Math.ceil(end * fps); for (let f = 0; f < n; f++) { frame(f / fps, 1000 / fps); if (f % 3 === 0) { prog('דף ' + (i + 1) + ': ' + Math.round(f / n * 100) + '%'); await new Promise((r) => setTimeout(r, 0)); } } frame(end, Math.max(100, (dur - end) * 1000)); }
+  }
+  gif.finish(); return new Blob([gif.bytes()], { type: 'image/gif' });
+}
 /* ---------- תוסף נגישות לכבדי ראייה ---------- */
 const AX = Object.assign({ z: 1, hc: 0, links: 0, focus: 0, font: 0, space: 0, still: 0, cursor: 0, mag: 0, speak: 0 }, (() => { try { return JSON.parse(localStorage.getItem('mishtach:a11y')) || {}; } catch (e) { return {}; } })());
 const AX_OPS = [['hc', 'ניגודיות גבוהה', 'M12 3a9 9 0 1 0 0 18zM12 3a9 9 0 0 1 0 18'], ['mag', 'זכוכית מגדלת לטקסט', 'M10 4a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM14.5 14.5L20 20'], ['speak', 'הקראת טקסט בריחוף', 'M4 9v6h4l5 4V5L8 9zM16 8a5 5 0 0 1 0 8M18.5 5.5a9 9 0 0 1 0 13'], ['font', 'גופן קריא', 'M4 20L10 4h1l6 16M6.5 14h8'],
@@ -3495,7 +3792,7 @@ function elementsHtml() {
       + (['3d', 'people', 'animals', 'food', 'life', 'edu', 'symbols', 'letters'].includes(key) ? '<p class="note" style="margin-top:10px">האימוג\'י והאיורים בתלת מימד מתוך Fluent Emoji של מיקרוסופט, ברישיון MIT החינמי.</p>' : '');
   }
   const q = (S.elQ || '').trim();
-  const top = `<h2>אלמנטים</h2><label class="lbl sr" for="elq">חיפוש אלמנט</label><input id="elq" class="field" placeholder="חיפוש: לב, תפוח, ספר, חתול, טלפון…" value="${esc(S.elQ || '')}" data-in="elQ">`;
+  const top = `<h2>אלמנטים</h2><div class="row" style="margin:0 0 8px;gap:6px"><button class="btn sm" data-act="qrOpen">${svg('M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2z')}קוד QR</button><button class="btn sm" data-act="tab" data-arg="brand">${svg('M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z')}ערכת המותג</button></div><label class="lbl sr" for="elq">חיפוש אלמנט</label><input id="elq" class="field" placeholder="חיפוש: לב, תפוח, ספר, חתול, טלפון…" value="${esc(S.elQ || '')}" data-in="elQ">`;
   if (q) {
     const res = elSearch(q), loading = EMO_CATS.some((c) => !EMO[c]) || !EMO['3d'];
     return top + `<p class="note" style="margin:8px 0 6px">${res.length} תוצאות${loading ? ' (ממשיך לחפש…)' : ''}</p><div class="libgrid">${res.slice(0, 240).map((x) => x[1]).join('')}</div>`;
@@ -3883,6 +4180,7 @@ function pickerHtml() {
     ${cnt ? `<button class="btn amber wide" style="margin-top:8px" data-act="cpAll">החלפת <span class="cdot" style="background:${CP.from}"></span> ב-<span class="cdot" style="background:${cur}"></span> בכל העיצוב (${cnt})</button>` : ''}
     <label class="lbl sr" for="cpq">חיפוש צבע</label><input id="cpq" class="field" style="margin-top:10px" placeholder="חיפוש: ירוק, זהב, #2E7D63…" value="${esc(CP.q)}" data-in="cpQ">
     <div id="cpres">${cpResHtml()}</div>
+    ${sec('צבעי המותג', BR.colors.map((c) => swb(c, 'cpPick')).join(''), `<button class="btn sm lnk" data-act="tab" data-arg="brand">עריכה</button>`)}
     ${sec('אחרונים', rc.map((c) => swb(c, 'cpPick')).join(''))}
     ${sec('צבעי המסמך', dc.map((c) => swb(c, 'cpPick')).join(''), `<button class="btn sm lnk" data-act="palSaveDoc" title="שמירת צבעי המסמך כפלטה">שמירה כפלטה</button>`)}
     ${sec('צבעי התמונות', pc.map((c) => swb(c, 'cpPick')).join(''))}
@@ -5173,7 +5471,7 @@ A.installApp = async () => {
 };
 
 /* ---------- גרסה ועדכונים ---------- */
-const APP_VERSION = '1.19.1';
+const APP_VERSION = '1.20.0';
 const verNum = (v) => String(v).split('.').map((x) => +x || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 const UPD = { ver: null, files: null, dismissed: null, last: 0 };
