@@ -124,6 +124,7 @@ input[type=range]{width:100%;accent-color:var(--ink)}
 .ctx{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;padding:8px 16px;font-size:13px;color:var(--muted);border-bottom:1px solid var(--line);background:var(--soft)}
 .ctx b{color:var(--ink)}
 #viewport{flex:1;overflow:auto;display:flex;padding:40px;outline:none}
+#mctx{display:none}
 #pagewrap{position:relative;margin:auto;flex:0 0 auto}
 #page{position:absolute;top:0;left:0;transform-origin:0 0;overflow:hidden;box-shadow:0 2px 4px rgba(31,41,51,.08),0 12px 32px rgba(31,41,51,.14)}
 #overlay{position:absolute;inset:0;pointer-events:none}
@@ -336,6 +337,16 @@ dialog h2{margin:0 0 6px;font-family:Rubik,"Segoe UI",sans-serif;font-size:20px}
   body.msSide .stage .bottom,body.msProps .stage .bottom{display:none}
   .bbar>:is(#bNotes,[data-act=animOpen],[data-arg=dur],#zoomRange,[data-act=help],[data-act=fullscreen]){display:none}
   .bottom{padding:4px 8px}
+  body.mob.hasSel #mctx{display:flex}
+  #mctx{align-items:center;gap:2px;padding:5px 6px;background:#fff;border-bottom:1px solid var(--line);overflow-x:auto;white-space:nowrap;scrollbar-width:none;flex:0 0 auto}
+  #mctx::-webkit-scrollbar{display:none}
+  #mctx button{flex:0 0 auto;height:38px;min-width:38px;padding:0 10px;border:0;border-radius:9px;background:transparent;font-size:13px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:5px;color:var(--ink)}
+  #mctx button[aria-pressed=true]{background:var(--soft);box-shadow:inset 0 0 0 1.5px var(--ink)}
+  #mctx button.dot{width:30px;min-width:30px;height:30px;padding:0;border-radius:50%;box-shadow:0 0 0 1px var(--line),inset 0 0 0 2px #fff;margin:0 4px}
+  #mctx .sep{flex:0 0 1px;align-self:stretch;margin:6px 3px;background:var(--line)}
+  #mctx .fsz{min-width:30px;text-align:center;font-size:13px;font-weight:700}
+  #mctx .fnt{max-width:110px;overflow:hidden;text-overflow:ellipsis;background:var(--soft)}
+  #mctx svg.i{width:18px;height:18px}
   body.mob #a11yBtn{width:40px;height:40px;bottom:calc(84px + env(safe-area-inset-bottom));left:10px}
   body.mob #a11yBtn svg{width:24px;height:24px}
   body.msSide #a11yBtn,body.msProps #a11yBtn{display:none}
@@ -579,6 +590,7 @@ body.a-cursor,body.a-cursor *{cursor:url("data:image/svg+xml,%3Csvg xmlns='http:
   <nav class="rail" id="rail" aria-label="כלים"></nav>
   <aside id="side"></aside>
   <section class="stage" aria-label="אזור העבודה">
+    <div id="mctx" role="toolbar" aria-label="כלים לאלמנט שנבחר"></div>
     <div id="viewport" tabindex="-1">
       <div id="pagewrap"><div id="page"></div><div id="overlay"></div></div>
     </div>
@@ -1235,6 +1247,37 @@ function ftoolHtml(e) {
     <button data-act="dup" aria-label="שכפול" title="שכפול (Ctrl+D)">${svg('M8 8h12v12H8zM4 16V4h12')}</button>
     <button data-act="del" aria-label="מחיקה" title="מחיקה (Delete)">${svg('M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13')}</button>`;
 }
+/* טלפון: סרגל עליון שמשתנה לפי האלמנט שנבחר */
+function mctxHtml() {
+  const ids = selIds(); if (ids.length > 1) return ftoolMulti();
+  const e = selEl(); if (!e) return '';
+  const B = (act, label, o = {}) => `<button data-act="${act}"${o.arg != null ? ` data-arg="${esc(o.arg)}"` : ''}${o.pr != null ? ` aria-pressed="${!!o.pr}"` : ''}${o.al ? ` aria-label="${esc(o.al)}" title="${esc(o.al)}"` : ''}${o.cls ? ` class="${o.cls}"` : ''}${o.st ? ` style="${o.st}"` : ''}>${label}</button>`;
+  const sep = '<span class="sep"></span>', col = e[colorKey(e)], hasCol = !['image', 'flat', 'group'].includes(e.t);
+  const tail = sep + B('openProps', svg('M4 6h16M4 12h16M4 18h16') + 'עוד', { al: 'כל ההגדרות של האלמנט' }) + B('animOpen', svg('M5 12a7 7 0 0 1 12-5M19 12a7 7 0 0 1-12 5M17 3v4h-4M7 21v-4h4') + 'הנפשה')
+    + sep + `<button data-act="menu" data-arg="pos" aria-haspopup="menu" aria-expanded="false">מיקום${svg('M6 9l6 6 6-6')}</button>`
+    + B('dup', svg('M8 8h12v12H8zM4 16V4h12'), { al: 'שכפול' }) + B('del', svg('M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13'), { al: 'מחיקה' });
+  if (e.locked) return B('toggleLock', 'ביטול נעילה', { arg: e.id }) + tail;
+  if (e.t === 'text') {
+    const al = e.align || 'right', AL = { right: 'M4 6h16M8 12h12M6 18h14', center: 'M4 6h16M7 12h10M5 18h14', left: 'M4 6h16M4 12h12M4 18h14' };
+    return B('editText', svg('M4 20h4L19 9l-4-4L4 16z') + 'עריכה') + B('tab', esc(HE_NAMES[e.font] || e.font), { arg: 'fonts', cls: 'fnt', st: `font-family:${esc(fontCss(e.font))}`, al: 'גופן' })
+      + B('mSize', '−', { arg: -1, al: 'הקטנת הגופן' }) + `<span class="fsz">${Math.round(e.size)}</span>` + B('mSize', '+', { arg: 1, al: 'הגדלת הגופן' })
+      + `<button class="dot" style="background:${esc(col)}" data-act="openColor" aria-label="צבע הטקסט" title="צבע"></button>`
+      + B('bold', 'ב', { pr: e.weight >= 700, al: 'מודגש', st: 'font-weight:800;font-size:16px' }) + B('mAlign', svg(AL[al] || AL.right), { al: 'יישור' }) + tail;
+  }
+  if (isPic(e)) {
+    return (e.t === 'image' && e.tl ? B('toText', 'המרה לטקסט') + sep : '') + B('openImgEdit', svg(ICONS.ai) + 'עריכה ופילטרים')
+      + (e.t === 'image' && e.src ? B('cropStart', svg('M6 2v14a2 2 0 0 0 2 2h14M2 6h14a2 2 0 0 1 2 2v14') + 'חיתוך') + B('imgFlip', svg('M12 3v18M8 7l-5 5 5 5zM16 7l5 5-5 5z') + 'היפוך', { arg: 'h' }) : '')
+      + B('replaceImg', e.t === 'frame' && !e.src ? 'תמונה' : 'החלפה') + tail;
+  }
+  return (hasCol ? `<button class="dot" style="background:${esc(col)}" data-act="openColor" aria-label="צבע" title="צבע"></button>` : '')
+    + (e.t === 'frame' ? B('replaceImg', e.src ? 'החלפת תמונה' : 'תמונה') : '') + (e.t === 'group' ? B('ungroup', 'פירוק') : '')
+    + (e.t === 'conn' ? B('connDash', 'קו מקווקו', { pr: !!e.dash }) + B('connFlip', 'היפוך כיוון') : '') + tail;
+}
+function mctxSync() {
+  const bar = $('#mctx'); if (!bar) return; const on = MOB.matches && !S.home && !!(S.sel || S.ms.length) && !S.crop;
+  document.body.classList.toggle('hasSel', on); if (!on) { if (bar.innerHTML) { bar.innerHTML = ''; bar._h = ''; } return; }
+  const h = mctxHtml(); if (bar._h !== h) { const sl = bar.scrollLeft; bar.innerHTML = h; bar._h = h; bar.scrollLeft = sl; }
+}
 /* טלפון: סרגל כלים תחתון וחלוניות שעולות מלמטה */
 const MOB = matchMedia('(max-width:760px)');
 function mobSync() {
@@ -1312,6 +1355,7 @@ function render() {
   const props = $('#props');
   props.classList.toggle('off', !S.propsOpen);
   props._nextKey = (e ? e.id : S.ms.length > 1 ? 'm' + S.ms.join() : 'page') + S.cur;
+  mctxSync();
   if (S.propsOpen) keepFocus(props, () => `<button class="xclose" data-act="closeProps" aria-label="סגירת חלונית המאפיינים" title="סגירה">${svg('M6 6l12 12M18 6L6 18')}</button>` + propsHtml());
 }
 
@@ -1576,6 +1620,8 @@ const A = {
   toggleLock: (id) => { const e = page().els.find((x) => x.id === id); patchEl(id, { locked: !e.locked }); },
   font: (f) => { const e = selEl(); if (e && e.t === 'text') patchEl(e.id, { font: f }); else if (e && e.t === 'chart') patchEl(e.id, { font: f }); else if (e && e.t === 'table') patchTable(e, { font: f }); else { S.defaultFont = f; localStorage.setItem('mishtach:defFont', f); render(); toast('הגופן ' + f + ' ישמש לטקסט חדש.'); } },
   loadLocalFonts: () => loadLocalFonts(true),
+  mSize: (d) => { const e = selEl(); if (!e) return; const v = Math.max(4, Math.round(+d > 0 ? Math.max(e.size + 1, e.size * 1.1) : Math.min(e.size - 1, e.size / 1.1))); patchEl(e.id, { size: v }, 'size'); },
+  mAlign: () => { const e = selEl(); if (!e) return; const o = ['right', 'center', 'left'], i = o.indexOf(e.align || 'right'); patchEl(e.id, { align: o[(i + 1) % 3] }); },
   bold: () => { const e = selEl(); patchEl(e.id, { weight: e.weight >= 700 ? 400 : 800 }); },
   italic: () => { const e = selEl(); patchEl(e.id, { italic: !e.italic }); },
   underline: () => { const e = selEl(); patchEl(e.id, { ul: !e.ul }); },
@@ -1829,14 +1875,14 @@ function renderOverlay(guides, tmp) {
     if (!e.locked) ['nw', 'ne', 'sw', 'se'].forEach((c) => { const h = document.createElement('div'); h.className = 'hdl ' + c; h.dataset.h = c; b.appendChild(h); });
     if (!e.locked && e.t === 'image' && e.src) ['n', 's', 'e', 'w'].forEach((c) => { const h = document.createElement('div'); h.className = 'hdl side ' + c; h.dataset.h = c; h.title = 'גררו כדי לחתוך'; b.appendChild(h); });
     const dm = document.createElement('div'); dm.className = 'dims'; dm.textContent = Math.round(e.w) + ' × ' + Math.round(elH(e)); b.appendChild(dm);
-    if (!drag) { const ft = add('', {}); ft.id = 'ftool'; ft.innerHTML = ftoolHtml(e); ft.style.left = (e.x + e.w / 2) * z + 'px'; placeFtool(ft, e.y * z, (e.y + elH(e)) * z); }
+    if (!drag && !MOB.matches) { const ft = add('', {}); ft.id = 'ftool'; ft.innerHTML = ftoolHtml(e); ft.style.left = (e.x + e.w / 2) * z + 'px'; placeFtool(ft, e.y * z, (e.y + elH(e)) * z); }
     return;
   }
   els.forEach((e) => { const bb = aabb(e); add('obox', { left: (bb.x + dx) * z + 'px', top: (bb.y + dy) * z + 'px', width: bb.w * z + 'px', height: bb.h * z + 'px' }); });
   const u = (tmp && tmp.box) || unionBox(els), b = add('box multi', { left: (u.x + dx) * z - 2 + 'px', top: (u.y + dy) * z - 2 + 'px', width: u.w * z + 4 + 'px', height: u.h * z + 4 + 'px' });
   if (!els.some((e) => e.locked)) ['nw', 'ne', 'sw', 'se'].forEach((c) => { const h = document.createElement('div'); h.className = 'hdl ' + c; h.dataset.h = c; b.appendChild(h); });
   const dm = document.createElement('div'); dm.className = 'dims'; dm.textContent = els.length + ' אלמנטים · ' + Math.round(u.w) + ' × ' + Math.round(u.h); b.appendChild(dm);
-  if (!drag) { const ft = add('', {}); ft.id = 'ftool'; ft.innerHTML = ftoolMulti(); ft.style.left = (u.x + u.w / 2) * z + 'px'; placeFtool(ft, u.y * z, (u.y + u.h) * z); }
+  if (!drag && !MOB.matches) { const ft = add('', {}); ft.id = 'ftool'; ft.innerHTML = ftoolMulti(); ft.style.left = (u.x + u.w / 2) * z + 'px'; placeFtool(ft, u.y * z, (u.y + u.h) * z); }
 }
 /* סרגל צף תמיד בתוך האזור הגלוי: מעל, מתחת, ואם אין מקום - בתוך הבחירה למעלה */
 function placeFtool(ft, top, bot) {
@@ -6522,7 +6568,7 @@ A.installApp = async () => {
 };
 
 /* ---------- גרסה ועדכונים ---------- */
-const APP_VERSION = '1.31.0';
+const APP_VERSION = '1.32.0';
 const verNum = (v) => String(v).split('.').map((x) => +x || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 const UPD = { ver: null, files: null, dismissed: null, last: 0 };
