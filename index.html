@@ -145,7 +145,8 @@ input[type=range]{width:100%;accent-color:var(--ink)}
 .iebusy{display:flex;gap:10px;align-items:center;background:#F3F0FF;border-radius:12px;padding:10px 12px;margin:6px 0 10px}.iebusy small{display:block;color:var(--muted);font-size:12px}
 .spin{width:20px;height:20px;border-radius:50%;border:3px solid #C9BCF5;border-top-color:#6D4AFF;animation:sp 0.8s linear infinite;flex:0 0 20px}@keyframes sp{to{transform:rotate(360deg)}}
 .adjrow{display:grid;grid-template-columns:1fr auto;align-items:center;margin-top:6px}.adjrow input{grid-column:1/3}.adjv{font-size:12px;color:var(--muted);direction:ltr}
-.tplcats{flex-wrap:nowrap!important;overflow-x:auto;padding-bottom:6px;scrollbar-width:thin}.tplcats .chip{flex:0 0 auto;white-space:nowrap}
+.tplcatbtn{margin:8px 0;justify-content:flex-start;gap:8px}.tplcatbtn b{margin-inline-start:auto;color:var(--accent,#B4651E);font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tplcatbtn .i,.tplcatbtn svg{flex:0 0 auto}
+.tplcatpop{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:0 0 10px;padding:8px;border:1px solid var(--line,#E4E7EB);border-radius:12px;background:var(--panel,#fff);box-shadow:0 6px 18px rgba(0,0,0,.08)}.tplcatpop .chip{justify-content:space-between;white-space:nowrap;overflow:hidden;min-width:0;gap:6px}.tplcatpop .chip{display:flex;align-items:center;justify-content:center;padding-inline:6px;width:100%;font-size:12.5px}.tplcatpop .chip span{overflow:hidden;text-overflow:ellipsis;min-width:0}.tplcatpop .chip small{flex:0 0 auto;opacity:.6;font-size:11px}
 .tplgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}.tplc{display:flex;flex-direction:column;gap:4px;min-width:0}.tplb{min-width:0;max-width:100%}
 .tplb{border:1px solid #E4E7EB;border-radius:10px;padding:0;overflow:hidden;background:#fff;cursor:pointer;display:block;width:100%}.tplb:hover{box-shadow:0 0 0 2px #F2A541}
 .tpv{position:relative;overflow:hidden;margin:auto}.tpv>div{position:absolute;left:0;top:0;transform-origin:0 0;overflow:hidden}.tpv .fph{display:none}
@@ -2303,7 +2304,6 @@ async function createDoc(w, h, mm, kind, z) {
   S.cur = 0; S.sel = null; S.past = []; S.future = []; S.fileHandle = null; S.fit = true; S.grid = false; S.tab = 'templates';
   if (z && z.tc) S.doc.name = z.tc;
   $('#dlgNew').close(); hideHome(); render(); saveNow();
-  if (S.tplCat) setTimeout(() => { const c = document.querySelector('.tplcats [aria-pressed="true"]'); if (c) c.scrollIntoView({ block: 'nearest', inline: 'center' }); }, 50);
 }
 async function resizeDoc(w, h, mm, kind) {
   const W = S.doc.w, H = S.doc.h, k = Math.min(w / W, h / H), dx = (w - W * k) / 2, dy = (h - H * k) / 2, copy = !!S.resizeCopy;
@@ -5836,7 +5836,8 @@ function templatesHtml() {
   return `<h2>תבניות</h2>${isPres() ? layoutsHtml() : ''}
     <label class="lbl sr" for="tplq">חיפוש תבנית</label><input id="tplq" class="field" placeholder="חיפוש: מבצע, יום הולדת, כנס, חנוכה…" value="${esc(S.tplQ || '')}" data-in="tplQ">
     <div class="segs" style="margin-top:8px;flex-wrap:wrap"><button class="btn sm" data-act="tplFmt" data-arg="auto" aria-pressed="${f === 'auto'}">מתאים לעיצוב (${TFMT[auto].n})</button>${Object.entries(TFMT).map(([k, v]) => `<button class="btn sm" data-act="tplFmt" data-arg="${k}" aria-pressed="${f === k}">${v.n}</button>`).join('')}</div>
-    <div class="pxchips tplcats" style="margin:8px 0">${['', ...TPL_CATS].map((c) => `<button class="chip" data-act="tplCat" data-arg="${esc(c)}" aria-pressed="${(S.tplCat || '') === c}">${c || 'הכול'}</button>`).join('')}</div>
+    <button class="btn wide tplcatbtn" data-act="tplCatsT" aria-expanded="${!!S.tplCatsOpen}">${svg('M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z')}<span>קטגוריות</span><b>${esc(S.tplCat || 'הכול')}</b>${svg(S.tplCatsOpen ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6')}</button>
+    ${S.tplCatsOpen ? `<div class="tplcatpop" role="group" aria-label="קטגוריות תבניות">${['', ...TPL_CATS].map((c) => { return `<button class="chip" data-act="tplCat" data-arg="${esc(c)}" aria-pressed="${(S.tplCat || '') === c}" title="${esc(c || 'הכול')}"><span>${c || 'הכול'}</span></button>`; }).join('')}</div>` : ''}
     <p class="note" style="margin:0 0 6px">לחיצה מחליפה את הדף הנוכחי (Ctrl+Z מבטל). "+" מוסיף כדף חדש. התמונות מ-Openverse ברישיון לשימוש מסחרי (או מ-Pexels / Pixabay אם הוזן מפתח בלשונית התמונות).</p>
     <div id="tplwrap">${tplGridHtml()}</div>`;
 }
@@ -5863,7 +5864,7 @@ async function tplUse(id, asNew) {
 }
 Object.assign(A, {
   tplUse: (id) => tplUse(id, false), tplNew: (id) => tplUse(id, true),
-  tplFmt: (f) => { S.tplFmt = f; S.tplLim = 24; render(); }, tplCat: (c) => { S.tplCat = c; S.tplLim = 24; render(); },
+  tplFmt: (f) => { S.tplFmt = f; S.tplLim = 24; render(); }, tplCat: (c) => { S.tplCat = c; S.tplLim = 24; S.tplCatsOpen = false; render(); const bt = $('.tplcatbtn'); if (bt) bt.scrollIntoView({ block: 'nearest' }); }, tplCatsT: () => { S.tplCatsOpen = !S.tplCatsOpen; render(); },
   tplMore: () => { S.tplLim = (S.tplLim || 24) + 24; tplRefresh(); }
 });
 Object.assign(IN, { tplQ: (v) => { S.tplQ = v; S.tplLim = 24; tplRefresh(); } });
@@ -6428,7 +6429,7 @@ A.installApp = async () => {
 };
 
 /* ---------- גרסה ועדכונים ---------- */
-const APP_VERSION = '1.28.0';
+const APP_VERSION = '1.28.1';
 const verNum = (v) => String(v).split('.').map((x) => +x || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 const UPD = { ver: null, files: null, dismissed: null, last: 0 };
