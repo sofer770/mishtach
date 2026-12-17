@@ -319,6 +319,27 @@ dialog h2{margin:0 0 6px;font-family:Rubik,"Segoe UI",sans-serif;font-size:20px}
 #print-root{display:none}
 @media (max-width:1100px){.main{flex-wrap:wrap;overflow:auto}#props{flex:1 1 100%;width:auto}.stage{min-height:70vh}}
 @media (max-width:700px){#side{flex:1 1 calc(100% - 78px);width:auto}.stage{flex:1 1 100%}}
+@media (max-width:760px){
+  .main{flex-direction:column;flex-wrap:nowrap;overflow:hidden}
+  .stage{order:1;flex:1 1 auto;min-height:0}
+  #viewport{padding:12px}
+  #side,#props{order:2;display:none;width:auto;flex:0 0 var(--mSheet,46vh);max-height:85vh;border:0;border-radius:18px 18px 0 0;box-shadow:0 -6px 22px rgba(31,41,51,.16);padding:0 14px 14px;position:relative;z-index:5}
+  #props{order:3}
+  #side::before,#props::before{content:'';display:block;position:sticky;top:0;z-index:3;height:26px;margin:0 -14px 6px;background:#fff linear-gradient(#C9CED6,#C9CED6) center 10px/44px 5px no-repeat;border-radius:18px 18px 0 0;cursor:ns-resize;touch-action:none}
+  body.msSide #side{display:block}
+  body.msProps #props:not(.off){display:block}
+  #props .xclose{top:30px}
+  nav.rail{order:4;width:auto;flex:0 0 auto;flex-direction:row;overflow-x:auto;overflow-y:hidden;padding:5px 6px calc(5px + env(safe-area-inset-bottom));gap:2px;scrollbar-width:none}
+  nav.rail::-webkit-scrollbar{display:none}
+  .rail button{flex:0 0 62px;font-size:11px;padding:6px 2px 5px}
+  body.msSide .stage .bottom,body.msProps .stage .bottom{display:none}
+  .bbar>:is(#bNotes,[data-act=animOpen],[data-arg=dur],#zoomRange,[data-act=help],[data-act=fullscreen]){display:none}
+  .bottom{padding:4px 8px}
+  body.mob #a11yBtn{width:40px;height:40px;bottom:calc(84px + env(safe-area-inset-bottom));left:10px}
+  body.mob #a11yBtn svg{width:24px;height:24px}
+  body.msSide #a11yBtn,body.msProps #a11yBtn{display:none}
+  body.mob #home.on~#a11yBtn{display:flex;bottom:14px}
+}
 @media print{
   html,body{height:auto;background:#fff}
   body>*:not(#print-root){display:none!important}
@@ -1213,8 +1234,15 @@ function ftoolHtml(e) {
     <button data-act="dup" aria-label="שכפול" title="שכפול (Ctrl+D)">${svg('M8 8h12v12H8zM4 16V4h12')}</button>
     <button data-act="del" aria-label="מחיקה" title="מחיקה (Delete)">${svg('M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13')}</button>`;
 }
+/* טלפון: סרגל כלים תחתון וחלוניות שעולות מלמטה */
+const MOB = matchMedia('(max-width:760px)');
+function mobSync() {
+  const m = MOB.matches; document.body.classList.toggle('mob', m);
+  document.body.classList.toggle('msSide', m && S.mSheet === 'side');
+  document.body.classList.toggle('msProps', m && S.mSheet === 'props' && S.propsOpen);
+}
 function fitZoom() {
-  const vp = $('#viewport'); const aw = vp.clientWidth - 80, ah = vp.clientHeight - 80;
+  const vp = $('#viewport'), pad = MOB.matches ? 24 : 80; const aw = vp.clientWidth - pad, ah = vp.clientHeight - pad;
   if (aw > 50 && ah > 50) S.zoom = clamp(Math.min(aw / S.doc.w, ah / S.doc.h), 0.05, 4);
 }
 
@@ -1267,7 +1295,10 @@ function render() {
   syncSel();
   $('#dname').value === S.doc.name || document.activeElement === $('#dname') || ($('#dname').value = S.doc.name);
   $('#bUndo').disabled = !S.past.length; $('#bRedo').disabled = !S.future.length;
-  $('#rail').innerHTML = TABS.map(([k, l]) => `<button data-act="tab" data-arg="${k}" aria-pressed="${S.tab === k}">${svg(ICONS[k])}${l}</button>`).join('');
+  if (MOB.matches && S._lastTab !== undefined && S.tab !== S._lastTab) S.mSheet = 'side';
+  S._lastTab = S.tab; mobSync();
+  $('#rail').innerHTML = TABS.map(([k, l]) => `<button data-act="tab" data-arg="${k}" aria-pressed="${S.tab === k && (!MOB.matches || S.mSheet === 'side')}">${svg(ICONS[k])}${l}</button>`).join('');
+
   renderPage(); renderOverlay(); initDrawLayer(); drawLayerSync();
   const e = selEl();
   renderBottom();
@@ -1479,7 +1510,7 @@ function del() { const multi = S.ms.length > 1, ids = selEls().filter((e) => !mu
 function centerText(o) { const k = K(); return { x: r1((S.doc.w - 360 * k) / 2), w: r1(360 * k), size: r1(o.size * k), y: r1(o.y * k + (S.doc.h - 440 * k) / 2) }; }
 
 const A = {
-  tab: (k) => { S.tab = k; if (k === 'draw') { DRW.paused = false; S.sel = null; } render(); },
+  tab: (k) => { if (MOB.matches) S.mSheet = S.mSheet === 'side' && S.tab === k ? '' : 'side'; S.tab = k; if (k === 'draw') { DRW.paused = false; S.sel = null; } render(); },
   menu: (k, b) => { if ($('#menu').classList.contains('open') && S.menuKind === k) closeMenu(); else openMenu(k, b); },
   openResize: () => openNew('resize'),
   setResizeCopy: (v) => { S.resizeCopy = v === '1'; sizeList(); },
@@ -1506,8 +1537,8 @@ const A = {
   centerGuides: () => { const g = guidesOf(); if (!g.v.includes(S.doc.w / 2)) g.v.push(S.doc.w / 2); if (!g.h.includes(S.doc.h / 2)) g.h.push(S.doc.h / 2); saveSoon(); renderOverlay(); },
   copySel: () => { const els = selEls(); if (!els.length) return; S.clip = els.length > 1 ? els.map((e) => ({ ...e })) : { ...els[0] }; toast(els.length > 1 ? els.length + ' אלמנטים הועתקו.' : 'האלמנט הועתק.'); },
   pasteClip: () => pasteClip(),
-  closeProps: () => { S.propsOpen = false; localStorage.setItem('mishtach:props', '0'); S.fit && (S.fit = true); render(); $('#viewport').focus({ preventScroll: true }); },
-  openProps: () => { S.propsOpen = true; localStorage.setItem('mishtach:props', '1'); render(); const x = $('#props .xclose'); if (x) x.focus(); },
+  closeProps: () => { if (MOB.matches) { S.mSheet = ''; render(); return; } S.propsOpen = false; localStorage.setItem('mishtach:props', '0'); S.fit && (S.fit = true); render(); $('#viewport').focus({ preventScroll: true }); },
+  openProps: () => { if (MOB.matches) { S.propsOpen = true; S.mSheet = 'props'; render(); return; } S.propsOpen = true; localStorage.setItem('mishtach:props', '1'); render(); const x = $('#props .xclose'); if (x) x.focus(); },
   undo, redo,
   saveFile, openFile: () => openFile(),
   designs: () => openDesigns(),
@@ -2082,6 +2113,17 @@ $('#pagewrap').addEventListener('dblclick', (ev) => {
   n.addEventListener('blur', () => { n.removeAttribute('contenteditable'); const t = n.innerText.replace(/\n$/, ''); nodeCache.delete(e); if (t !== e.text) patchEl(e.id, { text: t }); else render(); }, { once: true });
 });
 $('#viewport').addEventListener('wheel', (ev) => { if (!ev.ctrlKey) return; ev.preventDefault(); A.zoom(ev.deltaY < 0 ? 1 : -1); }, { passive: false });
+/* גרירת הידית של החלונית התחתונה: למעלה מגדיל, למטה מקטין, עד הסוף סוגר */
+['#side', '#props'].forEach((q) => $(q).addEventListener('pointerdown', (ev) => {
+  if (!MOB.matches) return; const el = ev.currentTarget, r = el.getBoundingClientRect(); if (ev.clientY - r.top > 28) return;
+  ev.preventDefault(); const y0 = ev.clientY, h0 = r.height, max = innerHeight * 0.85; let h = h0;
+  const mv = (e) => { h = Math.max(60, Math.min(max, h0 + y0 - e.clientY)); document.body.style.setProperty('--mSheet', h + 'px'); };
+  const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
+    if (h < 130) { document.body.style.setProperty('--mSheet', Math.max(200, h0) + 'px'); S.mSheet = ''; render(); }
+    else if (Math.abs(h - h0) < 4) { document.body.style.setProperty('--mSheet', (h0 < innerHeight * 0.6 ? max : innerHeight * 0.46) + 'px'); } };
+  addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+}));
+MOB.addEventListener('change', () => { if (S.doc) render(); });
 new ResizeObserver(() => { if (S.fit && S.doc) { renderPage(); renderOverlay(); updZoomUi(); } }).observe($('#viewport'));
 
 /* ---------- מקלדת והדבקה ---------- */
@@ -6439,7 +6481,7 @@ A.installApp = async () => {
 };
 
 /* ---------- גרסה ועדכונים ---------- */
-const APP_VERSION = '1.29.3';
+const APP_VERSION = '1.30.0';
 const verNum = (v) => String(v).split('.').map((x) => +x || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 const UPD = { ver: null, files: null, dismissed: null, last: 0 };
