@@ -3575,10 +3575,12 @@ const SHAPES = {
   arch: ['קשת', 'M2 98V50C2 24 24 2 50 2C76 2 98 24 98 50V98Z'], semi: ['חצי עיגול', 'M2 75A48 48 0 0 1 98 75Z'],
   blob: ['צורה אורגנית', 'M52 4C74 3 95 18 96 42C98 66 84 92 58 96C34 99 8 86 4 60C1 36 26 5 52 4Z'],
   ribbon: ['סרט', 'M2 15H98L86 50L98 85H2L14 50Z'], tagS: ['תווית', 'M30 3H97V97H30L3 50Z'],
+  waveB: ['גל תחתון', 'M0 0H100V84C84 96 66 98 50 90S16 78 0 90Z'], waveR: ['גל בצד', 'M0 0H86C98 16 90 34 95 50S88 84 97 100H0Z'],
+  slantR: ['אלכסון בצד', 'M0 0H100L80 100H0Z'], slantB: ['אלכסון תחתון', 'M0 0H100V80L0 100Z'],
   ring: ['טבעת', CIRC(50, 50, 49) + CIRC(50, 50, 30), 0, 1], ringThin: ['טבעת דקה', CIRC(50, 50, 49) + CIRC(50, 50, 43), 0, 1]
 };
 const LIB_SHAPES = ['tri', 'rtri', 'diamond', 'pent', 'hex', 'oct', 'star5', 'star6', 'burst', 'heart', 'arrowL', 'arrowR', 'chevron', 'cross', 'bubble', 'cloud', 'drop', 'leaf', 'para', 'arch', 'semi', 'blob', 'ribbon', 'tagS', 'ring'];
-const FRAME_SHAPES = ['rect', 'round', 'circle', 'arch', 'blob', 'heart', 'star5', 'hex', 'diamond', 'drop', 'leaf', 'tri', 'cloud', 'burst'];
+const FRAME_SHAPES = ['rect', 'round', 'circle', 'arch', 'blob', 'heart', 'star5', 'hex', 'diamond', 'drop', 'leaf', 'tri', 'cloud', 'burst', 'waveB', 'waveR', 'slantR', 'slantB'];
 const ICONS2 = {
   home: ['בית', 'M3 11l9-7 9 7M5 10v10h5v-6h4v6h5V10'], heart: ['לב', 'M12 20s-7-4.4-7-9.6A3.9 3.9 0 0 1 12 8a3.9 3.9 0 0 1 7 2.4C19 15.6 12 20 12 20z'],
   star: ['כוכב', 'M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z'], check: ['וי', 'M4 12.5l5 5L20 6.5'],
@@ -5571,10 +5573,198 @@ function tplAdapt(c, sk, cat, name) {
   if (c.day && sk !== 'event') o.d = (c.d ? c.d + '\n' : '') + c.day + ' ב' + (c.mon || '');
   return o;
 }
+/* ---------- מודעות שירות: כותרת דו-צבעית, תמונות בעיגול/גל/משושה, רשימת שירותים עם ✓, כפתור ופרטי קשר ---------- */
+const SVC_SK = ['svcRing', 'svcWave', 'svcSlant', 'svcHex', 'svcTrio', 'svcCard'];
+const svDk = (P) => (lum(P[1]) < lum(P[0]) ? P[1] : P[0]);
+const svLt = (P) => (lum(P[1]) < lum(P[0]) ? P[0] : P[1]);
+const svHi = (bg, arr) => arr.slice().sort((a, b) => contrast(b, bg) - contrast(a, bg))[0];
+function svContact(c, F, x, y, w, sz, ink, acc, al) {
+  const g = [['phone', c.tel], ['globe', c.web]].filter((v) => v[1]), gap = sz * 1.6;
+  if (!g.length) return [];
+  const gw = g.map(([, t]) => sz * 1.35 + String(t).length * sz * 0.56), tot = gw.reduce((a, b) => a + b, 0) + gap * (g.length - 1);
+  let cur = al === 'center' ? x + (w + tot) / 2 : al === 'left' ? x + tot : x + w; const out = [];
+  g.forEach(([ic, t], i) => {
+    out.push({ t: 'icon', ic, x: cur - sz * 1.15, y: y - sz * 0.08, w: sz * 1.15, h: sz * 1.15, stroke: acc, isw: 2.2 });
+    const tw = gw[i] - sz * 1.35; out.push(tT(cur - sz * 1.35 - tw, y, tw + 2, t, sz, ink, { al: 'right', wt: 600, f: F[1] }));
+    cur -= gw[i] + gap;
+  });
+  return out;
+}
+function svItems(c, F, o, parts) {
+  const { x, w, al = 'right', z = 1, ink, acc, cbg, cfg } = o, it = [];
+  const ts = Math.min((o.ts || 46) * z, ...[c.t, c.t2].filter(Boolean).map((s) => w / (s.length * 0.58)));
+  for (const p of parts) {
+    if (p === 'k' && c.k) it.push([15 * z, (y) => tT(x, y, w, c.k, 13 * z, acc, { wt: 700, al, ls: 2, f: F[1] })]);
+    if (p === 't') {
+      if (c.t) it.push([ts * 1.02, (y) => tT(x, y, w, c.t, ts, ink, { wt: 800, al, f: F[0], lh: 1.02 })]);
+      if (c.t2) it.push([ts * 1.02, (y) => tT(x, y, w, c.t2, ts, acc, { wt: 800, al, f: F[0], lh: 1.02 })]);
+    }
+    if (p === 's' && c.s) { const sz = 13.5 * z; it.push([twH(c.s, sz, w) * 0.95, (y) => tT(x, y, w, c.s, sz, ink, { al, f: F[1], op: 0.82, lh: 1.3 })]); }
+    if (p === 'l' && c.i) {
+      const sz = 14 * z, rh = sz * 1.5, lw = al === 'center' ? Math.min(w, o.lw || 230 * z) : w, lx = al === 'center' ? x + (w - lw) / 2 : x;
+      c.i.forEach((s) => it.push([rh, (y) => [{ t: 'icon', ic: 'checkc', x: lx + lw - sz * 1.25, y: y + sz * 0.02, w: sz * 1.25, h: sz * 1.25, stroke: acc, isw: 2.2 },
+        tT(lx, y + sz * 0.08, lw - sz * 1.25 - 8, s, sz, ink, { al: 'right', wt: 600, f: F[1] })]]));
+    }
+    if (p === 'c' && c.c) {
+      const ch = 36 * z, pw = Math.min(w, c.c.length * 8.4 * z + 50 * z), px = al === 'center' ? x + (w - pw) / 2 : al === 'right' ? x + w - pw : x;
+      it.push([ch, (y) => [tR(px, y, pw, ch, cbg, ch / 2), tT(px, y + ch * 0.24, pw, c.c, 15 * z, cfg, { wt: 700, f: F[1] })]]);
+    }
+    if (p === 'p' && (c.tel || c.web)) it.push([16 * z, (y) => svContact(c, F, x, y, w, 12.5 * z, ink, acc, al)]);
+  }
+  return it;
+}
+const svH = (it, gap) => it.reduce((s, v) => s + v[0], 0) + gap * Math.max(0, it.length - 1);
+function svFoot(c, F, W, H, hb, bg, fg, acc, z = 1) { return [tR(0, H - hb, W, hb, bg), ...svContact(c, F, W * 0.05, H - hb / 2 - 7 * z, W * 0.9, 13 * z, fg, acc, 'center')]; }
+function svBadge(c, P, F, x, y, d) {
+  if (!c.pct) return [];
+  const fg = onC(P[4], P);
+  return [{ t: 'shape', sh: 'burst', x, y, w: d, h: d, fill: P[4], stroke: P[4], sw: 0 }, tT(x, y + d * 0.24, d, c.pct, d * 0.27, fg, { wt: 800, f: F[0] }), tT(x, y + d * 0.55, d, c.pl || 'הנחה', d * 0.14, fg, { wt: 700, f: F[1] })];
+}
+const svRingPh = (x, y, d, ring, rw, P, q, sh = 'circle') => [tC(x - rw, y - rw, d + 2 * rw, ring), tPH(x, y, d, d, P[3], q, sh)];
+function svBase(P) { const ink = P[1], acc = svHi(P[0], [P[2], P[4]]); return { ink, acc, cbg: P[2], cfg: onC(P[2], P) }; }
+Object.assign(TSK, {
+  svcRing(c, P, F, U) {
+    const { W, H, tall, wide } = dims(U), m = W * 0.07, b = svBase(P), out = [];
+    if (wide) {
+      const d = H * 0.74, px = W * 0.06, py = (H - d) / 2, d2 = d * 0.36;
+      out.push(tC(-H * 0.32, H * 0.42, H * 0.9, P[3], { op: 0.45 }), tD('dots', W * 0.4, H * 0.06, 64, 64, P[2], { op: 0.35 }), ...svRingPh(px, py, d, P[2], 9, P, c.ph),
+        ...svRingPh(px + d - d2 * 0.72, py + d - d2 * 0.88, d2, '#FFFFFF', 5, P, c.ph2 || c.ph), ...svBadge(c, P, F, px - 6, py - 8, H * 0.24));
+      const x0 = px + d + W * 0.06, it = svItems(c, F, { ...b, x: x0, w: W - x0 - W * 0.05, z: 0.95 }, 'ktslcp');
+      return out.concat(tStack(it, 22, H - 22, 7));
+    }
+    const hb = H * (tall ? 0.07 : 0.095), hd = svItems(c, F, { ...b, x: m, w: W - 2 * m, z: tall ? 1.1 : 1 }, 'kt'), hy = m * 0.8, hh = svH(hd, 4);
+    out.push(tC(W * 0.62, -W * 0.22, W * 0.62, P[3], { op: 0.4 }), ...tStack(hd, hy, hy + hh, 4));
+    if (tall) {
+      const top = hy + hh + 18, avail = H - hb - top, d = Math.min(W * 0.66, avail * 0.5), px = (W - d) / 2, d2 = d * 0.34;
+      out.push(...svRingPh(px, top, d, P[2], 9, P, c.ph), ...svRingPh(px - d2 * 0.12, top + d - d2 * 0.9, d2, '#FFFFFF', 5, P, c.ph2 || c.ph), ...svBadge(c, P, F, px + d - W * 0.14, top - 6, W * 0.24));
+      out.push(...tStack(svItems(c, F, { ...b, x: m, w: W - 2 * m, al: 'center', z: 1.05 }, 'slc'), top + d + 18, H - hb - 14, 8));
+    } else {
+      const top = hy + hh + 10, d = Math.min(W * 0.46, H - hb - top - 14), px = -d * 0.1, x0 = px + d + 22;
+      out.push(...svRingPh(px, top, d, P[2], 8, P, c.ph), ...svBadge(c, P, F, px + d - W * 0.12, top + d - W * 0.16, W * 0.2));
+      out.push(...tStack(svItems(c, F, { ...b, x: x0, w: W - x0 - m, z: 0.88 }, 'slc'), top, H - hb - 10, 7));
+    }
+    return out.concat(svFoot(c, F, W, H, hb, P[1], svLt(P) === P[1] ? P[0] : '#FFFFFF', svHi(P[1], [P[2], P[3], P[4]]), tall ? 1.05 : 0.95));
+  },
+  svcWave(c, P, F, U) {
+    const { W, H, tall, wide } = dims(U), m = W * 0.07, b = svBase(P), out = [];
+    if (wide) {
+      const pw = W * 0.46, d2 = H * 0.32;
+      out.push({ t: 'shape', sh: 'waveR', x: 0, y: 0, w: pw + 16, h: H, fill: P[2] }, tPH(0, 0, pw, H, P[3], c.ph, 'waveR'),
+        ...svRingPh(pw - d2 * 0.55, H - d2 - 26, d2, '#FFFFFF', 6, P, c.ph2 || c.ph), ...svBadge(c, P, F, pw - H * 0.12, 18, H * 0.24), tD('dots', W - 80, H - 76, 64, 64, P[2], { op: 0.3 }));
+      const x0 = pw + W * 0.06, it = svItems(c, F, { ...b, x: x0, w: W - x0 - W * 0.05, z: 0.95 }, 'ktslcp');
+      return out.concat(tStack(it, 22, H - 22, 7));
+    }
+    const hb = H * (tall ? 0.07 : 0.09), need = tall ? svH(svItems(c, F, { ...b, x: m, w: W - 2 * m, z: 1.05 }, 'ktslc'), 8) : 0;
+    const ph = tall ? Math.min(H * 0.44, H - hb - need - 44) : H * 0.42, d2 = W * (tall ? 0.28 : 0.22);
+    out.push({ t: 'shape', sh: 'waveB', x: 0, y: 0, w: W, h: ph + 16, fill: P[2] }, tPH(0, 0, W, ph, P[3], c.ph, 'waveB'),
+      ...svRingPh(m * 0.6, ph - d2 * 0.62, d2, '#FFFFFF', 6, P, c.ph2 || c.ph), ...svBadge(c, P, F, W - m - W * 0.22, m * 0.6, W * 0.22));
+    const y0 = ph + (tall ? 22 : 14), y1 = H - hb - 10;
+    if (tall) out.push(...tStack(svItems(c, F, { ...b, x: m, w: W - 2 * m, z: 1.05 }, 'ktslc'), y0, y1, 8));
+    else {
+      const cw = (W - 2 * m - 16) * 0.55, x1 = W - m - cw;
+      out.push(...tStack(svItems(c, F, { ...b, x: x1, w: cw, z: 0.85 }, 'kts'), y0, y1, 5), ...tStack(svItems(c, F, { ...b, x: m, w: W - 2 * m - cw - 16, z: 0.78 }, 'lc'), y0, y1, 5));
+    }
+    return out.concat(svFoot(c, F, W, H, hb, P[1], svLt(P) === P[1] ? P[0] : '#FFFFFF', svHi(P[1], [P[2], P[3], P[4]]), tall ? 1.05 : 0.92));
+  },
+  svcSlant(c, P, F, U) {
+    const { W, H, tall } = dims(U), m = W * 0.07, dk = svDk(P), lt = svLt(P), acc = svHi(dk, [P[2], P[3], P[4]]), b = { ink: '#FFFFFF', acc, cbg: acc, cfg: onC(acc, P) }, out = [];
+    if (!tall) {
+      const pw = W * (H / W > 0.8 ? 0.46 : 0.5);
+      out.push({ t: 'shape', sh: 'slantR', x: 0, y: 0, w: pw + W * 0.035, h: H, fill: acc }, tPH(0, 0, pw, H, P[3], c.ph, 'slantR'),
+        ...svBadge(c, P, F, pw * 0.72, H * 0.05, Math.min(W, H) * 0.22), tD('dots', W - 74, 12, 60, 60, lt, { op: 0.18 }));
+      const x0 = pw + W * 0.03, it = svItems(c, F, { ...b, x: x0, w: W - x0 - W * 0.05, z: H / W > 0.8 ? 0.84 : 0.95 }, 'ktslcp');
+      return out.concat(tStack(it, 20, H - 20, 7));
+    }
+    const ph = Math.min(H * 0.44, H - m * 0.8 - svH(svItems(c, F, { ...b, x: m, w: W - 2 * m, z: 1.05 }, 'ktslcp'), 9) - 40);
+    out.push({ t: 'shape', sh: 'slantB', x: 0, y: 0, w: W, h: ph + 22, fill: acc }, tPH(0, 0, W, ph, P[3], c.ph, 'slantB'), ...svBadge(c, P, F, m * 0.6, ph * 0.62, W * 0.26));
+    return out.concat(tStack(svItems(c, F, { ...b, x: m, w: W - 2 * m, z: 1.05 }, 'ktslcp'), ph + 26, H - m * 0.8, 9));
+  },
+  svcHex(c, P, F, U) {
+    const { W, H, tall, wide } = dims(U), m = W * 0.07, b = svBase(P), out = [tD('dots', 14, 14, 64, 64, P[2], { op: 0.3 })];
+    const clus = (px, py, d) => { const d2 = d * 0.52; return [{ t: 'shape', sh: 'hex', x: px - d * 0.62, y: py - d * 0.34, w: d * 0.5, h: d * 0.5, fill: P[3], op: 0.45 },
+      ...svRingPh(px - d2 * 0.78, py + d * 0.02, d2, '#FFFFFF', 5, P, c.ph2 || c.ph, 'hex'), ...svRingPh(px - d2 * 0.55, py + d * 0.56, d2, '#FFFFFF', 5, P, c.ph3 || c.ph, 'hex'),
+      ...svRingPh(px, py, d, P[2], 7, P, c.ph, 'hex'), { t: 'shape', sh: 'hex', x: px + d * 0.82, y: py + d * 0.78, w: d * 0.3, h: d * 0.3, fill: P[2], op: 0.8 }]; };
+    if (wide) {
+      const d = H * 0.56, px = W * 0.2, py = (H - d) / 2 - H * 0.08;
+      out.push(...clus(px, py, d), ...svBadge(c, P, F, px + d * 0.7, py - 10, H * 0.22));
+      const x0 = W * 0.54, it = svItems(c, F, { ...b, x: x0, w: W - x0 - W * 0.05, z: 0.95 }, 'ktslcp');
+      return out.concat(tStack(it, 22, H - 22, 7));
+    }
+    const hb = H * (tall ? 0.07 : 0.095), hd = svItems(c, F, { ...b, x: m, w: W - 2 * m, z: tall ? 1.1 : 1 }, 'kt'), hy = m * 0.9, hh = svH(hd, 4);
+    out.push(...tStack(hd, hy, hy + hh, 4));
+    if (tall) {
+      const top = hy + hh + 22, need = svH(svItems(c, F, { ...b, x: m, w: W - 2 * m, al: 'center', z: 1.05 }, 'slc'), 8), d = Math.min(W * 0.5, (H - hb - top - need - 40) / 1.2), px = (W - d) / 2 + d * 0.28;
+      out.push(...clus(px, top, d), ...svBadge(c, P, F, W - m - W * 0.2, top + d * 0.9, W * 0.22));
+      out.push(...tStack(svItems(c, F, { ...b, x: m, w: W - 2 * m, al: 'center', z: 1.05 }, 'slc'), top + d * 1.2 + 16, H - hb - 12, 8));
+    } else {
+      const top = hy + hh + 16, d = Math.min(W * 0.3, (H - hb - top) * 0.62), px = W * 0.2, x0 = px + d + 20;
+      out.push(...clus(px, top, d));
+      out.push(...tStack(svItems(c, F, { ...b, x: x0, w: W - x0 - m, z: 0.86 }, 'slc'), top - 4, H - hb - 10, 7));
+    }
+    return out.concat(svFoot(c, F, W, H, hb, P[2], onC(P[2], P), onC(P[2], P), tall ? 1.05 : 0.95));
+  },
+  svcTrio(c, P, F, U) {
+    const { W, H, tall, wide } = dims(U), m = W * 0.07, b = svBase(P), out = [tC(-W * 0.12, -W * 0.12, W * 0.36, P[3], { op: 0.45 }), tC(W * 0.86, H * 0.42, W * 0.3, P[3], { op: 0.3 })];
+    const hb = H * (tall ? 0.07 : wide ? 0.11 : 0.095), z = tall ? 1.1 : wide ? 0.95 : 0.95;
+    const hd = svItems(c, F, { ...b, x: m, w: W - 2 * m, al: 'center', z, ts: wide ? 40 : 44 }, 'kts'), hy = m * (wide ? 0.45 : 0.8), hh = svH(hd, 4);
+    out.push(...tStack(hd, hy, hy + hh, 4));
+    if (tall) {
+      const cap = c.i || [], ctaH = c.c ? 36 * z + 20 : 0, top = hy + hh + 22, rh = (H - hb - top - ctaH - 16) / 3, d = Math.min(rh * 0.84, W * 0.36), tw = W - 2 * m - d - 22;
+      for (let i = 0; i < 3; i++) {
+        const y = top + i * rh, px = i % 2 ? m : W - m - d, tx = i % 2 ? m + d + 22 : m;
+        out.push(...svRingPh(px, y + (rh - d) / 2, d, P[2], 6, P, [c.ph, c.ph2, c.ph3][i] || c.ph));
+        if (cap[i]) { const fs = Math.min(26 * z, tw / (cap[i].length * 0.6)); out.push(tT(tx, y + rh / 2 - fs * 1.1, tw, String(i + 1).padStart(2, '0'), fs * 0.8, P[2], { wt: 800, al: i % 2 ? 'right' : 'left', f: F[0] }), tT(tx, y + rh / 2 - fs * 0.1, tw, cap[i], fs, P[1], { wt: 800, al: i % 2 ? 'right' : 'left', f: F[0] })); }
+      }
+      if (c.c) out.push(...tStack(svItems(c, F, { ...b, x: m, w: W - 2 * m, al: 'center', z, cbg: P[1], cfg: svLt(P) === P[1] ? P[0] : '#FFFFFF' }, 'c'), H - hb - ctaH - 6, H - hb - 10, 4));
+      return out.concat(svFoot(c, F, W, H, hb, P[1], svLt(P) === P[1] ? P[0] : '#FFFFFF', svHi(P[1], [P[2], P[3], P[4]]), 1.05));
+    }
+    const cap = (c.i || []).slice(0, 3), n = 3, cw = (W - 2 * m) / n, ctaH = c.c ? 36 * z + 14 : 0;
+    const top = hy + hh + 18, d = Math.min(cw * 0.8, (H - hb - top - ctaH - 30 * z) * (tall ? 0.6 : 0.78));
+    for (let i = 0; i < n; i++) {
+      const x = W - m - (i + 1) * cw, px = x + (cw - d) / 2;
+      out.push(...svRingPh(px, top, d, P[2], 5, P, [c.ph, c.ph2, c.ph3][i] || c.ph));
+      if (cap[i]) out.push(tR(x + cw * 0.08, top + d + 12, cw * 0.84, 26 * z, P[2], 13 * z), tT(x + cw * 0.08, top + d + 12 + 5.5 * z, cw * 0.84, cap[i], Math.min(13 * z, cw * 0.84 / (cap[i].length * 0.6)), onC(P[2], P), { wt: 700, f: F[1] }));
+    }
+    if (c.c) out.push(...tStack(svItems(c, F, { ...b, x: m, w: W - 2 * m, al: 'center', z, cbg: P[1], cfg: svLt(P) === P[1] ? P[0] : '#FFFFFF' }, 'c'), top + d + 12 + 26 * z + 8, H - hb - 8, 4));
+    return out.concat(svFoot(c, F, W, H, hb, P[1], svLt(P) === P[1] ? P[0] : '#FFFFFF', svHi(P[1], [P[2], P[3], P[4]]), tall ? 1.05 : 0.95));
+  },
+  svcCard(c, P, F, U) {
+    const { W, H, tall, wide } = dims(U), m = Math.min(W, H) * 0.06, b = svBase(P), out = [tPH(0, 0, W, H, P[3], c.ph)];
+    let cx, cy, cw, ch, z;
+    if (tall) { cx = m; cy = H * 0.4; cw = W - 2 * m; ch = H - cy - m; z = 1.02; }
+    else { cw = W * (wide ? 0.46 : 0.58); cx = W - m - cw; cy = m; ch = H - 2 * m; z = wide ? 0.92 : 0.84; }
+    out.push(tR(cx, cy, cw, ch, P[0], 18, { op: 0.97 }), tR(cx, cy, cw, 8, P[2], 0), { t: 'shape', sh: 'hex', x: cx + cw - 46, y: cy + ch - 46, w: 34, h: 34, fill: P[3], op: 0.7 });
+    const d2 = Math.min(W, H) * 0.22;
+    out.push(...svRingPh(tall ? cx + 16 : cx - d2 * 0.5, tall ? cy - d2 * 0.62 : cy + 18, d2, '#FFFFFF', 5, P, c.ph2 || c.ph), ...svBadge(c, P, F, tall ? m + 6 : m + 4, tall ? cy - Math.min(W, H) * 0.28 : m + 4, Math.min(W, H) * 0.24));
+    return out.concat(tStack(svItems(c, F, { ...b, x: cx + 22, w: cw - 44, z }, 'ktslcp'), cy + 20, cy + ch - 16, tall ? 8 : 6));
+  }
+});
+{
+  const SV = { tel: '050-000-0000', web: 'www.your-site.co.il' };
+  [
+    ['שירותי גינון', 'svcRing', 'יער ירוק', 0, { k: 'גינון מקצועי', t: 'שירותי', t2: 'גינון', s: 'גינה ירוקה ומטופחת כל השנה', i: ['כיסוח ועיצוב דשא', 'גיזום עצים ושיחים', 'השקיה ודישון'], c: 'להזמנת שירות', ph: 'lawn mowing garden', ph2: 'gardener plants', ph3: 'green garden flowers' }],
+    ['אחזקת גינות', 'svcWave', 'רענן', 1, { k: 'מבצע לעונה', t: 'אחזקת', t2: 'גינות', s: 'צוות מקצועי, מחירים הוגנים', i: ['ביקור קבוע', 'שתילה ועיצוב', 'הדברה טבעית'], c: 'צרו קשר', pct: '20%', ph: 'garden lawn', ph2: 'gardening tools', ph3: 'flower bed' }],
+    ['חברת ניקיון', 'svcSlant', 'כחול לבן', 0, { k: 'ניקיון יסודי', t: 'שירותי', t2: 'ניקיון', s: 'בית נקי ומבריק בלי מאמץ', i: ['ניקיון בתים ודירות', 'ניקיון משרדים', 'ניקיון אחרי שיפוץ'], c: 'להצעת מחיר', ph: 'cleaning house', ph2: 'cleaning products', ph3: 'clean kitchen' }],
+    ['קליניקה לבריאות טבעית', 'svcCard', 'ספא', 2, { k: 'טיפול אישי והוליסטי', t: 'בריאות', t2: 'טבעית', s: 'ליווי אישי לאיזון הגוף והנפש', i: ['ייעוץ תזונה מותאם', 'דיקור ראש יפני', 'תוכנית אישית'], c: 'לתיאום פגישה', ph: 'herbal medicine herbs', ph2: 'herbal tea', ph3: 'wellness spa' }],
+    ['ייעוץ תזונה', 'svcTrio', 'תה ירוק', 0, { k: 'ליווי אישי', t: 'ייעוץ', t2: 'תזונה', s: 'תזונה שמתאימה בדיוק לך', i: ['בדיקת הרגלים', 'תפריט אישי', 'ליווי ומעקב'], c: 'לפגישת היכרות', ph: 'healthy food bowl', ph2: 'fresh vegetables', ph3: 'fruit salad' }],
+    ['דיקור ראש יפני', 'svcHex', 'טורקיז', 3, { k: 'שיטת YNSA', t: 'דיקור', t2: 'ראש יפני', s: 'טיפול עדין ומדויק בקליניקה', i: ['אבחון מקיף', 'טיפול מותאם אישית', 'ליווי לאורך התהליך'], c: 'לקביעת תור', ph: 'acupuncture', ph2: 'acupuncture needles', ph3: 'wellness clinic' }],
+    ['עיסוי רפואי', 'svcRing', 'ורוד', 1, { k: 'רגע של שקט', t: 'עיסוי', t2: 'רפואי', s: 'שחרור מתחים והתחדשות', i: ['עיסוי שוודי', 'עיסוי רקמות עמוק', 'רפלקסולוגיה'], c: 'לקביעת תור', pct: '15%', ph: 'massage therapy', ph2: 'spa stones', ph3: 'massage oil' }],
+    ['סדנת בישול בריא', 'svcWave', 'תפוז', 0, { k: 'סדנה מעשית', t: 'בישול', t2: 'בריא וטעים', s: 'לומדים, מבשלים וטועמים יחד', i: ['מתכונים מהצומח', 'טכניקות הכנה', 'טעימות במקום'], c: 'להרשמה', ph: 'cooking class kitchen', ph2: 'fresh vegetables cooking', ph3: 'salad bowl' }],
+    ['שיפוצים', 'svcSlant', 'אדמה', 1, { k: 'עבודה נקייה ובזמן', t: 'שיפוצים', t2: 'ותחזוקה', s: 'מהתכנון ועד המפתח', i: ['צבע וטיח', 'ריצוף וקרמיקה', 'אינסטלציה וחשמל'], c: 'להצעת מחיר', pct: '10%', ph: 'home renovation', ph2: 'painting wall', ph3: 'tools construction' }],
+    ['מאמן כושר אישי', 'svcCard', 'תפוז', 1, { k: 'מתחילים היום', t: 'אימון', t2: 'אישי', s: 'תוכנית שמתאימה לקצב שלך', i: ['אימון מותאם אישית', 'הדרכה תזונתית', 'מעקב התקדמות'], c: 'לאימון ניסיון', ph: 'personal trainer gym', ph2: 'fitness workout', ph3: 'running outdoor' }],
+    ['שיעורים פרטיים', 'svcTrio', 'כחול לבן', 3, { k: 'הצלחה בלימודים', t: 'שיעורים', t2: 'פרטיים', s: 'מורים מנוסים, בבית או בזום', i: ['מתמטיקה', 'אנגלית', 'הכנה לבגרות'], c: 'לשיעור ראשון', ph: 'tutoring student', ph2: 'books study', ph3: 'student laptop' }],
+    ['מספרה וטיפוח', 'svcHex', 'ורוד', 0, { k: 'מראה חדש', t: 'עיצוב', t2: 'שיער', s: 'מקצועיות, יחס אישי ותוצאה מושלמת', i: ['תספורות', 'צבע וגוונים', 'טיפולי שיקום'], c: 'לקביעת תור', ph: 'hair salon', ph2: 'hairdresser', ph3: 'beauty salon' }],
+    ['צילום אירועים', 'svcRing', 'לילה', 2, { k: 'רגעים שנשארים', t: 'צילום', t2: 'אירועים', s: 'צילום טבעי ומרגש', i: ['חתונות ושמחות', 'אירועי חברה', 'צילומי משפחה'], c: 'לבדיקת תאריך', ph: 'photographer camera', ph2: 'wedding photography', ph3: 'family photo' }],
+    ['הובלות', 'svcSlant', 'טק', 3, { k: 'שירות אמין', t: 'הובלות', t2: 'ואחסון', s: 'מעבר דירה רגוע ובטוח', i: ['אריזה ופירוק', 'הובלה מבוטחת', 'אחסון לטווח קצר'], c: 'להצעת מחיר', ph: 'moving boxes', ph2: 'moving truck', ph3: 'cardboard boxes' }],
+    ['וטרינר', 'svcHex', 'חוף', 1, { k: 'אוהבים חיות', t: 'מרפאה', t2: 'וטרינרית', s: 'טיפול מסור בחברים הכי טובים', i: ['בדיקות וחיסונים', 'טיפוח ורחצה', 'ייעוץ תזונה'], c: 'לקביעת תור', ph: 'veterinarian dog', ph2: 'cat', ph3: 'puppy' }],
+    ['יוגה ומדיטציה', 'svcTrio', 'לבנדר', 2, { k: 'מוצאים איזון', t: 'יוגה', t2: 'ומדיטציה', s: 'שיעורים קטנים באווירה שקטה', i: ['יוגה למתחילים', 'מדיטציה', 'נשימה'], c: 'לשיעור ניסיון', ph: 'yoga class', ph2: 'meditation', ph3: 'yoga outdoor' }]
+  ].forEach(([name, sk, pal, fnt, c]) => TTOP.push(['מודעות שירות', name, sk, pal, fnt, 'qsaw', { ...SV, ...c }]));
+}
 const INFO_SK = ['infoSteps', 'infoGrid', 'infoTimeline', 'infoStats', 'infoCompare'];
 INFO_SK.forEach((k) => { TSK[k + 'P'] = (c, P, F, U) => TSK[k](c, P, F, U, 1); });
 const PHOTO_SK = ['photoTop', 'photoFull', 'circle', 'testimonial', 'photoCard', 'photoArch', ...INFO_SK.map((k) => k + 'P')];
 function tplPools(c, sk) {
+  if (SVC_SK.includes(sk)) { const i = SVC_SK.indexOf(sk); return [1, 2, 3, 4].map((k) => SVC_SK[(i + k) % SVC_SK.length]); }
   if (sk === 'beforeAfter') return ['beforeAfter', 'beforeAfter', 'beforeAfter', 'beforeAfter'];
   if (INFO_SK.includes(sk)) { const fam = c.cm ? ['infoCompare'] : c.num || sk === 'infoStats' ? ['infoStats', 'infoGrid'] : ['infoSteps', 'infoGrid', 'infoTimeline'], o = fam.filter((x) => x !== sk), a = o[0] || sk, b = o[1] || a;
     return [sk + 'P', a, a + 'P', b + 'P']; }
@@ -5593,7 +5783,7 @@ for (const v of [1, 0, 2, 3, 4]) TTOP.forEach(([cat, name, sk0, pal0, fnt0, fm, 
 const TPL_CATS = [...new Set(TTOP.map((x) => x[0]))];
 function tplBuild(T) {
   const U = TFMT[T.f], P = TPAL[T.pal] || PRESET_PALS[0][1], F = TFONT[T.fnt] || TFONT[0];
-  const bgc = T.sk === 'band' || T.sk === 'circle' ? P[0] : T.sk === 'card' || T.sk === 'sale' ? P[2] : T.sk === 'dark' ? P[1] : T.sk === 'border' ? P[2] : T.sk === 'testimonial' ? P[3] : P[0];
+  const bgc = T.sk === 'svcSlant' ? svDk(P) : T.sk === 'band' || T.sk === 'circle' ? P[0] : T.sk === 'card' || T.sk === 'sale' ? P[2] : T.sk === 'dark' ? P[1] : T.sk === 'border' ? P[2] : T.sk === 'testimonial' ? P[3] : P[0];
   const els = TSK[T.sk](T.c, P, F, U).filter(Boolean).map((o, i) => ({ ...o, _k: T.id + ':' + i }));
   return { U, bg: { c: bgc }, els };
 }
@@ -6238,7 +6428,7 @@ A.installApp = async () => {
 };
 
 /* ---------- גרסה ועדכונים ---------- */
-const APP_VERSION = '1.27.1';
+const APP_VERSION = '1.28.0';
 const verNum = (v) => String(v).split('.').map((x) => +x || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 const UPD = { ver: null, files: null, dismissed: null, last: 0 };
