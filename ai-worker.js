@@ -161,7 +161,7 @@ async function samEverything(base, grid = 18) {
     const r = await dec.run(feeds), PM = r.pred_masks.data, IOU = r.iou_scores.data;
     for (let j = 0; j < b.length; j++) {
       let bk = -1, ba = -1;
-      for (let kk = 0; kk < 3; kk++) { if (IOU[j * 3 + kk] < 0.86) continue; let a = 0; const o2 = (j * 3 + kk) * 65536; for (let yy = 0; yy < lh; yy++) for (let xx = 0; xx < lw; xx++) if (PM[o2 + yy * 256 + xx] > 0) a++; if (a < lw * lh * 0.2 && a > ba) { ba = a; bk = kk; } }
+      for (let kk = 0; kk < 3; kk++) { if (IOU[j * 3 + kk] < 0.86) continue; let a = 0; const o2 = (j * 3 + kk) * 65536; for (let yy = 0; yy < lh; yy++) for (let xx = 0; xx < lw; xx++) if (PM[o2 + yy * 256 + xx] > 0) a++; if (a < lw * lh * 0.35 && a > ba) { ba = a; bk = kk; } }
       if (bk < 0) continue; const sc = IOU[j * 3 + bk];
       const off = (j * 3 + bk) * 65536, lg = new Float32Array(lw * lh); let a1 = 0, a0 = 0, nn = 0;
       for (let yy = 0; yy < lh; yy++) for (let xx = 0; xx < lw; xx++) { const v = PM[off + yy * 256 + xx]; lg[yy * lw + xx] = v; if (v > 1) a1++; if (v > -1) a0++; if (v > 0) nn++; }
@@ -174,6 +174,39 @@ async function samEverything(base, grid = 18) {
 function lowMask(o, lw) { const m = new Uint8Array(o.lg.length); let x0 = lw, y0 = 1e9, x1 = -1, y1 = -1; for (let i = 0; i < m.length; i++) if (o.lg[i] > 0) { m[i] = 1; const x = i % lw, y = (i - x) / lw; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } o.m = m; o.bb = [x0, y0, x1, y1]; return o; }
 function overlap(a, b, lw) { const x0 = Math.max(a.bb[0], b.bb[0]), x1 = Math.min(a.bb[2], b.bb[2]), y0 = Math.max(a.bb[1], b.bb[1]), y1 = Math.min(a.bb[3], b.bb[3]); if (x0 > x1 || y0 > y1) return 0; let n = 0; for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const i = y * lw + x; if (a.m[i] && b.m[i]) n++; } return n; }
 function samToCanvas(o, lw, lh, W, H) { const c = cnv(lw, lh), x = ctx2(c), d = x.createImageData(lw, lh); for (let i = 0; i < o.lg.length; i++) d.data[i * 4 + 3] = 255 / (1 + Math.exp(-o.lg[i] * 2)); x.putImageData(d, 0, 0); const big = cnv(W, H), bx = ctx2(big); bx.imageSmoothingQuality = 'high'; bx.drawImage(c, 0, 0, W, H); const id = bx.getImageData(0, 0, W, H); for (let i = 3; i < id.data.length; i += 4) id.data[i] = Math.max(0, Math.min(255, (id.data[i] - 128) * 3 + 128)); bx.putImageData(id, 0, 0); return big; }
+
+/* ---------- קצוות נקיים: מסנן מונחה (guided filter) שמצמיד את המסכה לגבולות האמיתיים בתמונה ---------- */
+function boxSum(src, w, h, r) {
+  const I = new Float64Array((w + 1) * (h + 1));
+  for (let y = 0; y < h; y++) { let row = 0; for (let x = 0; x < w; x++) { row += src[y * w + x]; I[(y + 1) * (w + 1) + x + 1] = I[y * (w + 1) + x + 1] + row; } }
+  const o = new Float32Array(w * h);
+  for (let y = 0; y < h; y++) { const y0 = Math.max(0, y - r), y1 = Math.min(h, y + r + 1); for (let x = 0; x < w; x++) { const x0 = Math.max(0, x - r), x1 = Math.min(w, x + r + 1); o[y * w + x] = (I[y1 * (w + 1) + x1] - I[y0 * (w + 1) + x1] - I[y1 * (w + 1) + x0] + I[y0 * (w + 1) + x0]) / ((y1 - y0) * (x1 - x0)); } }
+  return o;
+}
+function guided(I, p, w, h, r, eps) {
+  const n = w * h, II = new Float32Array(n), Ip = new Float32Array(n);
+  for (let i = 0; i < n; i++) { II[i] = I[i] * I[i]; Ip[i] = I[i] * p[i]; }
+  const mI = boxSum(I, w, h, r), mp = boxSum(p, w, h, r), mII = boxSum(II, w, h, r), mIp = boxSum(Ip, w, h, r), A = new Float32Array(n), B = new Float32Array(n);
+  for (let i = 0; i < n; i++) { const v = mII[i] - mI[i] * mI[i], c = mIp[i] - mI[i] * mp[i]; A[i] = c / (v + eps); B[i] = mp[i] - A[i] * mI[i]; }
+  const mA = boxSum(A, w, h, r), mB = boxSum(B, w, h, r), q = new Float32Array(n);
+  for (let i = 0; i < n; i++) q[i] = mA[i] * I[i] + mB[i];
+  return q;
+}
+function refineMask(m, base) {
+  const b = maskBox(m, 20); if (!b) return m;
+  const W = base.width, H = base.height, pad = Math.round(Math.max(b.w, b.h) * 0.08) + 6, x0 = Math.max(0, b.x - pad), y0 = Math.max(0, b.y - pad), x1 = Math.min(W, b.x + b.w + pad), y1 = Math.min(H, b.y + b.h + pad), w = x1 - x0, h = y1 - y0, n = w * h;
+  const md = ctx2(m).getImageData(x0, y0, w, h), M = md.data, bd = ctx2(base).getImageData(x0, y0, w, h).data, R = new Float32Array(n), G = new Float32Array(n), Bc = new Float32Array(n), p = new Float32Array(n);
+  for (let i = 0; i < n; i++) { R[i] = bd[i * 4] / 255; G[i] = bd[i * 4 + 1] / 255; Bc[i] = bd[i * 4 + 2] / 255; p[i] = M[i * 4 + 3] / 255; }
+  const r = Math.max(2, Math.round(Math.max(W, H) / 400)), eps = 2e-3, q1 = guided(R, p, w, h, r, eps), q2 = guided(G, p, w, h, r, eps), q3 = guided(Bc, p, w, h, r, eps);
+  for (let i = 0; i < n; i++) { const q = (q1[i] + q2[i] + q3[i]) / 3; M[i * 4 + 3] = Math.max(0, Math.min(255, ((q - 0.5) * 2.2 + 0.5) * 255)); }
+  const o = cnv(W, H); ctx2(o).putImageData(md, x0, y0); return o;
+}
+/* הרחבת אזור המחיקה: כך שלא נשארים קצוות או צל קרוב שה-AI "ישלים" מהם את האובייקט */
+function dilate(m, r) {
+  const W = m.width, H = m.height, b = blurC(m, r), x = ctx2(b), d = x.getImageData(0, 0, W, H);
+  for (let i = 3; i < d.data.length; i += 4) d.data[i] = d.data[i] > 6 ? 255 : 0;
+  x.putImageData(d, 0, 0); return b;
+}
 
 /* ---------- LaMa: שחזור הרקע שמאחורי מה שהוצא ---------- */
 async function lamaFill(img, hole, label) {
@@ -282,14 +315,16 @@ async function layers(bmp) {
   await drop('samEnc', 'samDec');
   prog('מפריד לשכבות…');
   const la = lw * lh, tl = (() => { const c = cnv(lw, lh), x = ctx2(c); x.drawImage(tmk, 0, 0, lw, lh); const d = x.getImageData(0, 0, lw, lh).data, m = new Uint8Array(la); for (let i = 0; i < la; i++) m[i] = d[i * 4 + 3] > 60 ? 1 : 0; return m; })();
-  const cands = list.filter((o) => o.n > la * 0.002 && o.n < la * 0.2).map((o) => lowMask(o, lw)).filter((o) => { let t = 0; for (let i = 0; i < la; i++) if (o.m[i] && tl[i]) t++; return t < o.n * 0.35; });
+  const edges = (o) => (o.bb[0] <= 1) + (o.bb[1] <= 1) + (o.bb[2] >= lw - 2) + (o.bb[3] >= lh - 2);
+  const cands = list.filter((o) => o.n > la * 0.004 && o.n < la * 0.35).map((o) => lowMask(o, lw)).filter((o) => !(edges(o) >= 2 && o.n > la * 0.08) && edges(o) < 3).filter((o) => { let t = 0; for (let i = 0; i < la; i++) if (o.m[i] && tl[i]) t++; return t < o.n * 0.35; });
   cands.sort((a, b) => b.n * b.sc - a.n * a.sc);
   const keep = [];
-  for (const o of cands) { if (keep.length >= 16) break; let dup = false; for (const k of keep) { const ov = overlap(o, k, lw); if (ov > o.n * 0.6 || ov > k.n * 0.8) { dup = true; break; } } if (!dup) keep.push(o); }
-  const objs = keep.map((o) => samToCanvas(o, lw, lh, W, H));
+  for (const o of cands) { if (keep.length >= 14) break; let dup = false; for (const k of keep) { const ov = overlap(o, k, lw); if (ov > o.n * 0.6 || ov > k.n * 0.8) { dup = true; break; } } if (!dup) keep.push(o); }
+  prog('מנקה את קצוות השכבות…');
+  const objs = keep.map((o) => refineMask(samToCanvas(o, lw, lh, W, H), base));
   if (!lines.length && !objs.length) return { W, H, empty: true };
   const clean = lines.length ? await lamaFill(base, tmk, 'משחזר את מה שמאחורי הטקסט') : base;
-  const hole = cnv(W, H), hx = hole.getContext('2d'); objs.forEach((m) => { hx.drawImage(blurC(m, Math.max(1.5, W / 500)), 0, 0); hx.drawImage(m, 0, 0); });
+  const hole = cnv(W, H), hx = hole.getContext('2d'); objs.forEach((m) => { const b = maskBox(m, 20); if (!b) return; hx.drawImage(dilate(m, Math.round(Math.max(W, H) * 0.008 + Math.max(b.w, b.h) * 0.05)), 0, 0); });
   const bg = objs.length ? await lamaFill(clean, hole, 'משחזר את הרקע') : clean;
   prog('מכין את השכבות…');
   const res = { W, H, bg: await bg.convertToBlob({ type: 'image/jpeg', quality: 0.92 }), objs: [], texts: [] };
