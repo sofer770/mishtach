@@ -1,8 +1,8 @@
 /* Canvas: עובד גם בלי השרת המקומי, מהעותק השמור */
-const V = 'mishtach-v20';
+const V = 'mishtach-v22';
 const VEND = 'mishtach-vendor-1';
 const FONTS = 'mishtach-fonts';
-const CORE = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/tabler.json'];
+const CORE = ['./', './index.html', './ai-worker.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/tabler.json'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(V).then((c) => c.addAll(CORE)).then(() => self.skipWaiting()));
@@ -14,13 +14,19 @@ self.addEventListener('activate', (e) => {
     .then(() => self.clients.claim()));
 });
 
+/* בידוד בין-מקורות: מאפשר לכלי ה-AI לרוץ על כמה ליבות במקביל (מהיר יותר) */
+function iso(r) {
+  if (!r || r.type === 'opaque' || r.status === 0) return r;
+  const h = new Headers(r.headers); h.set('Cross-Origin-Opener-Policy', 'same-origin'); h.set('Cross-Origin-Embedder-Policy', 'credentialless'); h.set('Cross-Origin-Resource-Policy', 'same-origin');
+  return new Response(r.body, { status: r.status, statusText: r.statusText, headers: h });
+}
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const u = new URL(req.url);
   if (u.origin === location.origin && u.searchParams.has('v-check')) return; // בדיקת גרסה: ישר מהשרת
   if (u.origin === location.origin && u.pathname.includes('/vendor/')) {
-    e.respondWith((async () => { const c = await caches.open(VEND); const hit = await c.match(req, { ignoreSearch: true }); if (hit) return hit; const r = await fetch(req); if (r.ok) await c.put(req, r.clone()); return r; })());
+    e.respondWith((async () => { const c = await caches.open(VEND); const hit = await c.match(req, { ignoreSearch: true }); if (hit) return iso(hit); const r = await fetch(req); if (r.ok) await c.put(req, r.clone()); return iso(r); })());
     return;
   }
   if (u.origin === location.origin) {
@@ -32,9 +38,9 @@ self.addEventListener('fetch', (e) => {
     e.waitUntil(net);
     e.respondWith((async () => {
       const hit = await caches.match(key, { ignoreSearch: true });
-      if (hit) return hit;
+      if (hit) return iso(hit);
       const r = await net;
-      return r ? r.clone() : new Response('Canvas לא זמין כרגע', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+      return r ? iso(r.clone()) : new Response('Canvas לא זמין כרגע', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
     })());
   } else if (/^fonts\.(googleapis|gstatic)\.com$/.test(u.hostname)) {
     e.respondWith((async () => {
