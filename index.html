@@ -381,9 +381,9 @@ dialog h2{margin:0 0 6px;font-family:Rubik,"Segoe UI",sans-serif;font-size:20px}
 #hrail .hptog{width:40px;height:40px;padding:0;justify-content:center;margin:0 0 4px}
 #hrail .hptog[aria-expanded=true]{background:var(--soft)}
 .hcred{text-align:center;font-weight:700;line-height:1.35;color:var(--ink)}
-.hcred a{color:var(--ink);text-decoration:underline;text-underline-offset:2px}
-#hrail .hcred{font-size:11px;width:80px;margin-top:8px}
-#hrail .hcred a{display:inline;width:auto;padding:0;border-radius:0;font-size:11px;text-decoration:underline}
+.hcred a{color:#1A5FD0;text-decoration:underline;text-underline-offset:2px}
+#hrail .hcred{font-size:9.5px;width:82px;margin-top:8px;line-height:1.3}
+#hrail .hcred a{display:inline;width:auto;padding:0;border-radius:0;font-size:9px;text-decoration:underline;color:#1A5FD0}
 #home.pane #hrail .hcred{display:none}
 #hpane{width:272px;flex:0 0 272px;border-inline-end:1px solid var(--line);background:#FBFAF8;display:none;flex-direction:column;min-height:0}
 #home.pane #hpane{display:flex}
@@ -444,7 +444,7 @@ dialog h2{margin:0 0 6px;font-family:Rubik,"Segoe UI",sans-serif;font-size:20px}
     <button data-act="hGo" data-arg="hProjSec"><svg class="i" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>פרויקטים</button>
     <button data-act="installApp" id="hInstall" style="display:none" title="התקנת Canvas כאפליקציה במחשב"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 19h16"/></svg>התקנה</button>
     <span style="flex:1"></span>
-    <div class="hcred">נוצר ע"י<br>יאיר גלעדי ©<br>"המרכז<br>לבריאות טבעית"<br><a href="https://el-habriut.co.il" target="_blank" rel="noopener" dir="ltr">https://<br>el-habriut<br>.co.il</a></div>
+    <div class="hcred">נוצר ע"י<br>יאיר גלעדי ©<br>"המרכז לבריאות<br>טבעית"<br><a href="https://el-habriut.co.il" target="_blank" rel="noopener" dir="ltr">https://<br>el-habriut.co.il</a></div>
     <span class="ver" id="hVer"></span>
     <button data-act="hideHome" id="hBack" title="חזרה לעיצוב הפתוח (Esc)"><svg class="i" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>לעיצוב</button>
   </nav>
@@ -4941,7 +4941,7 @@ A.installApp = async () => {
 };
 
 /* ---------- גרסה ועדכונים ---------- */
-const APP_VERSION = '1.17.4';
+const APP_VERSION = '1.17.5';
 const verNum = (v) => String(v).split('.').map((x) => +x || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 const UPD = { ver: null, files: null, dismissed: null, last: 0 };
