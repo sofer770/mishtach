@@ -117,6 +117,21 @@ input[type=range]{width:100%;accent-color:var(--ink)}
 .dcolors .sw[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:2px}
 .dcustom{position:relative;cursor:pointer;display:block}.dcustom input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
 .dprev{margin-top:10px}
+.cpwrap{margin-top:4px}.cpsv{position:relative;height:150px;border-radius:10px;cursor:crosshair;touch-action:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+.cpsv i{position:absolute;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.4),0 1px 4px rgba(0,0,0,.4);pointer-events:none}
+.cphue{width:100%;margin-top:10px;-webkit-appearance:none;appearance:none;height:12px;border-radius:6px;background:linear-gradient(to right,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00);direction:ltr}
+.cphue::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:#fff;border:2px solid #1F2933;cursor:pointer}
+.cpnow{width:34px;height:34px;border-radius:8px;flex:0 0 34px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
+.chead{display:flex;align-items:center;justify-content:space-between;margin-top:14px}.chead h3{margin:0}.lnk{flex:0 0 auto;height:26px;font-size:12px}
+.cgrid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:6px}
+.csw{aspect-ratio:1;border-radius:50%;border:0;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(0,0,0,.14);padding:0}.csw:hover{transform:scale(1.08)}.csw.add{background:#fff;font-size:18px;color:#52606D;box-shadow:inset 0 0 0 1.5px #9AA5B1}
+.cdot{display:inline-block;width:16px;height:16px;border-radius:50%;vertical-align:middle;margin:0 4px;box-shadow:0 0 0 1.5px #fff,0 0 0 2.5px rgba(0,0,0,.2)}
+.palrow{display:flex;align-items:center;gap:8px;margin-top:6px}.palsw{display:flex;flex:0 0 150px;height:30px;border-radius:8px;overflow:hidden;border:0;padding:0;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(0,0,0,.1)}.palsw i{flex:1}.palsw:hover{box-shadow:0 0 0 2px #F2A541}
+.palnm{font-size:12px;color:var(--muted);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mypal{margin-top:8px}
+.genrow{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}.gencell{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;font-family:monospace}
+.gensw{width:100%;height:56px;border-radius:8px;border:0;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(0,0,0,.1)}.icn{flex:0 0 auto;width:30px;height:26px;padding:0;justify-content:center}
+.pimg{width:44px;height:44px;border-radius:8px;overflow:hidden;border:1px solid #CBD2D9;padding:0;cursor:pointer;background:#fff}.pimg img{width:100%;height:100%;object-fit:cover}
+#ftool button.dot{cursor:pointer}
 .marg{position:absolute;border:1px dashed rgba(124,58,237,.75);pointer-events:none}
 .uguide{position:absolute;pointer-events:auto;z-index:2}.uguide.v{top:0;bottom:0;width:9px;cursor:col-resize}.uguide.h{left:0;right:0;height:9px;cursor:row-resize}
 .uguide::after{content:"";position:absolute;background:#0EA5E9}.uguide.v::after{left:4px;top:0;bottom:0;width:1px}.uguide.h::after{top:4px;left:0;right:0;height:1px}
@@ -573,11 +588,12 @@ const ICONS = {
   bg: 'M3 4h18v16H3zM3 16l5-5 5 5 3-3 5 5',
   fonts: 'M4 20L10 4h1l6 16M6.5 14h8M17 20v-6a2.5 2.5 0 0 1 5 0v6M17 17h5',
   layers: 'M12 3l9 5-9 5-9-5zM3 13l9 5 9-5',
+  colors: 'M12 3a9 9 0 1 0 0 18c1.4 0 2-1 1.6-2.2-.5-1.4.4-2.8 1.9-2.8H18a3 3 0 0 0 3-3c0-5.5-4-10-9-10zM7.5 11.5a1 1 0 1 0 0 .01M10 7.5a1 1 0 1 0 0 .01M15 7.5a1 1 0 1 0 0 .01',
   elements: 'M4 13h7v7H4zM16.5 4l4 7h-8zM17 13.5a3.5 3.5 0 1 0 0 7a3.5 3.5 0 1 0 0-7',
   draw: 'M3 18c2.5-4 4.5-9 7-9s1 6 3.5 6S18 9 21 6',
   photos: 'M3 6h18v13H3zM3 15l5-4 4 3 3-2 6 5M15.5 9.5a1.5 1.5 0 1 0 0.01 0'
 };
-const TABS = [['ai', 'AI'], ['templates', 'תבניות'], ['text', 'טקסט'], ['elements', 'אלמנטים'], ['photos', 'תמונות'], ['draw', 'ציור'], ['uploads', 'העלאות'], ['bg', 'רקע'], ['fonts', 'גופנים'], ['layers', 'שכבות']];
+const TABS = [['ai', 'AI'], ['templates', 'תבניות'], ['text', 'טקסט'], ['elements', 'אלמנטים'], ['photos', 'תמונות'], ['draw', 'ציור'], ['uploads', 'העלאות'], ['colors', 'צבעים'], ['bg', 'רקע'], ['fonts', 'גופנים'], ['layers', 'שכבות']];
 const svg = (d) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 const KIND = { chart: 'תרשים', table: 'טבלה', text: 'טקסט', rect: 'מלבן', circle: 'עיגול', image: 'תמונה', flat: 'תמונה שטוחה (הדגמה)' , shape: 'צורה', line: 'קו', icon: 'אייקון', ill: 'איור', frame: 'מסגרת', group: 'קבוצה', draw: 'ציור', deco: 'קישוט'};
 const isRtlChar = /[֐-ࣿיִ-﷿ﹰ-﻿]/;
@@ -1039,7 +1055,7 @@ function ftoolHtml(e) {
     <button data-act="openProps" title="חלונית המאפיינים">עריכה</button>
     ${e.t === 'image' ? '<button data-act="replaceImg">החלפה</button>' : ''}${e.t === 'frame' ? `<button data-act="replaceImg">${e.src ? 'החלפת תמונה' : 'תמונה'}</button>` : ''}${e.t === 'group' ? '<button data-act="ungroup">פירוק</button>' : ''}
     ${e.t === 'text' ? '<button data-act="editText">עריכת טקסט</button>' : ''}
-    ${hasCol ? `<label class="dot" style="background:${esc(col)}" title="צבע"><input type="color" value="${/^#[0-9a-f]{6}$/i.test(col) ? col : '#000000'}" data-chg="colorPick" aria-label="צבע"></label>` : ''}
+    ${hasCol ? `<button class="dot" style="background:${esc(col)}" data-act="openColor" title="צבע" aria-label="צבע"></button>` : ''}
     <span class="sep"></span>
     <button data-act="menu" data-arg="pos" aria-haspopup="menu" aria-expanded="false">מיקום${svg('M6 9l6 6 6-6')}</button>
     <button data-act="dup" aria-label="שכפול" title="שכפול (Ctrl+D)">${svg('M8 8h12v12H8zM4 16V4h12')}</button>
@@ -1106,7 +1122,8 @@ function render() {
   $('#dkind').textContent = S.doc.kind ? '- ' + S.doc.kind : '';
   const side = $('#side');
   side._nextKey = S.tab + (S.elView || '') + '|' + (S.tab === 'draw' ? '' : e ? e.t : '') + '|' + S.ai.running + S.ai.step + '|' + S.fonts.source + '|' + S.ai.sugs.length;
-  keepFocus(side, sideHtml);
+  side._nextKey += S.tab === 'colors' ? '|' + (S.colorFor ? 'P' : 'S') + CP.ver : '';
+  if (!CP.drag) keepFocus(side, sideHtml);
   const props = $('#props');
   props.classList.toggle('off', !S.propsOpen);
   props._nextKey = (e ? e.id : S.ms.length > 1 ? 'm' + S.ms.join() : 'page') + S.cur;
@@ -1174,10 +1191,11 @@ function sideHtml() {
     ${srcs.length ? `<h3>תמונות בעיצוב הזה</h3><div class="thumbs">${srcs.map((s, i) => `<button data-act="reuseImg" data-arg="${i}" aria-label="הוספת התמונה שוב"><img src="${s}" alt=""></button>`).join('')}</div>` : ''}`;
   }
   if (t === 'bg') return `<h2>רקע לעמוד</h2><h3>צבע</h3><div class="grid5">${BGS.map((c) => `<button class="sw sq" style="background:${c}" data-act="bg" data-arg="${c}" aria-label="רקע ${c}" aria-pressed="${page().bg.c === c}"></button>`).join('')}</div>
-    <label class="lbl" for="bgc">צבע אחר</label><input id="bgc" type="color" class="field" style="padding:2px" value="${page().bg.c || '#ffffff'}" data-in="bgColor">
+    <button class="btn wide" style="margin-top:8px" data-act="openColor" data-arg="bg"><span class="cdot" style="background:${esc(bgCss(page().bg))}"></span>עוד צבעים, טפטפת וצבעי המסמך</button>
     <h3>מעברי צבע</h3><div class="grid5">${GRADS.map((g, i) => `<button class="sw sq" style="background:${esc(bgCss({ g }))}" data-act="grad" data-arg="${i}" aria-label="מעבר צבע ${i + 1}"></button>`).join('')}</div>
     <button class="btn wide" style="margin-top:14px" data-act="bgAll">החלת הרקע על כל העמודים</button>`;
   if (t === 'fonts') return fontsHtml();
+  if (t === 'colors') return colorsHtml();
   if (t === 'layers') {
     const els = page().els.slice().reverse();
     if (!els.length) return '<h2>שכבות</h2><p class="note">העמוד ריק.</p>';
@@ -1245,7 +1263,7 @@ function propsHtml() {
     const pg = page();
     return `<h2>עמוד ${S.cur + 1}</h2>
       <p class="note">לחצו על אלמנט כדי לערוך אותו. גררו להזזה, ופינות המסגרת משנות גודל. קו כתום מופיע כשהאלמנט מיושר למרכז או לשוליים.</p>
-      <h3>צבע רקע</h3><div class="grid5">${BGS.map((c) => `<button class="sw sq" style="background:${c}" data-act="bg" data-arg="${c}" aria-label="רקע ${c}" aria-pressed="${pg.bg.c === c}"></button>`).join('')}</div>
+      <h3>צבע רקע</h3><div class="grid5">${BGS.map((c) => `<button class="sw sq" style="background:${c}" data-act="bg" data-arg="${c}" aria-label="רקע ${c}" aria-pressed="${pg.bg.c === c}"></button>`).join('')}</div><button class="btn wide" style="margin-top:8px" data-act="openColor" data-arg="bg"><span class="cdot" style="background:${esc(bgCss(pg.bg))}"></span>עוד צבעים לרקע</button>
       <h3>מידות העיצוב</h3><p class="note">${S.doc.w} × ${S.doc.h} פיקסלים${S.doc.mm ? '<br>להדפסה: ' + S.doc.mm[0] + '×' + S.doc.mm[1] + ' מ"מ' : ''}</p>`;
   }
   const isT = e.t === 'text';
@@ -1263,7 +1281,7 @@ function propsHtml() {
       ${[['right', 'ימין'], ['center', 'מרכז'], ['left', 'שמאל']].map(([v, l]) => `<button class="btn sm" data-act="align" data-arg="${v}" aria-pressed="${e.align === v}">${l}</button>`).join('')}
     </div>`;
   if (!['flat', 'group', 'chart', 'table'].includes(e.t)) h += `<h3>${e.t === 'frame' ? 'צבע רקע (כשאין תמונה)' : 'צבע'}</h3><div class="grid5">${SW.map((c) => `<button class="sw" style="background:${c}" data-act="color" data-arg="${c}" aria-label="צבע ${c}" aria-pressed="${col === c}"></button>`).join('')}</div>
-    <label class="lbl" for="pcol">צבע אחר</label><input id="pcol" type="color" class="field" style="padding:2px" value="${/^#[0-9a-f]{6}$/i.test(col) ? col : '#000000'}" data-in="colorPick">`;
+    <button class="btn wide" style="margin-top:8px" data-act="openColor"><span class="cdot" style="background:${esc(col)}"></span>עוד צבעים, טפטפת וצבעי המסמך</button>`;
   if (e.t === 'image') h += `<div class="row" style="margin-top:10px"><button class="btn sm" data-act="replaceImg">החלפת תמונה</button><button class="btn sm" data-act="tab" data-arg="ai">כלי AI</button></div>`;
   if (e.t === 'flat') h += `<button class="btn amber wide" data-act="tab" data-arg="ai">פירוק לשכבות</button>`;
   if (isT) h += textFxProps(e);
@@ -1616,7 +1634,7 @@ function renderOverlay(guides, tmp) {
   if (!drag) { const ft = add('', {}); ft.id = 'ftool'; ft.innerHTML = ftoolMulti(); const top = u.y * z - 60; ft.style.left = (u.x + u.w / 2) * z + 'px'; ft.style.top = (top < -36 ? (u.y + u.h) * z + 34 : top) + 'px'; }
 }
 function ftoolMulti() {
-  return `<span class="fcount">${selIds().length} נבחרו</span><span class="sep"></span><button data-act="groupSel" title="קיבוץ (Ctrl+G)">קיבוץ</button>
+  return `<span class="fcount">${selIds().length} נבחרו</span><span class="sep"></span>${cpTargets().length ? `<button class="dot" style="background:${esc(cpTargets()[0][colorKey(cpTargets()[0])])}" data-act="openColor" title="צבע לכל האלמנטים שנבחרו" aria-label="צבע"></button>` : ''}<button data-act="groupSel" title="קיבוץ (Ctrl+G)">קיבוץ</button>
     <button data-act="menu" data-arg="pos" aria-haspopup="menu" aria-expanded="false">מיקום${svg('M6 9l6 6 6-6')}</button><span class="sep"></span>
     <button data-act="dup" aria-label="שכפול" title="שכפול (Ctrl+D)">${svg('M8 8h12v12H8zM4 16V4h12')}</button>
     <button data-act="del" aria-label="מחיקה" title="מחיקה (Delete)">${svg('M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13')}</button>`;
@@ -3464,6 +3482,243 @@ const parseGrid = (t) => t.replace(/\r/g, '').split('\n').filter((l) => l.trim()
 function chartFromRows(rows) { const head = rows[0], body = rows.slice(1); return { labels: body.map((r) => r[0] || ''), series: head.slice(1).map((n, i) => ({ n, v: body.map((r) => parseFloat(String(r[i + 1] ?? '').replace(/[,%₪$]/g, '')) || 0) })) }; }
 function patchTable(e, o) { const { _k, ...p } = o, n = { ...e, ...p }; n.h = r1(tableH(n)); patchEl(e.id, { ...p, h: n.h }, _k); }
 
+/* ---------- צבעים ופלטות ---------- */
+const isHex = (c) => /^#[0-9a-f]{6}$/i.test(c || '');
+const normHex = (c) => { c = String(c || '').trim().replace(/^#?/, '#'); if (/^#[0-9a-f]{3}$/i.test(c)) c = '#' + c.slice(1).split('').map((x) => x + x).join(''); return isHex(c) ? c.toUpperCase() : null; };
+const hex2rgb = (h) => { const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
+const rgb2hex = (r, g, b) => '#' + [r, g, b].map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('').toUpperCase();
+function hsv2hex(h, s, v) { const f = (n) => { const k = (n + h / 60) % 6; return v - v * s * Math.max(0, Math.min(k, 4 - k, 1)); }; return rgb2hex(f(5) * 255, f(3) * 255, f(1) * 255); }
+function hex2hsv(hex) { const [r, g, b] = hex2rgb(hex).map((x) => x / 255), mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; let h = 0; if (d) h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h = (h * 60 + 360) % 360; return { h, s: mx ? d / mx : 0, v: mx }; }
+function hsl2hex(h, s, l) { s /= 100; l /= 100; const a = s * Math.min(l, 1 - l), f = (n) => { const k = (n + h / 30) % 12; return l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)); }; return rgb2hex(f(0) * 255, f(8) * 255, f(4) * 255); }
+function lum(hex) { const c = hex2rgb(hex).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; }
+const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+const COLOR_KEYS = ['fill', 'color', 'stroke', 'tcol', 'hbc', 'fc'];
+function relKeys(e) {
+  if (e.t === 'image' || e.t === 'flat' || e.t === 'group') return [];
+  if (e.t === 'frame') return (e.src ? [] : ['fill']).concat(e.fc ? ['fc'] : []);
+  if (e.t === 'table') return e.hbc ? ['hbc'] : [];
+  const k = [colorKey(e)]; if (e.t === 'shape' && e.stroke && e.sw) k.push('stroke'); return k;
+}
+const DEF_COLORS = ['#000000', '#3E4C59', '#7B8794', '#CBD2D9', '#F5F7FA', '#FFFFFF', '#B91C1C', '#E4572E', '#F87171', '#EC4899', '#F9A8D4', '#FDE2E4', '#C2410C', '#F2A541', '#FDBA74', '#FACC15', '#FDE68A', '#F7F1E3', '#14532D', '#2E7D63', '#22C55E', '#84CC16', '#A7F3D0', '#E3F2EE', '#1E3A8A', '#2563EB', '#0EA5E9', '#14B8A6', '#93C5FD', '#DCE7FB', '#4C1D95', '#7C3AED', '#A78BFA', '#8B5E3C', '#D6C6A8', '#EDE9FE'];
+const COLOR_NAMES = [['שחור black', '#000000'], ['לבן white', '#FFFFFF'], ['אפור gray grey', '#7B8794'], ['אפור כהה פחם charcoal', '#3E4C59'], ['אדום red', '#E4572E'], ['אדום כהה בורדו burgundy', '#7F1D1D'], ['עגבניה tomato', '#EF4444'], ['כתום orange', '#F97316'], ['תפוז', '#FB923C'], ['אפרסק peach', '#FDBA74'], ['קורל coral', '#F87171'], ['צהוב yellow', '#FACC15'], ['לימון lemon', '#FDE047'], ['זהב gold', '#D4A017'], ['דבש honey', '#E9B44C'], ['מנגו mango', '#F2A541'], ['ירוק green', '#22C55E'], ['ירוק כהה יער forest', '#14532D'], ['ירוק עלה leaf', '#2E7D63'], ['דשא grass', '#65A30D'], ['ליים lime', '#84CC16'], ['זית olive', '#6B7F2A'], ['מנטה mint', '#A7F3D0'], ['מרווה sage', '#A3B899'], ['אבוקדו avocado', '#6B8E23'], ['טורקיז turquoise', '#14B8A6'], ['תכלת שמיים sky', '#38BDF8'], ['כחול blue', '#2563EB'], ['כחול כהה נייבי navy', '#1E3A8A'], ['ים sea', '#0E7490'], ['סגול purple', '#7C3AED'], ['לבנדר lavender', '#B9A6E3'], ['שזיף plum', '#6D28D9'], ['ענבים grape', '#581C87'], ['ורוד pink', '#EC4899'], ['ורד rose', '#F4B6B0'], ['ורוד בהיר blush', '#FDE2E4'], ['חום brown', '#8B5E3C'], ['שוקולד chocolate', '#5C3A21'], ['קפה coffee', '#A0522D'], ['בז\' beige', '#D6C6A8'], ['חול sand', '#E8DDB5'], ['קרם cream שמנת', '#F7F1E3'], ['אבן stone', '#A8A29E'], ['כסף silver', '#C0C0C0'], ['חאקי khaki', '#BDB76B']];
+const PRESET_PALS = [['יער ירוק', ['#F4F1EA', '#1F3B2D', '#2E7D63', '#8FBF9F', '#E9B44C']], ['חוף', ['#FDF6EC', '#16324F', '#2A9D8F', '#E9C46A', '#F4A261']], ['שקיעה', ['#FFF4E6', '#3D1F2B', '#E4572E', '#F2A541', '#F7C59F']], ['לבנדר', ['#F7F4FB', '#2D2346', '#7C5CBF', '#B9A6E3', '#F2C6DE']], ['הדרים', ['#FFFBEA', '#2B2B2B', '#F2A541', '#FACC15', '#7CB342']], ['אדמה', ['#F5EFE6', '#3B2A1E', '#8B5E3C', '#C8A27A', '#6B8F71']], ['ים תיכון', ['#F8FAFC', '#0F2A44', '#2563EB', '#38BDF8', '#F59E0B']], ['פסטל', ['#FFFDF8', '#3E4C59', '#F4B6B0', '#A8D5BA', '#F5D68A']], ['מינימלי', ['#FFFFFF', '#111827', '#6B7280', '#E5E7EB', '#F2A541']], ['לילה', ['#0F172A', '#F8FAFC', '#F2A541', '#38BDF8', '#A78BFA']], ['ספא', ['#F3F6F4', '#22333B', '#A3C4BC', '#BFD7EA', '#E8DDB5']], ['פירות יער', ['#FFF7F9', '#3A0F2B', '#B0306A', '#E879A6', '#6D28D9']], ['תה ירוק', ['#F6F8EE', '#2F3B1F', '#7A9E3B', '#C5D86D', '#D9A441']], ['אבן וחול', ['#FAF7F2', '#2E2A25', '#A68A64', '#D6C6A8', '#5F7161']], ['קרם קפה', ['#FBF5EE', '#3C2A21', '#A0522D', '#D2A679', '#E9DCC9']], ['רענן', ['#F0FDF4', '#14532D', '#22C55E', '#FDE047', '#FB7185']]];
+const CP = { from: null, h: 0, s: 0, v: 0, hex: '#000000', key: '', q: '', drag: false, ver: 0, gen: null, genLock: [false, false, false, false, false], genMode: 'balanced', img: null, last: null };
+const lsJson = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (er) { return d; } };
+const recents = () => lsJson('mishtach:recentColors', []);
+function addRecent(c) { c = normHex(c); if (!c) return; const r = recents().filter((x) => x !== c); r.unshift(c); localStorage.setItem('mishtach:recentColors', JSON.stringify(r.slice(0, 12))); }
+const myPals = () => lsJson('mishtach:palettes', []);
+const saveMyPals = (l) => { localStorage.setItem('mishtach:palettes', JSON.stringify(l)); CP.ver++; };
+
+/* צבעים מתוך המסמך */
+function walkEls(fn) { const w = (els) => els.forEach((e) => { fn(e); if (e.parts) w(e.parts); }); S.doc.pages.forEach((p) => w(p.els)); }
+function docColors() {
+  const cnt = new Map(), add = (c) => { c = normHex(c); if (c) cnt.set(c, (cnt.get(c) || 0) + 1); };
+  S.doc.pages.forEach((p) => { if (p.bg.g) p.bg.g.stops.forEach((s) => add(s[0])); else add(p.bg.c); });
+  walkEls((e) => relKeys(e).forEach((k) => add(e[k])));
+  return [...cnt.entries()].sort((a, b) => b[1] - a[1]).map((x) => x[0]);
+}
+const photoCache = new Map();
+async function kColors(src, k = 5) {
+  if (photoCache.has(src)) return photoCache.get(src);
+  const p = (async () => {
+    const img = await loadImg(src), sc = Math.min(1, 90 / Math.max(img.naturalWidth, img.naturalHeight)), c = cnv(img.naturalWidth * sc, img.naturalHeight * sc), x = c.getContext('2d', { willReadFrequently: true });
+    x.drawImage(img, 0, 0, c.width, c.height); const d = x.getImageData(0, 0, c.width, c.height).data, px = [];
+    for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 128) px.push([d[i], d[i + 1], d[i + 2]]);
+    if (px.length < k) return [];
+    px.sort((a, b) => (a[0] * 3 + a[1] * 6 + a[2]) - (b[0] * 3 + b[1] * 6 + b[2]));
+    let cen = Array.from({ length: k }, (_, j) => px[Math.floor((j + 0.5) * px.length / k)].slice()), cn = [];
+    for (let it = 0; it < 10; it++) {
+      const acc = cen.map(() => [0, 0, 0, 0]);
+      for (const q of px) { let b = 0, bd = 1e9; cen.forEach((c2, j) => { const dd = (q[0] - c2[0]) ** 2 + (q[1] - c2[1]) ** 2 + (q[2] - c2[2]) ** 2; if (dd < bd) { bd = dd; b = j; } }); const a = acc[b]; a[0] += q[0]; a[1] += q[1]; a[2] += q[2]; a[3]++; }
+      cen = cen.map((q, j) => (acc[j][3] ? [acc[j][0] / acc[j][3], acc[j][1] / acc[j][3], acc[j][2] / acc[j][3]] : q)); cn = acc.map((a) => a[3]);
+    }
+    const out = []; cen.map((c2, j) => [rgb2hex(...c2), cn[j]]).sort((a, b) => b[1] - a[1]).forEach(([h]) => { if (!out.some((o) => { const A = hex2rgb(o), B = hex2rgb(h); return Math.abs(A[0] - B[0]) + Math.abs(A[1] - B[1]) + Math.abs(A[2] - B[2]) < 30; })) out.push(h); });
+    return out;
+  })().catch(() => []);
+  photoCache.set(src, p); return p;
+}
+function docImages() { const s = new Set(); walkEls((e) => { if ((e.t === 'image' || e.t === 'frame') && e.src) s.add(e.src); }); return [...s].slice(0, 8); }
+const photoReady = new Map();
+function photoColors() {
+  const out = [];
+  docImages().forEach((src) => { if (photoReady.has(src)) out.push(...photoReady.get(src)); else kColors(src).then((l) => { photoReady.set(src, l); CP.ver++; if (S.tab === 'colors') render(); }); });
+  return [...new Set(out)].slice(0, 18);
+}
+
+/* יעד הצבע: האלמנטים שנבחרו או רקע הדף */
+const cpTargets = () => selEls().filter((e) => !['image', 'flat', 'group'].includes(e.t));
+function cpCurrent() { if (S.colorFor && S.colorFor.bg) return page().bg.c || '#FFFFFF'; const e = cpTargets()[0]; return e ? e[colorKey(e)] : null; }
+function cpSetFrom(hex) { hex = normHex(hex) || '#000000'; const v = hex2hsv(hex); CP.hex = hex; CP.s = v.s; CP.v = v.v; if (v.s > 0.01 && v.v > 0.01) CP.h = v.h; }
+function applyColor(c, live) {
+  c = normHex(c); if (!c) return;
+  if (S.colorFor && S.colorFor.bg) { commit((pg) => { pg.bg = { c }; }, live ? 'cpbg' : null); return; }
+  const ids = cpTargets().map((e) => e.id); if (!ids.length) { toast('בחרו אלמנט בעיצוב כדי לצבוע אותו.'); return; }
+  commit((pg) => { pg.els = pg.els.map((e) => (ids.includes(e.id) ? { ...e, [colorKey(e)]: c } : e)); }, live ? 'cp' + ids.join() : null);
+}
+function pickColor(c) { c = normHex(c); if (!c) return; cpSetFrom(c); applyColor(c); addRecent(c); }
+function countColor(c) { let n = 0; S.doc.pages.forEach((p) => { if (normHex(p.bg.c) === c) n++; }); walkEls((e) => relKeys(e).forEach((k) => { if (normHex(e[k]) === c) n++; })); return n; }
+function replaceAllColor(from, to) {
+  const fix = (e) => { const o = { ...e }; relKeys(e).forEach((k) => { if (normHex(o[k]) === from) o[k] = to; }); if (o.parts) o.parts = o.parts.map(fix); return o; };
+  commit((pg, pages) => { pages.forEach((p, i) => { const np = i === S.cur ? pg : { ...p }; np.els = np.els.map(fix); if (normHex(np.bg.c) === from) np.bg = { c: to }; if (np.bg.g) np.bg = { g: { ...np.bg.g, stops: np.bg.g.stops.map((s) => [normHex(s[0]) === from ? to : s[0], s[1]]) } }; pages[i] = np; }); });
+}
+
+/* צביעה מחדש של עיצוב לפי פלטה */
+function recolorEls(els, map) { return els.map((e) => { const o = { ...e }; relKeys(e).forEach((k) => { const c = normHex(o[k]); if (c && map.has(k + c)) o[k] = map.get(k + c); }); if (o.parts) o.parts = recolorEls(o.parts, map); return o; }); }
+function recolorPage(pg, pal, shuf) {
+  const n = pal.length, sh = ((shuf % n) + n) % n, p = pal.slice(sh).concat(pal.slice(0, sh)), bg = p[0], rest = p.slice(1).filter((c) => c !== bg);
+  const best = (bgc, min) => { const l = pal.filter((c) => c !== bgc && contrast(c, bgc) >= (min || 4.5)).sort((a, b) => contrast(b, bgc) - contrast(a, bgc)); return l[0] ? l[0] : (contrast('#FFFFFF', bgc) > contrast('#111827', bgc) ? '#FFFFFF' : '#111827'); };
+  const map = new Map(), textCols = [], fillCols = [];
+  const scan = (els) => els.forEach((e) => { relKeys(e).forEach((k) => { const c = normHex(e[k]); if (!c) return; const txt = k === 'color' || k === 'tcol'; const list = txt ? textCols : fillCols; if (!list.some((x) => x[0] === k + c)) list.push([k + c, c]); }); if (e.parts) scan(e.parts); });
+  scan(pg.els);
+  const tc = best(bg), acc = rest.filter((c) => contrast(c, bg) >= 3 && c !== tc);
+  textCols.forEach(([key], i) => map.set(key, i === 0 || !acc.length ? tc : acc[(i - 1) % acc.length]));
+  const fills = rest.length ? rest : [tc]; const byColor = new Map(); let j = 0;
+  fillCols.forEach(([key, c]) => { if (!byColor.has(c)) byColor.set(c, fills[j++ % fills.length]); map.set(key, byColor.get(c)); });
+  const out = recolorEls(pg.els, map);
+  out.forEach((e, i) => {
+    const k = e.t === 'text' ? 'color' : e.t === 'chart' ? 'tcol' : null; if (!k) return;
+    const b = aabb(e), cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+    for (let j = i - 1; j >= 0; j--) { const u = out[j]; if (u.hidden || !['rect', 'circle', 'shape', 'frame', 'deco'].includes(u.t) || (u.t === 'frame' && u.src)) continue; const ub = aabb(u); if (cx < ub.x || cx > ub.x + ub.w || cy < ub.y || cy > ub.y + ub.h) continue;
+      const under = normHex(u.fill); if (under && contrast(normHex(e[k]) || '#000000', under) < 3) out[i] = { ...e, [k]: best(under, 3) }; return; }
+  });
+  return { ...pg, bg: { c: bg }, els: out };
+}
+function applyPalette(pal, all, key) {
+  if (!pal || !pal.length) return;
+  CP.last = CP.last && CP.last.key === key && !all ? { ...CP.last, shuf: CP.last.shuf + 1 } : { key, pal, shuf: all && CP.last && CP.last.key === key ? CP.last.shuf : 0 };
+  const shuf = CP.last.shuf;
+  commit((pg, pages) => { pages.forEach((p, i) => { if (all || i === S.cur) pages[i] = recolorPage(i === S.cur ? pg : p, pal, shuf); }); });
+  if (!all) toast('הפלטה הוחלה על הדף. לחיצה נוספת מערבבת את הצבעים. Ctrl+Z מבטל.');
+}
+
+/* מחולל פלטות */
+const GEN_MODES = [['balanced', 'מאוזנת'], ['analog', 'אנלוגית'], ['comp', 'משלימה'], ['triad', 'משולשת'], ['mono', 'מונוכרום'], ['pastel', 'פסטל'], ['earth', 'אדמה']];
+function genPalette() {
+  const r = Math.random, h = Math.floor(r() * 360), m = CP.genMode, rnd = (a, b) => a + r() * (b - a);
+  let pal;
+  if (m === 'analog') pal = [hsl2hex(h, 30, 96), hsl2hex(h, 35, 14), hsl2hex(h, 60, 42), hsl2hex((h + 30) % 360, 65, 55), hsl2hex((h + 60) % 360, 70, 62)];
+  else if (m === 'comp') pal = [hsl2hex(h, 25, 97), hsl2hex(h, 40, 15), hsl2hex(h, 65, 40), hsl2hex(h, 55, 70), hsl2hex((h + 180) % 360, 75, 55)];
+  else if (m === 'triad') pal = [hsl2hex(h, 20, 97), hsl2hex(h, 30, 14), hsl2hex(h, 65, 45), hsl2hex((h + 120) % 360, 65, 50), hsl2hex((h + 240) % 360, 65, 55)];
+  else if (m === 'mono') pal = [hsl2hex(h, 35, 96), hsl2hex(h, 45, 14), hsl2hex(h, 55, 32), hsl2hex(h, 55, 52), hsl2hex(h, 60, 76)];
+  else if (m === 'pastel') pal = [hsl2hex(h, 60, 98), hsl2hex(h, 20, 25), hsl2hex(h, 70, 82), hsl2hex((h + 72) % 360, 65, 82), hsl2hex((h + 144) % 360, 65, 80)];
+  else if (m === 'earth') { const b = rnd(20, 45); pal = [hsl2hex(b, 35, 95), hsl2hex(b, 30, 16), hsl2hex(b, 45, 38), hsl2hex(rnd(70, 110), 25, 45), hsl2hex(b + 10, 50, 68)]; }
+  else pal = [hsl2hex(h, 30, 97), hsl2hex((h + 200) % 360, 35, 15), hsl2hex(h, rnd(55, 75), rnd(40, 52)), hsl2hex((h + rnd(140, 220)) % 360, rnd(60, 80), rnd(52, 62)), hsl2hex((h + rnd(20, 50)) % 360, rnd(55, 75), rnd(70, 80))];
+  CP.gen = (CP.gen || pal).map((c, i) => (CP.genLock[i] && CP.gen ? c : pal[i]));
+}
+
+/* תצוגה */
+const swb = (c, act, extra) => `<button class="csw${extra || ''}" style="background:${c}" data-act="${act}" data-arg="${c}" title="${c}" aria-label="צבע ${c}"></button>`;
+const palRow = (cols, act, arg, name, tools) => `<div class="palrow"><button class="palsw" data-act="${act}" data-arg="${esc(arg)}" title="${esc(name)}: החלה על העיצוב">${cols.map((c) => `<i style="background:${c}"></i>`).join('')}</button>${name ? `<span class="palnm">${esc(name)}</span>` : ''}${tools || ''}</div>`;
+const csec = (t, inner, extra) => (inner ? `<div class="chead"><h3>${t}</h3>${extra || ''}</div><div class="cgrid">${inner}</div>` : '');
+function cpResHtml() {
+  const q = CP.q.trim().toLowerCase(), qhex = normHex(q); if (!q) return '';
+  const found = COLOR_NAMES.filter(([n]) => n.toLowerCase().includes(q)).map((x) => x[1]);
+  return (qhex ? csec('הקוד שהוקלד', swb(qhex, 'cpPick')) : '') + (found.length ? csec('תוצאות', found.map((c) => swb(c, 'cpPick')).join('')) : qhex ? '' : '<p class="note">לא נמצא צבע בשם הזה. אפשר להקליד קוד כמו #F2A541.</p>');
+}
+function colorsHtml() {
+  return S.colorFor ? pickerHtml() : studioHtml();
+}
+function pickerHtml() {
+  const bg = S.colorFor.bg, tg = cpTargets();
+  if (!bg && !tg.length) return `<h2>צבע</h2><p class="note">בחרו אלמנט בעיצוב כדי לשנות את הצבע שלו.</p><button class="btn wide" data-act="cpStudio">לפלטות ולצבעים</button>`;
+  const cur = normHex(cpCurrent()) || '#000000', key = (bg ? 'bg' : tg.map((e) => e.id).join()) + S.cur;
+  if (CP.key !== key) { CP.key = key; CP.from = cur; cpSetFrom(cur); }
+  const title = bg ? 'צבע הרקע' : tg.length > 1 ? 'צבע ל-' + tg.length + ' אלמנטים' : 'צבע: ' + (KIND[tg[0].t] || '');
+  const cnt = CP.from && CP.from !== cur ? countColor(CP.from) : 0;
+  const dc = docColors(), pc = photoColors(), rc = recents(), mp = myPals();
+  const sec = (t, inner, extra) => (inner ? `<div class="chead"><h3>${t}</h3>${extra || ''}</div><div class="cgrid">${inner}</div>` : '');
+  return `<div class="row" style="justify-content:space-between;flex:none;margin-bottom:6px"><h2 style="margin:0">${esc(title)}</h2><button class="btn sm" style="flex:0 0 auto" data-act="cpDone">סיום</button></div>
+    <div class="cpwrap">
+      <div class="cpsv" id="cpsv" style="background:linear-gradient(to top,#000,transparent),linear-gradient(to left,${hsv2hex(CP.h, 1, 1)},#fff)"><i id="cpknob" style="left:${CP.s * 100}%;top:${(1 - CP.v) * 100}%"></i></div>
+      <input id="cphue" class="cphue" type="range" min="0" max="359" value="${Math.round(CP.h)}" data-in="cpHue" aria-label="גוון">
+      <div class="row" style="gap:6px;margin-top:8px"><span class="cpnow" id="cpnow" style="background:${CP.hex}"></span><input id="cphex" class="field" dir="ltr" value="${CP.hex}" data-in="cpHex" data-chg="cpHexDone" aria-label="קוד צבע" style="flex:1;font-family:monospace">
+      <button class="btn sm" style="flex:0 0 auto" data-act="cpEye" title="טפטפת: דגימת צבע מכל מקום במסך">${svg('M15 4l5 5-2 2-1-1-7 7H7v-3l7-7-1-1zM4 20l3-3')}</button></div>
+    </div>
+    ${cnt ? `<button class="btn amber wide" style="margin-top:8px" data-act="cpAll">החלפת <span class="cdot" style="background:${CP.from}"></span> ב-<span class="cdot" style="background:${cur}"></span> בכל העיצוב (${cnt})</button>` : ''}
+    <label class="lbl sr" for="cpq">חיפוש צבע</label><input id="cpq" class="field" style="margin-top:10px" placeholder="חיפוש: ירוק, זהב, #2E7D63…" value="${esc(CP.q)}" data-in="cpQ">
+    <div id="cpres">${cpResHtml()}</div>
+    ${sec('אחרונים', rc.map((c) => swb(c, 'cpPick')).join(''))}
+    ${sec('צבעי המסמך', dc.map((c) => swb(c, 'cpPick')).join(''), `<button class="btn sm lnk" data-act="palSaveDoc" title="שמירת צבעי המסמך כפלטה">שמירה כפלטה</button>`)}
+    ${sec('צבעי התמונות', pc.map((c) => swb(c, 'cpPick')).join(''))}
+    ${mp.length ? `<div class="chead"><h3>הצבעים שלי</h3></div>` + mp.map((p, i) => `<div class="mypal"><span class="palnm">${esc(p.n)}</span><div class="cgrid">${p.c.map((c) => swb(c, 'cpPick')).join('')}<button class="csw add" data-act="palAddCur" data-arg="${i}" title="הוספת הצבע הנוכחי לפלטה" aria-label="הוספת הצבע הנוכחי לפלטה">+</button></div></div>`).join('') : ''}
+    ${sec('צבעי ברירת מחדל', DEF_COLORS.map((c) => swb(c, 'cpPick')).join(''))}
+    ${bg ? `<div class="chead"><h3>מעברי צבע</h3></div><div class="cgrid">${GRADS.map((g, i) => `<button class="csw" style="background:${esc(bgCss({ g }))}" data-act="grad" data-arg="${i}" aria-label="מעבר צבע ${i + 1}"></button>`).join('')}</div>` : ''}
+    <button class="btn wide" style="margin-top:14px" data-act="cpStudio">לפלטות ולמחולל הפלטות</button>`;
+}
+function studioHtml() {
+  if (!CP.gen) genPalette();
+  const mp = myPals(), dc = docColors(), sel = cpTargets().length;
+  const del = (i) => `<button class="btn sm icn" data-act="palDel" data-arg="${i}" title="מחיקת הפלטה" aria-label="מחיקת הפלטה">${svg('M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13')}</button>`;
+  return `<h2>צבעים ופלטות</h2>
+    <div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn sm" data-act="openColor" ${sel ? '' : 'disabled'}>צבע לאלמנט שנבחר</button><button class="btn sm" data-act="openColor" data-arg="bg">צבע הרקע</button></div>
+    <p class="note" style="margin-top:8px">לחיצה על פלטה צובעת את הדף. כל לחיצה נוספת מערבבת את הצבעים בין הרקע, הטקסט והצורות.</p>
+    ${CP.last ? `<button class="btn wide" style="margin-bottom:6px" data-act="palAll">החלת הפלטה האחרונה על כל הדפים</button>` : ''}
+    <h3>מחולל פלטות</h3>
+    <div class="genrow">${CP.gen.map((c, i) => `<div class="gencell"><button class="gensw" style="background:${c}" data-act="genCopy" data-arg="${c}" title="${sel ? 'צביעת האלמנט שנבחר' : 'העתקת הקוד'}"></button><span dir="ltr">${c}</span><button class="btn sm icn" data-act="genLock" data-arg="${i}" aria-pressed="${CP.genLock[i]}" title="${CP.genLock[i] ? 'שחרור' : 'נעילת הצבע'}">${svg(CP.genLock[i] ? 'M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3' : 'M6 11h12v9H6zM8 11V8a4 4 0 0 1 7.5-2')}</button></div>`).join('')}</div>
+    <div class="segs" style="margin-top:6px;flex-wrap:wrap">${GEN_MODES.map(([k, l]) => `<button class="btn sm" data-act="genMode" data-arg="${k}" aria-pressed="${CP.genMode === k}">${l}</button>`).join('')}</div>
+    <div class="grid2" style="margin-top:6px"><button class="btn sm amber" data-act="genNew">פלטה חדשה</button><button class="btn sm" data-act="palApplyGen">החלה על העיצוב</button><button class="btn sm" data-act="palSave" data-arg="gen">שמירה בצבעים שלי</button></div>
+    <h3>פלטה מתוך תמונה</h3>
+    <div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn sm" data-act="palImgFile">בחירת תמונה מהמחשב…</button>${docImages().map((src, i) => `<button class="pimg" data-act="palImgDoc" data-arg="${i}" title="פלטה מהתמונה הזו"><img src="${esc(src)}" alt=""></button>`).join('')}</div>
+    ${CP.img ? (CP.img.cols ? palRow(CP.img.cols, 'palApplyImg', '', 'מהתמונה', `<button class="btn sm" data-act="palSave" data-arg="img">שמירה</button>`) : '<p class="note" role="status">מחלץ צבעים…</p>') : ''}
+    ${mp.length ? '<h3>הצבעים שלי</h3>' + mp.map((p, i) => palRow(p.c, 'palApplyMine', i, p.n, del(i))).join('') : ''}
+    ${dc.length ? `<div class="chead"><h3>צבעי המסמך</h3><button class="btn sm lnk" data-act="palSaveDoc">שמירה כפלטה</button></div><div class="cgrid">${dc.map((c) => swb(c, 'genCopy')).join('')}</div>` : ''}
+    <h3>פלטות מוכנות</h3>${PRESET_PALS.map(([n, c], i) => palRow(c, 'palApply', i, n)).join('')}`;
+}
+/* עדכון חי של הבורר בלי לבנות את החלונית מחדש */
+function cpSync(skipHex) {
+  const sv = $('#cpsv'); if (!sv) return;
+  sv.style.background = `linear-gradient(to top,#000,transparent),linear-gradient(to left,${hsv2hex(CP.h, 1, 1)},#fff)`;
+  const k = $('#cpknob'); k.style.left = CP.s * 100 + '%'; k.style.top = (1 - CP.v) * 100 + '%';
+  $('#cpnow').style.background = CP.hex; if (!skipHex) $('#cphex').value = CP.hex;
+}
+document.addEventListener('pointerdown', (ev) => {
+  const sv = ev.target.closest('#cpsv'); if (!sv || ev.button !== 0) return; ev.preventDefault();
+  CP.drag = true; sv.setPointerCapture(ev.pointerId);
+  const mv = (e2) => { const r = sv.getBoundingClientRect(); CP.s = Math.max(0, Math.min(1, (e2.clientX - r.left) / r.width)); CP.v = Math.max(0, Math.min(1, 1 - (e2.clientY - r.top) / r.height)); CP.hex = hsv2hex(CP.h, CP.s, CP.v); cpSync(); applyColor(CP.hex, true); };
+  const up = () => { sv.removeEventListener('pointermove', mv); sv.removeEventListener('pointerup', up); sv.removeEventListener('pointercancel', up); CP.drag = false; addRecent(CP.hex); render(); };
+  sv.addEventListener('pointermove', mv); sv.addEventListener('pointerup', up); sv.addEventListener('pointercancel', up); mv(ev);
+});
+function openColorFor(bgMode) {
+  if (!bgMode && !cpTargets().length) { toast('בחרו אלמנט בעיצוב כדי לצבוע אותו.'); return; }
+  if (S.tab !== 'colors') S.colorPrev = S.tab; S.colorFor = bgMode ? { bg: true } : { el: true }; CP.key = ''; CP.q = ''; S.tab = 'colors'; render();
+}
+function pickImageFile() {
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
+  inp.onchange = async () => { const f = inp.files[0]; if (!f) return; const url = URL.createObjectURL(f); CP.img = { cols: null }; render(); const cols = await kColors(url, 6); CP.img = { cols: cols.slice(0, 5) }; CP.ver++; render(); };
+  inp.click();
+}
+const COLOR_A = {
+  openColor: (a) => openColorFor(a === 'bg'),
+  cpDone: () => { S.colorFor = null; CP.key = ''; if (S.colorPrev && S.colorPrev !== 'colors') S.tab = S.colorPrev; S.colorPrev = null; render(); },
+  cpStudio: () => { S.colorFor = null; CP.key = ''; render(); },
+  cpPick: (c) => { pickColor(c); render(); },
+  cpEye: async () => { if (!window.EyeDropper) { toast('הטפטפת עובדת ב-Chrome וב-Edge במחשב.'); return; } try { const r = await new EyeDropper().open(); pickColor(r.sRGBHex); render(); } catch (er) { /* בוטל */ } },
+  cpAll: () => { const to = normHex(cpCurrent()), from = CP.from; if (!to || !from) return; replaceAllColor(from, to); CP.from = to; addRecent(to); toast('הצבע הוחלף בכל העיצוב. Ctrl+Z מבטל.'); },
+  palApply: (i) => applyPalette(PRESET_PALS[+i][1], false, 'p' + i),
+  palApplyGen: () => applyPalette(CP.gen, false, 'g' + CP.gen.join()),
+  palApplyImg: () => CP.img && CP.img.cols && applyPalette(CP.img.cols, false, 'i' + CP.img.cols.join()),
+  palApplyMine: (i) => { const p = myPals()[+i]; if (p) applyPalette(p.c, false, 'm' + p.c.join()); },
+  palAll: () => { if (CP.last) { applyPalette(CP.last.pal, true, CP.last.key); toast('הפלטה הוחלה על כל הדפים. Ctrl+Z מבטל.'); } },
+  palSave: (src) => { const c = src === 'img' ? CP.img && CP.img.cols : CP.gen; if (!c) return; const l = myPals(); l.unshift({ n: 'פלטה ' + (l.length + 1), c: c.slice() }); saveMyPals(l); render(); toast('הפלטה נשמרה ב"הצבעים שלי".'); },
+  palSaveDoc: () => { const c = docColors().slice(0, 8); if (!c.length) return; const l = myPals(); l.unshift({ n: 'צבעי ' + (S.doc.name || 'העיצוב'), c }); saveMyPals(l); render(); toast('צבעי המסמך נשמרו כפלטה.'); },
+  palDel: (i) => { const l = myPals(); l.splice(+i, 1); saveMyPals(l); render(); },
+  palAddCur: (i) => { const l = myPals(), c = normHex(cpCurrent()); if (!l[+i] || !c) return; if (!l[+i].c.includes(c)) l[+i].c.push(c); saveMyPals(l); render(); },
+  genNew: () => { genPalette(); render(); },
+  genMode: (m) => { CP.genMode = m; genPalette(); render(); },
+  genLock: (i) => { CP.genLock[+i] = !CP.genLock[+i]; render(); },
+  genCopy: (c) => { if (cpTargets().length) { pickColor(c); render(); return; } if (navigator.clipboard) navigator.clipboard.writeText(c).catch(() => {}); toast('הקוד ' + c + ' הועתק.'); },
+  palImgFile: () => pickImageFile(),
+  palImgDoc: async (i) => { const src = docImages()[+i]; if (!src) return; CP.img = { cols: null }; render(); const cols = await kColors(src, 6); CP.img = { cols: cols.slice(0, 5) }; CP.ver++; render(); }
+};
+const COLOR_IN = {
+  cpHue: (v) => { CP.h = +v; CP.hex = hsv2hex(CP.h, CP.s || 1, CP.v || 1); if (!CP.s || !CP.v) { CP.s = CP.s || 1; CP.v = CP.v || 1; } cpSync(); applyColor(CP.hex, true); },
+  cpHex: (v) => { const c = normHex(v); if (!c) return; cpSetFrom(c); cpSync(true); applyColor(c, true); },
+  cpHexDone: (v) => { const c = normHex(v); if (c) addRecent(c); },
+  cpQ: (v) => { CP.q = v; const r = $('#cpres'); if (r) r.innerHTML = cpResHtml(); }
+};
+Object.assign(A, COLOR_A); Object.assign(IN, COLOR_IN);
+{ const t0 = A.tab; A.tab = (t, b, ev) => { if (t === 'colors') S.colorFor = null; return t0(t, b, ev); }; const c0 = A.color; A.color = (c, b, ev) => { addRecent(c); return c0(c, b, ev); }; }
+
 /* ---------- אפליקציה מותקנת (PWA) ---------- */
 const IS_HTTP = /^https?:$/.test(location.protocol);
 const IS_APP = matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: window-controls-overlay)').matches;
@@ -3482,7 +3737,7 @@ A.installApp = async () => {
 };
 
 /* ---------- גרסה ועדכונים ---------- */
-const APP_VERSION = '1.10.2';
+const APP_VERSION = '1.11.0';
 const verNum = (v) => String(v).split('.').map((x) => +x || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 const UPD = { ver: null, files: null, dismissed: null, last: 0 };

@@ -1,5 +1,5 @@
 /* Canvas: עובד גם בלי השרת המקומי, מהעותק השמור */
-const V = 'mishtach-v12';
+const V = 'mishtach-v13';
 const FONTS = 'mishtach-fonts';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/tabler.json'];
 
