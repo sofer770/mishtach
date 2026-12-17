@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>משטח - עורך עיצוב</title>
+<title>Canvas - עורך עיצוב</title>
 <meta name="theme-color" content="#1F2933">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&family=Rubik:wght@400;700;800&family=Frank+Ruhl+Libre:wght@400;700&family=Secular+One&display=swap">
@@ -379,7 +379,7 @@ dialog h2{margin:0 0 6px;font-family:Rubik,"Segoe UI",sans-serif;font-size:20px}
 <style id="print-style"></style>
 </head>
 <body>
-<div id="upd" role="status" aria-live="polite"><span class="dot"></span><span>גרסה חדשה של משטח מוכנה: <b id="updVer"></b></span><button class="btn primary sm" data-act="applyUpdate">רענון</button><button class="btn sm" data-act="laterUpdate">אחר כך</button></div>
+<div id="upd" role="status" aria-live="polite"><span class="dot"></span><span>גרסה חדשה של Canvas מוכנה: <b id="updVer"></b></span><button class="btn primary sm" data-act="applyUpdate">רענון</button><button class="btn sm" data-act="laterUpdate">אחר כך</button></div>
 <div id="home" role="region" aria-label="דף הבית">
   <nav id="hrail" aria-label="ניווט בדף הבית">
     <div class="hl logo" aria-hidden="true"><i><b></b></i></div>
@@ -388,7 +388,7 @@ dialog h2{margin:0 0 6px;font-family:Rubik,"Segoe UI",sans-serif;font-size:20px}
     <button data-act="hGo" data-arg="hContSec"><svg class="i" viewBox="0 0 24 24"><path d="M12 7v5l3 2"/><circle cx="12" cy="12" r="9"/></svg>להמשך</button>
     <button data-act="hGo" data-arg="hCatSec"><svg class="i" viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>תבניות</button>
     <button data-act="hGo" data-arg="hProjSec"><svg class="i" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>פרויקטים</button>
-    <button data-act="installApp" id="hInstall" style="display:none" title="התקנת משטח כאפליקציה במחשב"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 19h16"/></svg>התקנה</button>
+    <button data-act="installApp" id="hInstall" style="display:none" title="התקנת Canvas כאפליקציה במחשב"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 19h16"/></svg>התקנה</button>
     <span style="flex:1"></span>
     <span class="ver" id="hVer"></span>
     <button data-act="hideHome" id="hBack" title="חזרה לעיצוב הפתוח (Esc)"><svg class="i" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>לעיצוב</button>
@@ -409,7 +409,7 @@ dialog h2{margin:0 0 6px;font-family:Rubik,"Segoe UI",sans-serif;font-size:20px}
 <div class="app">
 <header>
   <button class="hbtn icon" data-act="showHome" aria-label="דף הבית" title="דף הבית"><svg class="i" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7M5 10v10h5v-6h4v6h5V10"/></svg></button>
-  <div class="logo"><i><b></b></i>משטח</div>
+  <div class="logo"><i><b></b></i>Canvas</div>
   <nav class="hmenu" aria-label="תפריט ראשי">
     <button class="hbtn" data-act="menu" data-arg="file" aria-haspopup="menu" aria-expanded="false">קובץ</button>
     <button class="hbtn" data-act="openResize" title="שינוי גודל"><svg class="i" viewBox="0 0 24 24"><path d="M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6"/></svg><span class="hl">שינוי גודל</span></button>
@@ -851,7 +851,7 @@ async function fsInit() {
   try { FS.ok = (await h.queryPermission({ mode: 'readwrite' })) === 'granted'; } catch (e) { FS.ok = false; }
 }
 async function pickFolder() {
-  if (!window.showDirectoryPicker) { toast('הדפדפן הזה לא תומך בתיקיית עבודה. פתחו את משטח ב־Chrome או ב־Edge.'); return; }
+  if (!window.showDirectoryPicker) { toast('הדפדפן הזה לא תומך בתיקיית עבודה. פתחו את Canvas ב־Chrome או ב־Edge.'); return; }
   try {
     const h = await window.showDirectoryPicker({ id: 'mishtach-work', mode: 'readwrite' });
     FS.dir = h; FS.name = h.name; FS.ok = true; await DB.setSetting('dir', h);
@@ -890,7 +890,7 @@ async function saveFile() {
   const data = JSON.stringify({ ...S.doc, thumb: undefined });
   try {
     if (window.showSaveFilePicker) {
-      if (!S.fileHandle) S.fileHandle = await window.showSaveFilePicker({ suggestedName: safeName() + '.mishtach.json', types: [{ description: 'עיצוב משטח', accept: { 'application/json': ['.json'] } }] });
+      if (!S.fileHandle) S.fileHandle = await window.showSaveFilePicker({ suggestedName: safeName() + '.mishtach.json', types: [{ description: 'עיצוב Canvas', accept: { 'application/json': ['.json'] } }] });
       const w = await S.fileHandle.createWritable(); await w.write(data); await w.close();
       toast('נשמר לקובץ ' + S.fileHandle.name + '. בפעם הבאה Ctrl+S ישמור לאותו קובץ.');
     } else { download(new Blob([data], { type: 'application/json' }), safeName() + '.mishtach.json'); toast('הקובץ הורד לתיקיית ההורדות.'); }
@@ -899,7 +899,7 @@ async function saveFile() {
 async function openFile() {
   try {
     let file;
-    if (window.showOpenFilePicker) { const [h] = await window.showOpenFilePicker({ types: [{ description: 'עיצוב משטח', accept: { 'application/json': ['.json'] } }] }); file = await h.getFile(); S._pendingHandle = h; }
+    if (window.showOpenFilePicker) { const [h] = await window.showOpenFilePicker({ types: [{ description: 'עיצוב Canvas', accept: { 'application/json': ['.json'] } }] }); file = await h.getFile(); S._pendingHandle = h; }
     else { $('#fileDoc').click(); return; }
     await readDocFile(file);
   } catch (e) { if (e.name !== 'AbortError') toast('לא ניתן לפתוח את הקובץ: ' + e.message); }
@@ -907,7 +907,7 @@ async function openFile() {
 async function readDocFile(file) {
   try {
     const d = JSON.parse(await file.text());
-    if (d.app !== 'mishtach' || !Array.isArray(d.pages) || !d.w || !d.h) throw new Error('זה לא קובץ עיצוב של משטח');
+    if (d.app !== 'mishtach' || !Array.isArray(d.pages) || !d.w || !d.h) throw new Error('זה לא קובץ עיצוב של Canvas');
     loadDoc(d); S.fileHandle = S._pendingHandle || null; S._pendingHandle = null;
     $('#dlgDesigns').open && $('#dlgDesigns').close();
     saveSoon(); toast('העיצוב "' + d.name + '" נפתח.');
@@ -1492,7 +1492,7 @@ function mi(act, label, arg, kbd, extra) { return `<button role="menuitem" data-
 function menuHtml(k) {
   const L = (t) => `<div class="mlabel">${t}</div>`;
   const e = selEl(), dis = e ? '' : 'disabled';
-  if (k === 'file') return mi('showHome', 'דף הבית') + (installEvt && !IS_APP ? mi('installApp', 'התקנה כאפליקציה במחשב') : '') + mi('newDesign', 'עיצוב חדש…') + mi('openFile', 'פתיחת קובץ עיצוב…') + mi('designs', 'העיצובים שלי') + '<hr>' + L('תיקיית עבודה') + (FS.dir ? (FS.ok ? `<p class="note" style="padding:0 10px;margin:2px 0 4px">שומר אוטומטית ל: <b>${esc(FS.name)}</b></p>` : mi('connectFolder', 'חיבור לתיקייה "' + esc(FS.name) + '"')) + mi('pickFolder', 'החלפת תיקיית העבודה…') + mi('disconnectFolder', 'ניתוק תיקיית העבודה') : mi('pickFolder', 'בחירת תיקיית עבודה…')) + '<hr>' + mi('saveFile', 'שמירה לקובץ', null, 'Ctrl+S') + mi('saveAs', 'שמירה בשם…') + '<hr>' + mi('openExport', 'הורדה (PNG, JPEG, PDF)…') + mi('printAll', 'הדפסה…') + '<hr>' + mi('openResize', 'שינוי גודל…') + `<hr><div class="ver">משטח · גרסה ${APP_VERSION}</div>`;
+  if (k === 'file') return mi('showHome', 'דף הבית') + (installEvt && !IS_APP ? mi('installApp', 'התקנה כאפליקציה במחשב') : '') + mi('newDesign', 'עיצוב חדש…') + mi('openFile', 'פתיחת קובץ עיצוב…') + mi('designs', 'העיצובים שלי') + '<hr>' + L('תיקיית עבודה') + (FS.dir ? (FS.ok ? `<p class="note" style="padding:0 10px;margin:2px 0 4px">שומר אוטומטית ל: <b>${esc(FS.name)}</b></p>` : mi('connectFolder', 'חיבור לתיקייה "' + esc(FS.name) + '"')) + mi('pickFolder', 'החלפת תיקיית העבודה…') + mi('disconnectFolder', 'ניתוק תיקיית העבודה') : mi('pickFolder', 'בחירת תיקיית עבודה…')) + '<hr>' + mi('saveFile', 'שמירה לקובץ', null, 'Ctrl+S') + mi('saveAs', 'שמירה בשם…') + '<hr>' + mi('openExport', 'הורדה (PNG, JPEG, PDF)…') + mi('printAll', 'הדפסה…') + '<hr>' + mi('openResize', 'שינוי גודל…') + `<hr><div class="ver">Canvas · גרסה ${APP_VERSION}</div>`;
   if (k === 'edit') return mi('undo', 'ביטול', null, 'Ctrl+Z', S.past.length ? '' : 'disabled') + mi('redo', 'חידוש', null, 'Ctrl+Shift+Z', S.future.length ? '' : 'disabled') + '<hr>' + mi('copySel', 'העתקה', null, 'Ctrl+C', dis) + mi('pasteClip', 'הדבקה', null, 'Ctrl+V', S.clip ? '' : 'disabled') + mi('dup', 'שכפול', null, 'Ctrl+D', selIds().length ? '' : 'disabled') + mi('del', 'מחיקה', null, 'Delete', selIds().length ? '' : 'disabled') + '<hr>' + mi('selectAll', 'בחירת הכול', null, 'Ctrl+A') + mi('groupSel', 'קיבוץ', null, 'Ctrl+G', S.ms.length > 1 ? '' : 'disabled') + mi('ungroup', 'פירוק קבוצה', null, 'Ctrl+Shift+G', e && e.t === 'group' ? '' : 'disabled') + '<hr>' + viewMenuHtml(L) + '<hr>' + mi(S.propsOpen ? 'closeProps' : 'openProps', S.propsOpen ? 'הסתרת חלונית המאפיינים' : 'הצגת חלונית המאפיינים') + mi('help', 'קיצורי מקלדת');
   if (k === 'present') return L('הצגה במסך מלא') + mi('present', 'מהדף הנוכחי', 'cur') + mi('present', 'מההתחלה', 'start') + mi('present', 'עם הערות לדובר', 'notes') + mi('present', 'הצגה אוטומטית', 'auto') + `<p class="note" style="padding:0 10px;margin:4px 0">את זמן ההצגה של כל דף קובעים ב"משך זמן" שבתחתית.</p>`;
   if (k === 'share') return L('הכול נשאר במחשב שלך') + mi('openExport', 'הורדה (PNG, JPEG, PDF)…') + mi('saveFile', 'שמירה לקובץ עיצוב', null, 'Ctrl+S') + mi('printAll', 'הדפסה…') + '<hr>' + mi('present', 'הצגה במסך מלא', 'start');
@@ -2366,7 +2366,7 @@ const TB_HE = {
 async function tbLoad() {
   if (TB.data || TB.loading) return; TB.loading = true; TB.err = '';
   try { const r = await fetch('icons/tabler.json'); if (!r.ok) throw new Error(r.status); TB.data = await r.json(); TB.data.s = TB.data.i.map((x) => (x[0] + ' ' + x[2]).toLowerCase()); }
-  catch (e) { TB.err = location.protocol === 'file:' ? 'ספריית Tabler נטענת רק כשמשטח פתוח מהאתר או מהאפליקציה המותקנת, ולא מקובץ במחשב.' : 'טעינת הספרייה נכשלה. נסו שוב כשיש חיבור לאינטרנט.'; }
+  catch (e) { TB.err = location.protocol === 'file:' ? 'ספריית Tabler נטענת רק כש-Canvas פתוח מהאתר או מהאפליקציה המותקנת, ולא מקובץ במחשב.' : 'טעינת הספרייה נכשלה. נסו שוב כשיש חיבור לאינטרנט.'; }
   TB.loading = false; if (S.tab === 'elements' && S.elView === 'tabler') $('#side').innerHTML = tablerHtml();
 }
 function tbTerms(q) {
@@ -2589,7 +2589,7 @@ async function pxSaveKey(k) {
   } catch (e) { PX.keyMsg = e.message === 'Failed to fetch' ? 'אין חיבור ל-' + P.name + '. בדקו את החיבור לאינטרנט.' : e.message; pxRefresh(); }
 }
 function photosHtml() {
-  if (!IS_HTTP) return `<h2>תמונות</h2><p class="note">ספריית התמונות עובדת כשמשטח פתוח מהאתר או מהאפליקציה המותקנת.</p>`;
+  if (!IS_HTTP) return `<h2>תמונות</h2><p class="note">ספריית התמונות עובדת כש-Canvas פתוח מהאתר או מהאפליקציה המותקנת.</p>`;
   const P = PX_SRC[PX.src];
   const srcs = Object.entries(PX_SRC).filter(([k]) => k !== 'pexels' || PX.keys.pexels || PX.src === 'pexels');
   const head = `<h2>תמונות</h2><div class="segs pxsrc" role="group" aria-label="מקור התמונות">${srcs.map(([k, v]) => `<button class="btn sm" data-act="pxSrc" data-arg="${k}" aria-pressed="${PX.src === k}">${v.name}<small>${PX.keys[k] ? 'מחובר' : v.tag}</small></button>`).join('')}</div>`;
@@ -3474,15 +3474,15 @@ if (IS_HTTP) {
 }
 function updInstallUi() { const b = $('#hInstall'); if (b) b.style.display = installEvt && !IS_APP ? '' : 'none'; }
 window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; updInstallUi(); });
-window.addEventListener('appinstalled', () => { installEvt = null; updInstallUi(); toast('משטח הותקן כאפליקציה. מעכשיו אפשר לפתוח אותו מתפריט התחל או מהסמל בשולחן העבודה.'); });
+window.addEventListener('appinstalled', () => { installEvt = null; updInstallUi(); toast('Canvas הותקן כאפליקציה. מעכשיו אפשר לפתוח אותו מתפריט התחל או מהסמל בשולחן העבודה.'); });
 A.installApp = async () => {
-  if (!installEvt) { toast(IS_HTTP ? 'אפשר להתקין דרך תפריט הדפדפן: ⋮ > "שמירה ושיתוף" > "התקנת הדף כאפליקציה" (ב־Edge: ••• > "אפליקציות").' : 'כדי להתקין, פתחו את משטח מהכתובת שלו באינטרנט ב־Chrome או ב־Edge.'); return; }
+  if (!installEvt) { toast(IS_HTTP ? 'אפשר להתקין דרך תפריט הדפדפן: ⋮ > "שמירה ושיתוף" > "התקנת הדף כאפליקציה" (ב־Edge: ••• > "אפליקציות").' : 'כדי להתקין, פתחו את Canvas מהכתובת שלו באינטרנט ב־Chrome או ב־Edge.'); return; }
   installEvt.prompt(); try { await installEvt.userChoice; } catch (e) { /* המשתמש סגר את החלון */ }
   installEvt = null; updInstallUi();
 };
 
 /* ---------- גרסה ועדכונים ---------- */
-const APP_VERSION = '1.10.0';
+const APP_VERSION = '1.10.1';
 const verNum = (v) => String(v).split('.').map((x) => +x || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 const UPD = { ver: null, files: null, dismissed: null, last: 0 };

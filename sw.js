@@ -1,5 +1,5 @@
-/* משטח: עובד גם בלי השרת המקומי, מהעותק השמור */
-const V = 'mishtach-v10';
+/* Canvas: עובד גם בלי השרת המקומי, מהעותק השמור */
+const V = 'mishtach-v11';
 const FONTS = 'mishtach-fonts';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/tabler.json'];
 
@@ -29,7 +29,7 @@ self.addEventListener('fetch', (e) => {
       const hit = await caches.match(key, { ignoreSearch: true });
       if (hit) return hit;
       const r = await net;
-      return r ? r.clone() : new Response('משטח לא זמין כרגע', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+      return r ? r.clone() : new Response('Canvas לא זמין כרגע', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
     })());
   } else if (/^fonts\.(googleapis|gstatic)\.com$/.test(u.hostname)) {
     e.respondWith((async () => {
