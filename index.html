@@ -210,6 +210,7 @@ details.paste{margin-top:8px}details.paste summary{cursor:pointer;font-size:13px
 .hdl{position:absolute;width:14px;height:14px;background:#fff;border:2px solid var(--blue);border-radius:3px;pointer-events:auto}
 .hdl.nw{left:-8px;top:-8px;cursor:nwse-resize}.hdl.ne{right:-8px;top:-8px;cursor:nesw-resize}
 .hdl.sw{left:-8px;bottom:-8px;cursor:nesw-resize}.hdl.se{right:-8px;bottom:-8px;cursor:nwse-resize}
+@media (pointer:coarse){#viewport{touch-action:none}.hdl::after{content:'';position:absolute;inset:-12px}.hdl:not(.side){width:20px;height:20px;border-radius:50%}.hdl.nw{left:-11px;top:-11px}.hdl.ne{right:-11px;top:-11px}.hdl.sw{left:-11px;bottom:-11px}.hdl.se{right:-11px;bottom:-11px}}
 .dims{position:absolute;top:calc(100% + 8px);left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;font-size:11px;padding:2px 7px;border-radius:5px;white-space:nowrap}
 .guide{position:absolute;background:#E4572E}
 .bottom{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 16px;border-top:1px solid var(--line);background:#fff}
@@ -1942,11 +1943,14 @@ $('#viewport').addEventListener('pointerdown', (ev) => {
   const vp = $('#viewport'), r = vp.getBoundingClientRect(), sbw = vp.offsetWidth - vp.clientWidth, sbh = vp.offsetHeight - vp.clientHeight;
   if (ev.clientX < r.left + sbw || ev.clientX > r.right - sbw || ev.clientY > r.bottom - sbh) return;
   ev.preventDefault(); vp.focus({ preventScroll: true });
+  if (ev.pointerType === 'touch') { drag = { mode: 'pan', cx: ev.clientX, cy: ev.clientY, sl: vp.scrollLeft, st: vp.scrollTop, moved: false }; vp.setPointerCapture(ev.pointerId); return; }
   drag = { mode: 'marq', p0: pt(ev), add: ev.shiftKey || ev.ctrlKey || ev.metaKey ? selIds() : [], moved: false };
   vp.setPointerCapture(ev.pointerId);
 });
 $('#viewport').addEventListener('pointermove', (ev) => {
-  if (!drag || drag.mode === 'guide') return; const p = pt(ev); const dx = p.x - drag.p0.x, dy = p.y - drag.p0.y;
+  if (!drag || drag.mode === 'guide') return;
+  if (drag.mode === 'pan') { const vx = ev.clientX - drag.cx, vy = ev.clientY - drag.cy; if (!drag.moved && Math.hypot(vx, vy) < 6) return; drag.moved = true; const vp = $('#viewport'); vp.scrollLeft = drag.sl - vx; vp.scrollTop = drag.st - vy; return; }
+  const p = pt(ev); const dx = p.x - drag.p0.x, dy = p.y - drag.p0.y;
   if (!drag.moved && Math.hypot(dx, dy) * S.zoom < 3) return; drag.moved = true;
   const th = 6 / S.zoom, useSnap = S.snap && !ev.altKey; let guides = [];
   if (drag.mode === 'marq') {
@@ -2022,6 +2026,7 @@ function scaleElBy(e, f, ox, oy, nx, ny) {
 }
 function endDrag() {
   if (!drag || drag.mode === 'guide') return; const d = drag; drag = null;
+  if (d.mode === 'pan') { if (!d.moved && (S.sel || S.ms.length)) { setSel([]); render(); } return; }
   if (d.mode === 'marq') {
     page().els.forEach((e) => { const n = nodeCache.get(e); if (n) n.classList.remove('mhit'); });
     if (!d.moved) { if (S.sel || S.ms.length) { setSel([]); render(); } else renderOverlay(); return; }
@@ -2033,6 +2038,42 @@ function endDrag() {
   if (d.cur) { const el = elById(d.id); if (el && el.t === 'group') d.cur.parts = scaleParts(el.parts, d.cur.w / el.w); if (el && el.t === 'table') d.cur.h = r1(tableH({ ...el, ...d.cur })); patchEl(d.id, d.cur); }
 }
 $('#viewport').addEventListener('pointerup', endDrag);
+/* מגע: שתי אצבעות מגדילות ומזיזות, לחיצה ארוכה על אלמנט פותחת את העריכה שלו */
+const TP = new Map(); let PZ = null, LP = null;
+function lpCancel() { if (LP) { clearTimeout(LP.t); LP = null; } }
+function vpScrollBase(vp) { return getComputedStyle(vp).direction === 'rtl' ? -(vp.scrollWidth - vp.clientWidth) : 0; }
+function dropDrag() {
+  const d = drag; if (!d) return; drag = null;
+  (d.ids || [d.id]).forEach((id) => { const e = elById(id); if (e) nodeCache.delete(e); });
+  page().els.forEach((e) => { const n = nodeCache.get(e); if (n) n.classList.remove('mhit'); });
+  renderPage(); renderOverlay();
+}
+$('#viewport').addEventListener('pointerdown', (ev) => {
+  if (ev.pointerType !== 'touch' || S.home) return;
+  TP.set(ev.pointerId, [ev.clientX, ev.clientY]);
+  if (TP.size === 1) {
+    const n = ev.target.closest('.el[data-id]');
+    if (n && !n.isContentEditable && !drawing()) LP = { id: n.dataset.id, x: ev.clientX, y: ev.clientY, t: setTimeout(() => {
+      const id = LP && LP.id; LP = null; if (!id || (drag && drag.moved) || TP.size !== 1) return;
+      drag = null; setSel([id]); render(); if (navigator.vibrate) navigator.vibrate(12); A.openProps();
+    }, 550) };
+    return;
+  }
+  if (TP.size !== 2 || drawing()) return;
+  ev.preventDefault(); ev.stopPropagation(); lpCancel(); dropDrag();
+  const vp = $('#viewport'), r = vp.getBoundingClientRect(), [a, b] = [...TP.values()];
+  PZ = { d0: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, z0: S.zoom, m0: [(a[0] + b[0]) / 2 - r.left, (a[1] + b[1]) / 2 - r.top], x0: vp.scrollLeft - vpScrollBase(vp), y0: vp.scrollTop };
+}, true);
+addEventListener('pointermove', (ev) => {
+  if (!TP.has(ev.pointerId)) return; TP.set(ev.pointerId, [ev.clientX, ev.clientY]);
+  if (LP && Math.hypot(ev.clientX - LP.x, ev.clientY - LP.y) > 10) lpCancel();
+  if (!PZ || TP.size < 2) return;
+  const vp = $('#viewport'), r = vp.getBoundingClientRect(), [a, b] = [...TP.values()];
+  const z = clamp(PZ.z0 * Math.hypot(a[0] - b[0], a[1] - b[1]) / PZ.d0, 0.05, 4), k = z / PZ.z0, m = [(a[0] + b[0]) / 2 - r.left, (a[1] + b[1]) / 2 - r.top];
+  S.fit = false; S.zoom = Math.round(z * 1000) / 1000; renderPage(); renderOverlay(); updZoomUi();
+  vp.scrollLeft = (PZ.x0 + PZ.m0[0]) * k - m[0] + vpScrollBase(vp); vp.scrollTop = (PZ.y0 + PZ.m0[1]) * k - m[1];
+}, true);
+['pointerup', 'pointercancel'].forEach((t) => addEventListener(t, (ev) => { if (!TP.delete(ev.pointerId)) return; lpCancel(); if (TP.size < 2) { if (PZ) { PZ = null; renderOverlay(); } } }, true));
 $('#viewport').addEventListener('pointercancel', endDrag);
 
 /* פעולות על הבחירה */
@@ -6481,7 +6522,7 @@ A.installApp = async () => {
 };
 
 /* ---------- גרסה ועדכונים ---------- */
-const APP_VERSION = '1.30.0';
+const APP_VERSION = '1.31.0';
 const verNum = (v) => String(v).split('.').map((x) => +x || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 const UPD = { ver: null, files: null, dismissed: null, last: 0 };
