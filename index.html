@@ -279,7 +279,7 @@ dialog h2{margin:0 0 6px;font-family:Rubik,"Segoe UI",sans-serif;font-size:20px}
 #home{position:fixed;inset:0;z-index:40;background:#fff;display:none;flex-direction:row}
 #home.on{display:flex}
 #hrail{width:84px;flex:0 0 84px;border-inline-end:1px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 6px;background:#fff}
-#hrail .hl{display:flex;align-items:center;justify-content:center;margin-bottom:8px}
+#hrail .hl{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;margin:0 0 8px}#hrail .hl .lname{font-size:14px;font-weight:800;letter-spacing:.2px}
 #hrail button,#hrail a{border:0;background:transparent;border-radius:12px;width:72px;padding:8px 2px 6px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;color:var(--ink);text-decoration:none}
 #hrail button:hover,#hrail a:hover{background:var(--soft)}
 #hrail button[aria-current=true]{background:#FCEBD0;font-weight:700}
@@ -382,7 +382,7 @@ dialog h2{margin:0 0 6px;font-family:Rubik,"Segoe UI",sans-serif;font-size:20px}
 <div id="upd" role="status" aria-live="polite"><span class="dot"></span><span>גרסה חדשה של Canvas מוכנה: <b id="updVer"></b></span><button class="btn primary sm" data-act="applyUpdate">רענון</button><button class="btn sm" data-act="laterUpdate">אחר כך</button></div>
 <div id="home" role="region" aria-label="דף הבית">
   <nav id="hrail" aria-label="ניווט בדף הבית">
-    <div class="hl logo" aria-hidden="true"><i><b></b></i></div>
+    <div class="hl logo"><i aria-hidden="true"><b></b></i><span class="lname">Canvas</span></div>
     <button data-act="newDesign"><span class="plus"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span>יצירה</button>
     <button data-act="hGo" data-arg="hTop" aria-current="true"><svg class="i" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7M5 10v10h5v-6h4v6h5V10"/></svg>דף הבית</button>
     <button data-act="hGo" data-arg="hContSec"><svg class="i" viewBox="0 0 24 24"><path d="M12 7v5l3 2"/><circle cx="12" cy="12" r="9"/></svg>להמשך</button>
@@ -3482,7 +3482,7 @@ A.installApp = async () => {
 };
 
 /* ---------- גרסה ועדכונים ---------- */
-const APP_VERSION = '1.10.1';
+const APP_VERSION = '1.10.2';
 const verNum = (v) => String(v).split('.').map((x) => +x || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 const UPD = { ver: null, files: null, dismissed: null, last: 0 };
