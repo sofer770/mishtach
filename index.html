@@ -428,6 +428,35 @@ dialog h2{margin:0 0 6px;font-family:Rubik,"Segoe UI",sans-serif;font-size:20px}
 .fshapes button{aspect-ratio:1/1;border:1px solid #E4E7EB;border-radius:8px;background:var(--soft);padding:3px}
 .fshapes button[aria-pressed=true]{outline:2px solid var(--blue)}
 .fshapes svg{width:100%;height:100%}
+
+/* ---------- תוסף נגישות ---------- */
+#a11yBtn{position:fixed;left:14px;bottom:14px;z-index:60;width:46px;height:46px;border-radius:50%;border:0;background:#1A5FD0;color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer}
+#a11yBtn:hover{background:#174FAD}#a11yBtn svg{width:28px;height:28px;fill:#fff;stroke:none}
+#a11yP{position:fixed;left:14px;bottom:70px;z-index:61;width:320px;max-height:calc(100vh - 90px);overflow:auto;background:#fff;border:2px solid #1A5FD0;border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.25);padding:14px;display:none;color:#111}
+#a11yP.on{display:block}
+#a11yP h2{font-size:18px;margin:0;flex:1}#a11yP .hd{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+#a11yP .sz{display:flex;align-items:center;gap:8px;margin:0 0 10px;background:#F1F5FF;border-radius:12px;padding:8px}
+#a11yP .sz b{flex:1;text-align:center;font-size:15px}
+#a11yP .sz button{width:44px;height:40px;border-radius:10px;border:1px solid #1A5FD0;background:#fff;font-weight:800;font-size:16px;color:#1A5FD0;cursor:pointer}
+#a11yP .ops{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#a11yP .ops button{border:1px solid #C9D3E6;background:#fff;border-radius:12px;padding:10px 6px;font-size:13px;font-weight:600;color:#111;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;min-height:74px}
+#a11yP .ops button svg{width:24px;height:24px;stroke:#1A5FD0;fill:none;stroke-width:2}
+#a11yP .ops button[aria-pressed=true]{background:#1A5FD0;color:#fff;border-color:#1A5FD0}#a11yP .ops button[aria-pressed=true] svg{stroke:#fff}
+#a11yP .ft{display:flex;gap:8px;margin-top:10px}#a11yP .ft button{flex:1;border-radius:10px;padding:9px;border:1px solid #C9D3E6;background:#F7F7F7;font-weight:700;cursor:pointer;color:#111}
+#a11yP .x{width:36px;height:36px;border-radius:8px;border:0;background:transparent;cursor:pointer;font-size:20px;color:#111}
+#a11yMag{position:fixed;z-index:70;pointer-events:none;background:#111;color:#FFEB3B;font:700 30px/1.3 Arial,Heebo,sans-serif;padding:10px 16px;border-radius:12px;max-width:70vw;display:none;box-shadow:0 8px 30px rgba(0,0,0,.35)}
+:root{--az:1}
+body.a-zoom header,body.a-zoom #rail,body.a-zoom #side,body.a-zoom #props,body.a-zoom #menu>*,body.a-zoom dialog,body.a-zoom #hrail,body.a-zoom #hpane,body.a-zoom #hmain,body.a-zoom #toast,body.a-zoom .ftool{zoom:var(--az)}
+body.a-hc{--ink:#000;--line:#333;--muted:#111;--soft:#EDEDED;--paper:#D9D9D9}
+body.a-hc :is(header,#rail,#side,#props,#menu,dialog,#home,#toast,.ftool) :is(button,input,select,textarea,.chip,.btn){border:1.5px solid #000!important}
+body.a-hc :is(header,#rail,#side,#props,#menu,dialog,#home,.ftool) :is(.note,small,p,label,h2,h3,h4,span:not(.ico)){color:#000!important;opacity:1!important}
+body.a-links :is(header,#rail,#side,#props,#menu,dialog,#home,#a11yP) a{text-decoration:underline!important;outline:2px solid #1A5FD0;outline-offset:2px;color:#0B3FA8!important}
+body.a-links :is(header,#rail,#side,#props,#menu,dialog,#home,.ftool) button{box-shadow:inset 0 0 0 1.5px #1A5FD0}
+body.a-focus *:focus-visible,body.a-focus *:focus{outline:4px solid #FF6B00!important;outline-offset:2px!important}
+body.a-font :is(header,#rail,#side,#props,#menu,dialog,#home,#toast,.ftool) :not([style*="font-family"]):not(.fname){font-family:Arial,Heebo,sans-serif!important;letter-spacing:.03em}
+body.a-space :is(header,#rail,#side,#props,#menu,dialog,#home,#toast,.ftool) *{line-height:1.6!important;word-spacing:.12em}
+body.a-still *,body.a-still *::before,body.a-still *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+body.a-cursor,body.a-cursor *{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' viewBox='0 0 24 24'%3E%3Cpath d='M4 2l15 11-7 1 4 8-3 1-4-8-5 5z' fill='%23000' stroke='%23fff' stroke-width='1.3'/%3E%3C/svg%3E") 4 2,auto!important}
 </style>
 <style id="print-style"></style>
 </head>
@@ -516,6 +545,9 @@ dialog h2{margin:0 0 6px;font-family:Rubik,"Segoe UI",sans-serif;font-size:20px}
   <aside id="props" aria-label="מאפיינים"></aside>
 </div>
 </div>
+<button id="a11yBtn" data-act="a11y" aria-haspopup="dialog" aria-controls="a11yP" aria-label="תפריט נגישות (Alt+A)" title="נגישות (Alt+A)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="4" r="2"/><path d="M4 7.5c2.6.8 5.3 1.2 8 1.2s5.4-.4 8-1.2l.5 1.9c-2 .6-4.1 1-6.2 1.2v3.2l2.2 7.4-1.9.6-2.1-6.6h-1l-2.1 6.6-1.9-.6 2.2-7.4v-3.2c-2.1-.2-4.2-.6-6.2-1.2z"/></svg></button>
+<div id="a11yP" role="dialog" aria-label="הגדרות נגישות"></div>
+<div id="a11yMag" aria-hidden="true"></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="menu" role="menu"></div>
 <div id="present" aria-label="מצב הצגה">
@@ -543,6 +575,7 @@ dialog h2{margin:0 0 6px;font-family:Rubik,"Segoe UI",sans-serif;font-size:20px}
     <tr><td>Ctrl+A</td><td>בחירת כל האלמנטים בדף</td></tr>
     <tr><td>Ctrl+G / Ctrl+Shift+G</td><td>קיבוץ ופירוק קבוצה</td></tr>
     <tr><td>Shift+R</td><td>סרגלים וקווי עזר</td></tr>
+    <tr><td>Alt+A</td><td>תפריט נגישות</td></tr>
     <tr><td>Alt בזמן גרירה</td><td>גרירה בלי הצמדה</td></tr>
     <tr><td>חצים (עם Shift: קפיצה גדולה)</td><td>הזזת האלמנט הנבחר</td></tr>
     <tr><td>Enter או לחיצה כפולה</td><td>עריכת טקסט</td></tr>
@@ -2420,6 +2453,51 @@ Object.assign(A, {
 IN.hSearch = (v) => { H.q = v; renderSearch(); renderHomeLists(); };
 $('#hmain').addEventListener('scroll', () => { if (H.pane) return; const ids = ['hTop', 'hContSec', 'hCatSec', 'hProjSec']; const top = $('#hmain').scrollTop + 120; let cur = 'hTop'; ids.forEach((id) => { if ($('#' + id).offsetTop <= top) cur = id; }); document.querySelectorAll('#hrail [data-act=hGo]').forEach((b) => b.setAttribute('aria-current', String(b.dataset.arg === cur))); }, { passive: true });
 
+
+/* ---------- תוסף נגישות לכבדי ראייה ---------- */
+const AX = Object.assign({ z: 1, hc: 0, links: 0, focus: 0, font: 0, space: 0, still: 0, cursor: 0, mag: 0, speak: 0 }, (() => { try { return JSON.parse(localStorage.getItem('mishtach:a11y')) || {}; } catch (e) { return {}; } })());
+const AX_OPS = [['hc', 'ניגודיות גבוהה', 'M12 3a9 9 0 1 0 0 18zM12 3a9 9 0 0 1 0 18'], ['mag', 'זכוכית מגדלת לטקסט', 'M10 4a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM14.5 14.5L20 20'], ['speak', 'הקראת טקסט בריחוף', 'M4 9v6h4l5 4V5L8 9zM16 8a5 5 0 0 1 0 8M18.5 5.5a9 9 0 0 1 0 13'], ['font', 'גופן קריא', 'M4 20L10 4h1l6 16M6.5 14h8'],
+  ['space', 'ריווח שורות ומילים', 'M8 6h12M8 12h12M8 18h12M3 4v16M1.5 6L3 4l1.5 2M1.5 18L3 20l1.5-2'], ['links', 'הדגשת קישורים וכפתורים', 'M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1'], ['focus', 'הדגשת מיקוד מקלדת', 'M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5M9 9h6v6H9z'], ['cursor', 'סמן עכבר גדול', 'M5 3l13 9-6 1 4 7-3 1-4-7-4 4z'], ['still', 'עצירת אנימציות', 'M6 4h4v16H6zM14 4h4v16h-4z']];
+function a11yApply() {
+  const b = document.body; b.classList.toggle('a-zoom', AX.z !== 1); document.documentElement.style.setProperty('--az', AX.z);
+  AX_OPS.forEach(([k]) => b.classList.toggle('a-' + k, !!AX[k]));
+  try { localStorage.setItem('mishtach:a11y', JSON.stringify(AX)); } catch (e) { /* לא חובה */ }
+  if (!AX.mag) $('#a11yMag').style.display = 'none'; if (!AX.speak && window.speechSynthesis) speechSynthesis.cancel();
+}
+function a11yHtml() {
+  return `<div class="hd"><h2>נגישות</h2><button class="x" data-act="a11y" aria-label="סגירת תפריט הנגישות" title="סגירה (Esc)">✕</button></div>
+    <div class="sz" role="group" aria-label="גודל הטקסט בממשק"><button data-act="a11yZ" data-arg="-1" aria-label="הקטנת טקסט">א-</button><b aria-live="polite">גודל טקסט: ${Math.round(AX.z * 100)}%</b><button data-act="a11yZ" data-arg="1" aria-label="הגדלת טקסט">א+</button></div>
+    <div class="ops">${AX_OPS.map(([k, l, d]) => `<button data-act="a11yT" data-arg="${k}" aria-pressed="${!!AX[k]}">${svg(d)}${l}</button>`).join('')}</div>
+    <div class="ft"><button data-act="a11yReset">איפוס הגדרות</button></div>
+    <p style="font-size:12px;margin:10px 0 0;color:#333">ההגדרות משנות את הממשק בלבד, לא את העיצוב עצמו, ונשמרות במחשב הזה. קיצור: Alt+A.</p>`;
+}
+const a11yRender = () => { $('#a11yP').innerHTML = a11yHtml(); };
+Object.assign(A, {
+  a11y: () => { const p = $('#a11yP'), on = !p.classList.contains('on'); if (on) a11yRender(); p.classList.toggle('on', on); $('#a11yBtn').setAttribute('aria-expanded', String(on)); if (on) setTimeout(() => { const f = p.querySelector('.sz button'); f && f.focus(); }, 30); else $('#a11yBtn').focus(); },
+  a11yZ: (d) => { const L = [1, 1.15, 1.3, 1.5, 1.75]; let i = L.indexOf(AX.z); if (i < 0) i = 0; i = Math.max(0, Math.min(L.length - 1, i + +d)); AX.z = L[i]; a11yApply(); a11yRender(); const b = $('#a11yP [data-arg="' + d + '"]'); b && b.focus(); },
+  a11yT: (k) => { AX[k] = AX[k] ? 0 : 1; a11yApply(); a11yRender(); const b = $('#a11yP [data-arg="' + k + '"]'); b && b.focus(); if (k === 'speak' && AX.speak) axSay('הקראת טקסט הופעלה'); },
+  a11yReset: () => { Object.assign(AX, { z: 1 }); AX_OPS.forEach(([k]) => { AX[k] = 0; }); a11yApply(); a11yRender(); toast('הגדרות הנגישות אופסו.'); }
+});
+function axText(t) {
+  const el = t && t.closest && t.closest('button,a,label,h1,h2,h3,h4,p,li,small,b,.note,.chip,input,select,textarea,[title],[aria-label]');
+  if (!el || el.closest('#a11yMag') || el.closest('.stage #page') ) return '';
+  const v = el.getAttribute('aria-label') || (el.matches('input,textarea') ? (el.value || el.placeholder || '') : el.innerText || el.getAttribute('title') || '');
+  return v.replace(/\s+/g, ' ').trim().slice(0, 140);
+}
+let axLast = '', axT = 0;
+function axSay(t) { if (!window.speechSynthesis || !t) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = /[א-ת]/.test(t) ? 'he-IL' : 'en-US'; u.rate = 0.95; speechSynthesis.speak(u); }
+document.addEventListener('mousemove', (ev) => {
+  if (!AX.mag && !AX.speak) return;
+  const t = axText(ev.target), m = $('#a11yMag');
+  if (AX.mag) { if (t) { m.textContent = t; m.style.display = 'block'; const r = m.getBoundingClientRect(); m.style.left = Math.max(8, Math.min(innerWidth - r.width - 8, ev.clientX - r.width / 2)) + 'px'; m.style.top = (ev.clientY + 28 + r.height > innerHeight ? ev.clientY - r.height - 18 : ev.clientY + 28) + 'px'; } else m.style.display = 'none'; }
+  if (AX.speak && t !== axLast) { axLast = t; clearTimeout(axT); if (t) axT = setTimeout(() => axSay(t), 450); }
+}, { passive: true });
+document.addEventListener('focusin', (ev) => { if (AX.speak) { const t = axText(ev.target); if (t) axSay(t); } });
+document.addEventListener('keydown', (ev) => {
+  if (ev.altKey && !ev.ctrlKey && !ev.metaKey && ev.code === 'KeyA') { ev.preventDefault(); ev.stopImmediatePropagation(); A.a11y(); return; }
+  if (ev.key === 'Escape' && $('#a11yP').classList.contains('on')) { ev.preventDefault(); ev.stopImmediatePropagation(); A.a11y(); }
+}, true);
+a11yApply();
 /* ---------- ספריית אלמנטים: צורות, קווים, אייקונים, איורים, מסגרות ---------- */
 function regPoly(n, ro, ri, rot = -90) {
   const m = ri ? n * 2 : n, pts = [];
@@ -3896,6 +3974,14 @@ function tBlock(c, P, F, x, w, al, z = 1) {
 }
 const tFit = (t, z, w) => Math.min(z, w / (Math.max(1, String(t || '').length) * 0.6));
 const dims = (U) => ({ W: U.w, H: U.h, tall: U.h / U.w > 1.2, wide: U.w / U.h > 1.3 });
+/* אינפוגרפיקה: כותרת, סמל (איור או צילום) ומספר שלב */
+function iHead(c, P, F, x, w, y0, z) {
+  const els = []; let y = y0;
+  tBlock({ k: c.k, t: c.t, s: c.s, ts: c.ts || 34 }, P, F, x, w, 'center', z).forEach(([h, fn]) => { els.push(...[].concat(fn(y)).filter(Boolean)); y += h + 8; });
+  return { els, y };
+}
+const iIco = (it, pm, x, y, d, P, c, i) => (pm ? [tC(x - 4, y - 4, d + 8, P[2], { op: 0.35 }), tPH(x, y, d, d, P[3], it[3] || c.ph, 'circle')] : [tC(x, y, d, P[3], { op: 0.6 }), tO(it[2], x + d * 0.14, y + d * 0.14, d * 0.72)]);
+const iNum = (i, x, y, d, P, F) => [tC(x, y, d, P[2]), tT(x, y + d * 0.17, d, String(i + 1), d * 0.52, onC(P[2], P), { wt: 800, f: F[0] })];
 const TSK = {
   center(c, P, F, U) {
     const { W, H, tall } = dims(U), m = W * 0.1, d = Math.min(W, H) * (tall ? 0.46 : 0.3);
@@ -3931,6 +4017,92 @@ const TSK = {
     if (wide) { const aw = W * 0.36, ax = W * 0.06; return [tC(-W * 0.08, H * 0.45, W * 0.4, P[3], { op: 0.35 }), tPH(ax, H * 0.08, aw, H * 0.84, P[3], c.ph, 'arch'), tO(c.o, ax + aw - d * 0.6, H * 0.92 - d * 0.8, d), ...tStack(tBlock(c, P, F, ax + aw + W * 0.06, W - ax - aw - W * 0.12, 'right'), 28, H - 28, 14)]; }
     const aw = W * (tall ? 0.74 : 0.52), ah = H * (tall ? 0.5 : 0.5), ax = (W - aw) / 2, ay = H * 0.06;
     return [tC(W * 0.55, -W * 0.15, W * 0.6, P[3], { op: 0.35 }), tPH(ax, ay, aw, ah, P[3], c.ph, 'arch'), tO(c.o, ax + aw - d * 0.55, ay + ah - d * 0.75, d), ...tStack(tBlock(c, P, F, W * 0.09, W * 0.82, 'center', tall ? 1.05 : 0.82), ay + ah + 16, H - 16, 10)];
+  },
+  /* אינפוגרפיקה: כל שלד מקבל pm=1 לגרסה עם צילומים (מסגרות שאפשר להחליף) */
+  infoSteps(c, P, F, U, pm) {
+    const { W, H, tall, wide } = dims(U), m = W * 0.08, z = tall ? 1.08 : wide ? 0.9 : 0.92, st = c.st || [], n = st.length || 1;
+    const hd = iHead(c, P, F, m, W - 2 * m, m * 0.7, z), out = [tC(W * 0.7, -W * 0.25, W * 0.55, P[3], { op: 0.35 }), ...hd.els];
+    const bot = H - m * 0.6 - (c.n ? 26 : 0);
+    if (wide) {
+      const cw = (W - 2 * m) / n, d = Math.min(cw * 0.56, (bot - hd.y) * 0.42), y0 = hd.y + 14;
+      out.push(tR(m + cw / 2, y0 + d / 2 - 1.5, W - 2 * m - cw, 3, P[2], 0, { op: 0.45 }));
+      st.forEach((it, i) => { const x = W - m - (i + 1) * cw, cx = x + (cw - d) / 2;
+        out.push(...iIco(it, pm, cx, y0, d, P, c, i), ...iNum(i, cx + d - 22, y0 - 4, 26, P, F),
+          tT(x + 6, y0 + d + 10, cw - 12, it[0], 15, P[1], { wt: 800, f: F[0], lh: 1.15 }), tT(x + 6, y0 + d + 12 + twH(it[0], 15, cw - 12, 1), cw - 12, it[1] || '', 11.5, P[1], { f: F[1], op: 0.75, lh: 1.3 })); });
+    } else {
+      const two = !tall && n >= 5, per = two ? Math.ceil(n / 2) : n, colW = two ? (W - 2 * m - 16) / 2 : W - 2 * m;
+      const rh = (bot - hd.y - 8) / per, d = Math.min(rh * 0.78, W * (tall ? 0.2 : two ? 0.13 : 0.15)), tw = colW - d - 18, ts = Math.min(18 * z, rh * 0.3), ds = Math.min(13.5 * z, rh * 0.22);
+      st.forEach((it, i) => { const col = two ? Math.floor(i / per) : 0, r = i - col * per, x0 = W - m - col * (colW + 16), y = hd.y + 8 + r * rh, iy = y + (rh - d) / 2, ix = x0 - d, mx = x0 - colW;
+        if (r < per - 1 && i < n - 1) out.push(tR(ix + d / 2 - 1.5, iy + d, 3, rh - d, P[2], 0, { op: 0.45 }));
+        const th = twH(it[0], ts, tw, 1), dh = it[1] ? twH(it[1], ds, tw) : 0, ty = y + (rh - th - dh - 4) / 2;
+        out.push(...iIco(it, pm, ix, iy, d, P, c, i), ...iNum(i, ix - 6, iy - 4, Math.max(20, d * 0.34), P, F),
+          tT(mx, ty, tw, it[0], ts, P[1], { al: 'right', wt: 800, f: F[0], lh: 1.15 }), it[1] ? tT(mx, ty + th + 4, tw, it[1], ds, P[1], { al: 'right', f: F[1], op: 0.75, lh: 1.3 }) : null); });
+    }
+    if (c.n) out.push(tT(m, H - m * 0.6 - 18, W - 2 * m, c.n, 12, P[1], { op: 0.6, f: F[1] }));
+    return out;
+  },
+  infoGrid(c, P, F, U, pm) {
+    const { W, H, tall, wide } = dims(U), m = W * 0.07, z = tall ? 1.05 : 0.9, st = c.st || [], n = st.length || 1;
+    const hd = iHead(c, P, F, m, W - 2 * m, m * 0.7, z), out = [tD('dots', W - 86, 12, 70, 70, P[2], { op: 0.3 }), ...hd.els];
+    const cols = wide ? Math.min(n, n > 4 ? 3 : n) : !tall && n > 4 ? 3 : 2, rows = Math.ceil(n / cols), g = 12, bot = H - m * 0.6 - (c.n ? 24 : 0);
+    const cw = (W - 2 * m - g * (cols - 1)) / cols, ch = (bot - hd.y - 10 - g * (rows - 1)) / rows;
+    st.forEach((it, i) => { const r = Math.floor(i / cols), k = i % cols, x = W - m - (k + 1) * cw - k * g, y = hd.y + 10 + r * (ch + g);
+      const ts = Math.min(16 * z, ch * 0.13), ds = Math.min(12 * z, ch * 0.1), th = twH(it[0], ts, cw - 16, 1), dh = it[1] ? twH(it[1], ds, cw - 16) : 0, txt = th + dh + 6;
+      if (pm) { const ph = Math.max(30, ch - txt - 18); out.push(tR(x, y, cw, ch, P[3], 16, { op: 0.45 }), tPH(x + 6, y + 6, cw - 12, ph, P[3], it[3] || c.ph, 'round')); out.push(tT(x + 8, y + ph + 12, cw - 16, it[0], ts, P[1], { wt: 800, f: F[0], lh: 1.15 }), it[1] ? tT(x + 8, y + ph + 14 + th, cw - 16, it[1], ds, P[1], { f: F[1], op: 0.75, lh: 1.25 }) : null); }
+      else { const d = Math.min(cw * 0.5, ch - txt - 22); out.push(tR(x, y, cw, ch, P[3], 16, { op: i % 2 ? 0.55 : 0.28 }), tO(it[2], x + (cw - d) / 2, y + 10, d), tT(x + 8, y + d + 16, cw - 16, it[0], ts, P[1], { wt: 800, f: F[0], lh: 1.15 }), it[1] ? tT(x + 8, y + d + 18 + th, cw - 16, it[1], ds, P[1], { f: F[1], op: 0.75, lh: 1.25 }) : null); } });
+    if (c.n) out.push(tT(m, H - m * 0.6 - 16, W - 2 * m, c.n, 12, P[1], { op: 0.6, f: F[1] }));
+    return out;
+  },
+  infoTimeline(c, P, F, U, pm) {
+    const { W, H, tall, wide } = dims(U), m = W * 0.07, z = tall ? 1.05 : 0.9, st = c.st || [], n = st.length || 1;
+    const hd = iHead(c, P, F, m, W - 2 * m, m * 0.7, z), out = [tC(-W * 0.2, H * 0.6, W * 0.55, P[3], { op: 0.3 }), ...hd.els], bot = H - m * 0.6 - (c.n ? 24 : 0);
+    if (wide) {
+      const cw = (W - 2 * m) / n, ly = hd.y + (bot - hd.y) / 2, d = Math.min(cw * 0.5, (bot - hd.y) * 0.3);
+      out.push(tR(m, ly - 2, W - 2 * m, 4, P[2], 2));
+      st.forEach((it, i) => { const x = W - m - (i + 1) * cw, up = i % 2 === 0, cx = x + cw / 2;
+        out.push(tC(cx - 9, ly - 9, 18, P[2]), tC(cx - 4, ly - 4, 8, P[0]));
+        const ic = iIco(it, pm, cx - d / 2, up ? ly - 18 - d : ly + 18, d, P, c, i);
+        const ty = up ? ly + 20 : ly - 20 - 16 - twH(it[1] || '', 11, cw - 10);
+        out.push(...ic, tT(x + 5, ty, cw - 10, it[0], 15, P[2], { wt: 800, f: F[0] }), tT(x + 5, ty + 19, cw - 10, it[1] || '', 11, P[1], { f: F[1], op: 0.8, lh: 1.25 })); });
+    } else {
+      const rh = (bot - hd.y - 6) / n, lx = W / 2, d = Math.min(rh * 0.74, W * 0.2), tw = W / 2 - m - 22, ts = Math.min(16 * z, rh * 0.26), ds = Math.min(12.5 * z, rh * 0.2);
+      out.push(tR(lx - 2, hd.y + 6, 4, bot - hd.y - 10, P[2], 2));
+      st.forEach((it, i) => { const y = hd.y + 6 + i * rh, cy = y + rh / 2, right = i % 2 === 0;
+        out.push(tC(lx - 9, cy - 9, 18, P[2]), tC(lx - 4, cy - 4, 8, P[0]));
+        const th = twH(it[0], ts, tw, 1), dh = it[1] ? twH(it[1], ds, tw) : 0, ty = cy - (th + dh + 4) / 2, tx = right ? lx + 22 : m;
+        out.push(tT(tx, ty, tw, it[0], ts, P[2], { al: right ? 'right' : 'left', wt: 800, f: F[0], lh: 1.15 }), it[1] ? tT(tx, ty + th + 4, tw, it[1], ds, P[1], { al: right ? 'right' : 'left', f: F[1], op: 0.8, lh: 1.25 }) : null,
+          ...iIco(it, pm, right ? lx - 22 - d : lx + 22, cy - d / 2, d, P, c, i)); });
+    }
+    if (c.n) out.push(tT(m, H - m * 0.6 - 16, W - 2 * m, c.n, 12, P[1], { op: 0.6, f: F[1] }));
+    return out;
+  },
+  infoStats(c, P, F, U, pm) {
+    const { W, H, tall, wide } = dims(U), m = W * 0.07, z = tall ? 1.05 : 0.9, st = c.st || [], n = st.length || 1;
+    const bgEls = pm ? [tPH(0, 0, W, H * (tall ? 0.34 : 0.4), P[3], c.ph), tR(0, 0, W, H * (tall ? 0.34 : 0.4), '#000000', 0, { op: 0.45 })] : [tC(W * 0.62, -W * 0.2, W * 0.6, P[3], { op: 0.45 })];
+    const Q = pm ? ['#FFFFFF', '#FFFFFF', P[3], P[3], P[4]] : P;
+    const hd = iHead(c, Q, F, m, W - 2 * m, m * 0.7, z), out = [...bgEls, ...hd.els];
+    const top = pm ? H * (tall ? 0.34 : 0.4) + 16 : hd.y + 10, cols = wide ? n : 2, rows = Math.ceil(n / cols), g = 12, bot = H - m * 0.6 - (c.n ? 24 : 0);
+    const cw = (W - 2 * m - g * (cols - 1)) / cols, ch = (bot - top - g * (rows - 1)) / rows;
+    st.forEach((it, i) => { const r = Math.floor(i / cols), k = i % cols, x = W - m - (k + 1) * cw - k * g, y = top + r * (ch + g);
+      const d = Math.min(ch * 0.3, cw * 0.3), bs = Math.min(38 * z, ch * 0.28, cw / Math.max(2, String(it[0]).length) * 1.6), ds = Math.min(12.5 * z, ch * 0.12);
+      out.push(tR(x, y, cw, ch, i % 3 === 0 ? P[2] : P[3], 18, { op: i % 3 === 0 ? 0.14 : 0.45 }), tO(it[2], x + cw - d - 8, y + 8, d),
+        tT(x + 10, y + ch * 0.36, cw - 20, it[0], bs, P[2], { wt: 800, f: F[0] }), tT(x + 10, y + ch * 0.36 + bs * 1.25 + 4, cw - 20, it[1] || '', ds, P[1], { f: F[1], op: 0.8, lh: 1.25 })); });
+    if (c.n) out.push(tT(m, H - m * 0.6 - 16, W - 2 * m, c.n, 12, P[1], { op: 0.6, f: F[1] }));
+    return out;
+  },
+  infoCompare(c, P, F, U, pm) {
+    const { W, H, tall, wide } = dims(U), m = W * 0.07, z = tall ? 1.05 : 0.9, cm = c.cm || [], g = W * 0.06;
+    const hd = iHead(c, P, F, m, W - 2 * m, m * 0.7, z), out = [...hd.els], bot = H - m * 0.6 - (c.n ? 24 : 0);
+    const cw = (W - 2 * m - g) / 2, top = hd.y + 10, colH = bot - top, cols = [P[2], P[4]];
+    cm.slice(0, 2).forEach((col, k) => { const x = k === 0 ? W - m - cw : m, cc = cols[k];
+      out.push(tR(x, top, cw, colH, cc, 18, { op: 0.1 }), tR(x, top, cw, 40 * z, cc, 18), tT(x + 6, top + 9 * z, cw - 12, col[0], 18 * z, onC(cc, P), { wt: 800, f: F[0] }));
+      const ih = Math.min(colH * (pm ? 0.36 : 0.28), cw * (pm ? 0.75 : 0.55)), iy = top + 40 * z + 10;
+      if (pm) out.push(tPH(x + 8, iy, cw - 16, ih, P[3], col[2] || c.ph, 'round')); else out.push(tO(col[1], x + (cw - ih) / 2, iy, ih));
+      const items = col[3] || [], ly = iy + ih + 10, lh = (top + colH - 8 - ly) / Math.max(1, items.length), fs = Math.min(13.5 * z, lh * 0.42);
+      items.forEach((t, j) => out.push(tC(x + cw - 22, ly + j * lh + lh / 2 - 5, 10, cc), tT(x + 8, ly + j * lh + lh / 2 - fs * 0.65, cw - 38, t, fs, P[1], { al: 'right', f: F[1], wt: 500, lh: 1.2 }))); });
+    const vd = Math.min(46, g * 1.6); out.push(tC((W - vd) / 2, top + colH * 0.42, vd, P[1]), tT((W - vd) / 2, top + colH * 0.42 + vd * 0.27, vd, 'VS', vd * 0.36, P[0], { wt: 800, f: F[0] }));
+    if (c.n) out.push(tT(m, H - m * 0.6 - 16, W - 2 * m, c.n, 12, P[1], { op: 0.6, f: F[1] }));
+    return out;
   },
   quote(c, P, F, U) {
     const { W, H, tall } = dims(U), m = W * 0.11, d = Math.min(W, H) * 0.2, z = tall ? 1.15 : 1;
@@ -4281,10 +4453,32 @@ const TTOP = [
   ['מדע וסביבה', 'חוג מדעים', 'photoTop', 'טק', 0, 'qs', { k: 'מדע לילדים', t: 'ניסויים מדהימים', s: 'גילאי 7-11', o: 'test_tube', ph: 'kids science experiment' }],
   ['מדע וסביבה', 'חיסכון באנרגיה', 'center', 'הדרים', 0, 'qs', { k: 'טיפ ירוק', t: 'כבו את האור', s: 'חוסכים בחשמל ושומרים על הסביבה', o: 'light_bulb' }],
   ['מדע וסביבה', 'תצפית כוכבים', 'dark', 'לילה', 2, 'qs', { k: 'תצפית', t: 'לילה של כוכבים', s: '[מקום] · 21:00', o: 'telescope' }],
-  ['מדע וסביבה', 'הרצאה מדעית', 'event', 'טק', 0, 'qsw', { k: 'הרצאה', t: 'המוח המופלא', s: '[מקום] · 19:00', day: '20', mon: 'מרץ', o: 'brain' }]
+  ['מדע וסביבה', 'הרצאה מדעית', 'event', 'טק', 0, 'qsw', { k: 'הרצאה', t: 'המוח המופלא', s: '[מקום] · 19:00', day: '20', mon: 'מרץ', o: 'brain' }],
+  ['אינפוגרפיקה', 'שגרת בוקר בריאה', 'infoSteps', 'תה ירוק', 0, 'qsaw', { k: 'אינפוגרפיקה', t: 'שגרת בוקר בריאה', s: '5 הרגלים קטנים שמשנים את היום', ph: 'morning healthy routine', n: '[שם העסק] · [אתר]', st: [['כוס מים פושרים', 'מעירה את מערכת העיכול', 'droplet'], ['מתיחות קלות', '5 דקות של תנועה עדינה', 'person_in_lotus_position'], ['ארוחת בוקר מזינה', 'פירות, אגוזים ודגנים מלאים', 'bowl_with_spoon'], ['אור שמש', '10 דקות בחוץ, בלי מסכים', 'sun'], ['תכנון היום', '3 משימות חשובות בלבד', 'spiral_notepad']] }],
+  ['אינפוגרפיקה', '5 צעדים לשינה טובה', 'infoSteps', 'לילה', 1, 'qsaw', { k: 'מדריך קצר', t: '5 צעדים לשינה טובה', s: 'כך תתעוררו רעננים יותר', ph: 'bedroom sleep calm', st: [['שעה קבועה', 'הולכים לישון באותה שעה', 'alarm_clock'], ['בלי מסכים', 'שעה לפני השינה', 'mobile_phone'], ['חדר חשוך וקריר', 'כ-19 עד 21 מעלות', 'crescent_moon'], ['ארוחה קלה', 'לפחות 3 שעות לפני', 'green_salad'], ['נשימות עמוקות', '4 שניות שאיפה, 6 נשיפה', 'wind_face']] }],
+  ['אינפוגרפיקה', 'איך מכינים שייק ירוק', 'infoSteps', 'רענן', 3, 'qsaw', { k: 'מתכון בשלבים', t: 'שייק ירוק ב-4 שלבים', s: 'מוכן תוך 5 דקות', ph: 'green smoothie', st: [['עלים ירוקים', 'חופן תרד או קייל', 'leafy_green'], ['פרי מתוק', 'בננה או תפוח ירוק', 'banana'], ['נוזל', 'כוס מים או חלב שקדים', 'glass_of_milk'], ['טוחנים ומגישים', 'דקה בבלנדר ולשתות מיד', 'cup_with_straw']] }],
+  ['אינפוגרפיקה', '6 מזונות עשירים בברזל', 'infoGrid', 'אדמה', 0, 'qsaw', { k: 'תזונה', t: '6 מזונות עשירים בברזל', s: 'מהצומח, לכל יום', ph: 'healthy food ingredients', st: [['עדשים', 'קטניה מזינה ומשביעה', 'beans'], ['תרד', 'עדיף עם מעט לימון', 'leafy_green'], ['טחינה', 'משומשום מלא', 'jar'], ['זרעי דלעת', 'חופן ביום', 'chestnut'], ['חומוס', 'קטניה ישראלית קלאסית', 'bowl_with_spoon'], ['קינואה', 'דגן עשיר בחלבון', 'cooked_rice']] }],
+  ['אינפוגרפיקה', 'צמחי תבלין ויתרונותיהם', 'infoGrid', 'יער ירוק', 2, 'qsa', { k: 'מהגינה למטבח', t: 'צמחי תבלין ויתרונותיהם', ph: 'fresh herbs', st: [['נענע', 'מרעננת ומרגיעה את הבטן', 'herb'], ['בזיליקום', 'ארומטי ועשיר בנוגדי חמצון', 'potted_plant'], ['פטרוזיליה', 'עשירה בוויטמין C', 'leafy_green'], ['ג׳ינג׳ר', 'מחמם ומסייע לעיכול', 'ginger_root'], ['כורכום', 'צבע זהוב וטעם עמוק', 'sun'], ['רוזמרין', 'ריח מעורר ומרענן', 'evergreen_tree']] }],
+  ['אינפוגרפיקה', 'מה לאכול בכל עונה', 'infoGrid', 'הדרים', 0, 'qsaw', { k: 'לפי העונה', t: 'מה לאכול בכל עונה', s: 'פירות וירקות בשיא הטעם', ph: 'seasonal fruits vegetables', st: [['אביב', 'תותים, אפונה, ארטישוק', 'strawberry'], ['קיץ', 'אבטיח, ענבים, תירס', 'watermelon'], ['סתיו', 'רימונים, תמרים, דלעת', 'jack_o_lantern'], ['חורף', 'הדרים, כרובית, סלק', 'tangerine']] }],
+  ['אינפוגרפיקה', 'מסלול הטיפול בקליניקה', 'infoTimeline', 'ספא', 3, 'qsaw', { k: 'איך זה עובד', t: 'מסלול הטיפול שלנו', s: 'מהפגישה הראשונה ועד התוצאה', ph: 'wellness consultation', n: '[שם הקליניקה] · [טלפון]', st: [['פגישת היכרות', 'שיחה פתוחה על הצרכים שלך', 'handshake'], ['אבחון', 'הערכה מקיפה ומקצועית', 'clipboard'], ['תוכנית אישית', 'תזונה, תנועה והרגלים', 'spiral_notepad'], ['ליווי ומעקב', 'פגישות המשך והתאמות', 'calendar']] }],
+  ['אינפוגרפיקה', 'הסיפור שלנו', 'infoTimeline', 'כחול לבן', 0, 'qsaw', { k: 'ציר זמן', t: 'הסיפור שלנו', s: 'מרעיון קטן לעסק מצליח', ph: 'business team office', st: [['2012', 'הרעיון נולד במטבח', 'light_bulb'], ['2015', 'פתחנו את הסניף הראשון', 'house'], ['2019', 'הצוות גדל ל-20 עובדים', 'busts_in_silhouette'], ['2024', 'משלוחים לכל הארץ', 'delivery_truck'], ['היום', 'אלפי לקוחות מרוצים', 'trophy']] }],
+  ['אינפוגרפיקה', 'שלבי ההנבטה', 'infoTimeline', 'תה ירוק', 1, 'qsa', { k: 'מדריך מעשי', t: 'איך מנביטים בבית', s: 'נבטים טריים תוך 3 ימים', ph: 'sprouts seeds', st: [['השריה', '8 עד 12 שעות במים', 'droplet'], ['סינון', 'שוטפים ומסננים היטב', 'potable_water'], ['שטיפה', 'פעמיים ביום', 'sweat_droplets'], ['נבטים מוכנים', 'אחרי 2 עד 3 ימים', 'seedling']] }],
+  ['אינפוגרפיקה', 'תהליך העבודה', 'infoSteps', 'טק', 0, 'qsaw', { k: 'תהליך העבודה', t: 'איך אנחנו עובדים', s: 'פשוט, שקוף ומהיר', ph: 'team working', st: [['שיחת היכרות', 'מבינים מה אתם צריכים', 'telephone_receiver'], ['הצעה מסודרת', 'מחיר ולוחות זמנים', 'page_facing_up'], ['ביצוע', 'עדכונים לאורך הדרך', 'gear'], ['מסירה', 'בדיקה משותפת ושביעות רצון', 'check_mark_button']] }],
+  ['אינפוגרפיקה', 'איך להתחיל לרוץ', 'infoSteps', 'תפוז', 1, 'qsaw', { k: 'כושר', t: 'מתחילים לרוץ', s: 'תוכנית ל-4 שבועות', ph: 'running outdoor', st: [['שבוע 1', 'הליכה מהירה 20 דקות', 'person_walking'], ['שבוע 2', 'דקה ריצה, 2 דקות הליכה', 'running_shoe'], ['שבוע 3', '3 דקות ריצה, דקה הליכה', 'person_running'], ['שבוע 4', '20 דקות ריצה רצופה', 'trophy']] }],
+  ['אינפוגרפיקה', 'טיפים לשתייה נכונה', 'infoGrid', 'חוף', 3, 'qsaw', { k: 'שתו מים', t: 'טיפים לשתייה נכונה', ph: 'glass water', st: [['בקבוק קבוע', 'שיהיה תמיד בהישג יד', 'potable_water'], ['כוס עם כל ארוחה', 'הרגל קל לזכור', 'fork_and_knife'], ['טעם טבעי', 'לימון, נענע או מלפפון', 'lemon'], ['תזכורת', 'כל שעה, בטלפון', 'alarm_clock']] }],
+  ['אינפוגרפיקה', 'חיסכון באנרגיה בבית', 'infoGrid', 'רענן', 0, 'qsaw', { k: 'סביבה', t: 'חוסכים באנרגיה בבית', ph: 'solar energy home', st: [['נורות LED', 'עד 80% פחות חשמל', 'light_bulb'], ['מזגן על 24', 'נוח וחסכוני', 'thermometer'], ['ניתוק מכשירים', 'גם במצב המתנה הם צורכים', 'electric_plug'], ['דוד שמש', 'מים חמים בחינם', 'sun'], ['כביסה קרה', 'נקי באותה מידה', 'soap'], ['אור יום', 'פותחים תריסים', 'window']] }],
+  ['אינפוגרפיקה', 'הדרך להצלחה בלימודים', 'infoSteps', 'לבנדר', 0, 'qsaw', { k: 'למידה', t: 'הדרך להצלחה בלימודים', ph: 'student studying', st: [['מטרה ברורה', 'מה רוצים להשיג', 'bullseye'], ['לוח זמנים', 'שעות קבועות ללמידה', 'calendar'], ['הפסקות קצרות', '5 דקות כל 25 דקות', 'hourglass_done'], ['חזרה ותרגול', 'שאלות ממבחנים קודמים', 'pencil']] }],
+  ['אינפוגרפיקה', 'מים בגוף במספרים', 'infoStats', 'ים תיכון', 0, 'qsaw', { k: 'הידעת?', t: 'מים בגוף במספרים', ph: 'water drops', st: [['60%', 'מגוף האדם הוא מים', 'droplet'], ['73%', 'מהמוח עשוי ממים', 'brain'], ['8', 'כוסות ביום, בממוצע', 'cup_with_straw'], ['3', 'ימים בלבד אפשר בלי מים', 'hourglass_done']] }],
+  ['אינפוגרפיקה', 'העסק במספרים', 'infoStats', 'טק', 0, 'qsaw', { k: 'שנה בסיכום', t: 'העסק שלנו במספרים', ph: 'business team', n: '[שם העסק]', st: [['1,200', 'לקוחות מרוצים', 'busts_in_silhouette'], ['15', 'שנות ניסיון', 'calendar'], ['98%', 'שביעות רצון', 'star'], ['24/7', 'זמינות ושירות', 'telephone_receiver']] }],
+  ['אינפוגרפיקה', 'שינה במספרים', 'infoStats', 'לילה', 1, 'qsa', { k: 'הידעת?', t: 'שינה במספרים', ph: 'sleeping bedroom', st: [['7-9', 'שעות שינה מומלצות למבוגרים', 'bed'], ['1/3', 'מהחיים אנחנו ישנים', 'crescent_moon'], ['90', 'דקות נמשך מחזור שינה', 'alarm_clock'], ['20', 'דקות, תנומה אידיאלית', 'zzz']] }],
+  ['אינפוגרפיקה', 'פעילות גופנית במספרים', 'infoStats', 'תפוז', 3, 'qsaw', { k: 'כושר', t: 'כמה זז ביום?', ph: 'fitness exercise', st: [['150', 'דקות פעילות בשבוע', 'person_running'], ['10,000', 'צעדים ביום', 'footprints'], ['2', 'אימוני כוח בשבוע', 'flexed_biceps'], ['30', 'דקות הליכה ביום', 'person_walking']] }],
+  ['אינפוגרפיקה', 'סוכר לבן מול תמרים', 'infoCompare', 'קרם קפה', 0, 'qsaw', { k: 'השוואה', t: 'סוכר לבן מול תמרים', ph: 'dates fruit', cm: [['תמרים', 'palm_tree', 'dates fruit', ['סיבים תזונתיים', 'מינרלים טבעיים', 'מתיקות מלאה ועשירה', 'משביע לאורך זמן']], ['סוכר לבן', 'candy', 'white sugar', ['קלוריות ריקות', 'בלי סיבים', 'עלייה מהירה בסוכר', 'רעב חוזר מהר']]] }],
+  ['אינפוגרפיקה', 'מזון מעובד מול מזון מלא', 'infoCompare', 'יער ירוק', 1, 'qsaw', { k: 'השוואה', t: 'מזון מלא מול מזון מעובד', ph: 'whole food', cm: [['מזון מלא', 'green_apple', 'fresh vegetables', ['רכיב אחד ברור', 'עשיר בוויטמינים', 'סיבים טבעיים', 'משביע ומזין']], ['מזון מעובד', 'french_fries', 'fast food', ['רשימת רכיבים ארוכה', 'תוספות וחומרים משמרים', 'עשיר בסוכר ומלח', 'פחות משביע']]] }],
+  ['אינפוגרפיקה', 'קפה מול תה ירוק', 'infoCompare', 'תה ירוק', 2, 'qsaw', { k: 'השוואה', t: 'קפה מול תה ירוק', ph: 'coffee tea', cm: [['תה ירוק', 'teacup_without_handle', 'green tea', ['ערנות רגועה', 'פחות קפאין', 'נוגדי חמצון', 'עדין לקיבה']], ['קפה', 'hot_beverage', 'coffee cup', ['ערנות מהירה', 'יותר קפאין', 'טעם עשיר', 'עלול להעיר בלילה']]] }],
+  ['אינפוגרפיקה', 'עבודה מהבית מול משרד', 'infoCompare', 'כחול לבן', 3, 'qsaw', { k: 'השוואה', t: 'עבודה מהבית מול משרד', ph: 'home office', cm: [['מהבית', 'house', 'home office laptop', ['בלי פקקים', 'גמישות בשעות', 'שקט ומיקוד', 'פחות מפגשים']], ['מהמשרד', 'office_building', 'modern office', ['עבודת צוות', 'הפרדה בין בית לעבודה', 'ציוד מלא', 'זמן נסיעה']]] }]
 ];
 const TPH_Q = {"השקת מוצר": "product launch box", "שעות פתיחה": "cafe open sign", "מבצע 50%": "shopping woman bags", "בלאק פריידי": "shopping sale store", "קופון הנחה": "gift shopping", "משלוח חינם": "delivery boxes", "שאלות נפוצות": "customer service desk", "דרושים": "team meeting office", "תודה לעוקבים": "happy friends smartphone", "עדכון חשוב": "laptop desk work", "אחד פלוס אחד": "shopping bags", "הגרלה": "gift boxes", "כנס": "conference audience", "ערב הרצאות": "lecture audience", "וובינר": "laptop video call", "מסיבה": "party friends", "יום הולדת": "birthday cake candles", "הזמנה לחתונה": "wedding flowers", "בר מצווה": "celebration family", "ברוך הבא": "newborn baby", "מזל טוב": "celebration confetti", "יריד אמנים": "craft market", "סדנה": "workshop people table", "שנה טובה": "apples honey", "חג סוכות שמח": "sukkah", "חנוכה שמח": "hanukkah candles", "פורים שמח": "carnival masks", "חג פסח שמח": "spring table setting", "יום העצמאות": "israel flag", "שבת שלום": "challah bread", "שבוע טוב": "sunset sky", "יום האם": "mother daughter", "שבועות": "wheat field", "שנה אזרחית": "fireworks night", "ציטוט: צעד אחד": "footpath forest", "ציטוט: הדרך": "road mountains", "ציטוט: שינוי": "butterfly flower", "ציטוט: אמונה": "sunrise sea", "ציטוט: בוקר": "morning coffee window", "טיפים ללמידה": "student studying books", "חזרה ללימודים": "school supplies", "שיעורים פרטיים": "tutor student", "עובדה מעניינת": "library books", "חידון": "question mark chalkboard", "תפריט יומי": "restaurant table food", "מתכון": "cooking kitchen vegetables", "ארוחת בוקר": "breakfast table", "משלוחים": "food delivery", "אימון בבית": "home workout", "אתגר 30 יום": "running shoes", "מרתון": "marathon runners", "טיפ בריאות": "healthy food vegetables", "נשימה": "meditation nature", "קוסמטיקה": "cosmetics skincare", "טיפים לטיסה": "airport travel", "אפליקציה חדשה": "smartphone app hand", "מה חדש": "laptop workspace", "טיפ טכנולוגי": "laptop keyboard", "חוג לילדים": "kids painting", "קייטנת קיץ": "children summer camp", "אבד כלב": "dog portrait", "וטרינר": "veterinarian dog", "פודקאסט": "podcast microphone", "הקרנת סרט": "cinema popcorn", "מועדון קריאה": "reading book coffee", "מתנדבים": "volunteers", "תרומה": "charity hands", "אסיפת דיירים": "apartment building", "יעדים לשנה": "notebook planning desk", "רשימת מטלות": "planner notebook", "תודה": "thank you flowers", "ספירה לאחור": "clock", "שאלה לעוקבים": "smartphone woman", "פוסט ברוכים הבאים": "welcome door", "מבצע השקה": "store opening", "ייעוץ חינם": "consultation meeting", "למה לבחור בנו": "handshake business", "תהליך העבודה": "team working", "נתון מרשים": "business chart", "חגיגת יום הולדת לעסק": "balloons celebration", "שותפות חדשה": "handshake", "תודה ללקוחות": "happy customer shop", "כרטיס ביקור דיגיטלי": "businesswoman portrait", "עדכון מחירים": "shop counter", "סוף עונה": "clothing store sale", "מבצע חגים": "gifts christmas lights", "מחיר מיוחד": "shopping", "מכירה מוקדמת": "shopping bags woman", "מתנה בקנייה": "gift box ribbon", "יום אחד בלבד": "shopping street", "חבר מביא חבר": "friends together", "סייל קיץ": "summer beach", "יש לנו הכרזה": "megaphone", "הודעה חשובה": "desk notebook", "תודה על 10K": "celebration confetti", "לייב הערב": "smartphone filming", "החלק כדי לראות": "smartphone hand", "שמרו את הפוסט": "smartphone coffee", "בית פתוח": "house exterior", "נמכר!": "house keys", "טיפים לקונים": "new home couple", "פרויקט חדש": "modern building", "כנס מקצועי": "conference speaker", "ערב התרמה": "gala dinner", "הרצאה": "lecture hall speaker", "פסטיבל": "music festival crowd", "יריד אוכל": "street food market", "מפגש נטוורקינג": "networking people", "הקרנת סרט בפארק": "outdoor cinema", "תערוכת אמנות": "art gallery", "יום הולדת 30": "birthday party", "מסיבת רווקות": "friends party women", "ברית": "newborn baby", "סיום לימודים": "graduation caps", "מסיבת הפתעה": "surprise party balloons", "גיל מצווה": "celebration family", "דרושים מתנדבים": "volunteers", "תרומת דם": "blood donation", "איסוף בגדים": "clothes donation", "תודה לתורמים": "charity", "ערב קהילתי": "community gathering", "אימוץ גינה": "community garden", "פתיחת שנת לימודים": "classroom", "קורס אונליין": "online learning laptop", "שיעורי אנגלית": "english books", "מועד אחרון להרשמה": "calendar", "מילה בשבוע": "dictionary", "טיפים למבחן": "student exam", "יום פתוח במכללה": "university campus", "סדנת כתיבה": "writing notebook pen", "תעודת הוקרה": "award trophy", "סוכות": "sukkah", "חנוכה": "hanukkah menorah", "פורים": "carnival costume", "פסח": "matzah", "יום ירושלים": "jerusalem old city", "ראש חודש": "new moon sky", "שנה אזרחית חדשה": "fireworks", "ציטוט על התמדה": "mountain climber", "ציטוט על אומץ": "lion", "ציטוט על שמחה": "sunflowers", "תזכורת יומית": "morning sunlight", "ציטוט על חברות": "friends sunset", "אישור חיובי": "flowers sunlight", "פיצה": "pizza", "מאפייה": "bakery bread", "סושי": "sushi", "גלידה": "ice cream", "משלוחי פירות": "fruit basket", "תפריט עסקי": "restaurant lunch", "מתכון השבוע": "cooking kitchen", "אימון פילאטיס": "pilates", "אתגר צעדים": "walking shoes", "ליגת כדורגל": "soccer ball field", "מאמן אישי": "personal trainer gym", "טניס": "tennis court", "רכיבה על אופניים": "cycling road", "שתו מים": "glass water", "שינה טובה": "bedroom sleep", "יום ללא סוכר": "fresh fruit", "בדיקה שנתית": "doctor stethoscope", "יוגה בפארק": "yoga park", "מניקור": "manicure", "מספרה": "barber shop", "טיפוח עור": "skincare", "מכירת יד שנייה": "vintage clothes", "תכשיטים בעבודת יד": "handmade jewelry", "רשימת ציוד": "backpack travel gear", "טיסה": "airplane sky", "קמפינג": "camping tent", "עדכון אבטחה": "computer security", "קיצורי מקלדת": "keyboard", "תיקון מחשבים": "computer repair", "גרסה חדשה": "laptop", "משחקי מחשב": "gaming controller", "הפעלה לילדים": "children playing", "לוח מטלות": "kids chores", "הולדת אחות": "newborn baby", "קייטנת חורף": "kids winter", "טיפים לכלבים": "dog park", "פנסיון לכלבים": "dogs playing", "מופע חי": "live concert", "שיעורי פסנתר": "piano", "ערב שירה": "guitar singing", "רשימת יעדים": "notebook goals", "הודעת מעבר דירה": "moving boxes", "תודה למורה": "teacher classroom", "יומן הכרת תודה": "journal writing", "מתכון של סבתא": "grandmother cooking", "צמחי בית": "house plants", "שיפוצים": "home renovation", "ניקיון לפסח": "cleaning home", "סידור הבית": "tidy living room", "מוסך": "car mechanic", "שיעורי נהיגה": "driving car", "נסיעה בטוחה": "car road", "אופניים חשמליים": "electric bike", "הסעות": "bus", "ייעוץ פיננסי": "financial advisor", "החזרי מס": "calculator documents", "טיפים לחיסכון": "piggy bank", "ביטוח רכב": "car", "רואה חשבון": "accountant desk", "דוח שנתי": "business report", "מחזור": "recycling", "עובדה מדעית": "science laboratory", "חיסכון באנרגיה": "solar panels", "תצפית כוכבים": "night sky stars", "הרצאה מדעית": "science lecture"};
-const CAT_PH = { 'עסקים ושיווק': 'business office', 'מבצעים': 'shopping bags', 'רשתות חברתיות': 'smartphone lifestyle', 'נדל״ן': 'modern house', 'אירועים': 'event crowd', 'ימי הולדת ושמחות': 'celebration party', 'קהילה ועמותות': 'volunteers community', 'חינוך וקורסים': 'classroom students', 'חגים': 'festive table', 'ציטוטים והשראה': 'nature landscape', 'אוכל ומסעדות': 'food table', 'כושר וספורט': 'fitness workout', 'בריאות ואיכות חיים': 'healthy lifestyle', 'אופנה ויופי': 'fashion', 'טיולים ונופש': 'travel landscape', 'טכנולוגיה': 'technology laptop', 'ילדים ומשפחה': 'family kids', 'בעלי חיים': 'pets', 'מוזיקה ותרבות': 'concert music', 'אישי': 'desk notebook', 'בית ועיצוב': 'home interior', 'רכב ותחבורה': 'car road', 'כספים וביטוח': 'finance', 'מדע וסביבה': 'science nature' };
+const CAT_PH = { 'אינפוגרפיקה': 'healthy lifestyle', 'עסקים ושיווק': 'business office', 'מבצעים': 'shopping bags', 'רשתות חברתיות': 'smartphone lifestyle', 'נדל״ן': 'modern house', 'אירועים': 'event crowd', 'ימי הולדת ושמחות': 'celebration party', 'קהילה ועמותות': 'volunteers community', 'חינוך וקורסים': 'classroom students', 'חגים': 'festive table', 'ציטוטים והשראה': 'nature landscape', 'אוכל ומסעדות': 'food table', 'כושר וספורט': 'fitness workout', 'בריאות ואיכות חיים': 'healthy lifestyle', 'אופנה ויופי': 'fashion', 'טיולים ונופש': 'travel landscape', 'טכנולוגיה': 'technology laptop', 'ילדים ומשפחה': 'family kids', 'בעלי חיים': 'pets', 'מוזיקה ותרבות': 'concert music', 'אישי': 'desk notebook', 'בית ועיצוב': 'home interior', 'רכב ותחבורה': 'car road', 'כספים וביטוח': 'finance', 'מדע וסביבה': 'science nature' };
 const tHash = (t) => [...t].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7);
 /* גרסאות: כל נושא מקבל 5 גרסאות (פריסה, פלטה וגופנים שונים) */
 function tplAdapt(c, sk, cat, name) {
@@ -4297,9 +4491,13 @@ function tplAdapt(c, sk, cat, name) {
   if (c.day && sk !== 'event') o.d = (c.d ? c.d + '\n' : '') + c.day + ' ב' + (c.mon || '');
   return o;
 }
-const PHOTO_SK = ['photoTop', 'photoFull', 'circle', 'testimonial', 'photoCard', 'photoArch'];
+const INFO_SK = ['infoSteps', 'infoGrid', 'infoTimeline', 'infoStats', 'infoCompare'];
+INFO_SK.forEach((k) => { TSK[k + 'P'] = (c, P, F, U) => TSK[k](c, P, F, U, 1); });
+const PHOTO_SK = ['photoTop', 'photoFull', 'circle', 'testimonial', 'photoCard', 'photoArch', ...INFO_SK.map((k) => k + 'P')];
 function tplPools(c, sk) {
   if (sk === 'beforeAfter') return ['beforeAfter', 'beforeAfter', 'beforeAfter', 'beforeAfter'];
+  if (INFO_SK.includes(sk)) { const fam = c.cm ? ['infoCompare'] : c.num || sk === 'infoStats' ? ['infoStats', 'infoGrid'] : ['infoSteps', 'infoGrid', 'infoTimeline'], o = fam.filter((x) => x !== sk), a = o[0] || sk, b = o[1] || a;
+    return [sk + 'P', a, a + 'P', b + 'P']; }
   const h = tHash(sk + (c.t || '') + (c.q || '')), ph = ['photoCard', 'photoFull', 'photoArch', 'photoTop'].filter((x) => x !== sk), r = [];
     for (let i = 0; r.length < 3; i++) { const x = ph[(h + i) % ph.length]; if (!r.includes(x)) r.push(x); }
     const alt = c.i ? 'list' : c.b ? (sk === 'sale' ? 'big' : 'sale') : c.q ? (sk === 'quote' ? 'circle' : 'quote') : c.day ? 'band' : ['card', 'band', 'circle', 'dark'][h % 4];
@@ -4957,7 +5155,7 @@ A.installApp = async () => {
 };
 
 /* ---------- גרסה ועדכונים ---------- */
-const APP_VERSION = '1.18.0';
+const APP_VERSION = '1.19.0';
 const verNum = (v) => String(v).split('.').map((x) => +x || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 const UPD = { ver: null, files: null, dismissed: null, last: 0 };
