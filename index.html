@@ -418,7 +418,7 @@ dialog h2{margin:0 0 6px;font-family:Rubik,"Segoe UI",sans-serif;font-size:20px}
   #mctx .fsz{min-width:30px;text-align:center;font-size:13px;font-weight:700}
   #mctx .fnt{max-width:110px;overflow:hidden;text-overflow:ellipsis;background:var(--soft)}
   #mctx svg.i{width:18px;height:18px}
-  body.mob #a11yBtn{width:40px;height:40px;bottom:calc(84px + env(safe-area-inset-bottom));left:10px}
+  body.mob #a11yBtn{width:40px;height:40px;bottom:var(--a11yB,calc(84px + env(safe-area-inset-bottom)));left:10px}
   body.mob #a11yBtn svg{width:24px;height:24px}
   body.msSide #a11yBtn,body.msProps #a11yBtn,body.hmOpen #a11yBtn{display:none!important}
   body.mob #home.on~#a11yBtn{display:flex;bottom:calc(78px + env(safe-area-inset-bottom))}
@@ -7031,6 +7031,13 @@ function tourMaybe() { if (localStorage.getItem('canvas:tour') || TR.i >= 0 || S
 
 function hRailSet(on) { $('#home').classList.toggle('rx', on); const b = document.querySelector('#hrail .hptog'); if (!b) return; b.setAttribute('aria-expanded', String(on)); b.title = on ? 'צמצום התפריט' : 'פתיחת התפריט המלא'; b.querySelector('.hpl').textContent = on ? 'צמצום' : 'תפריט'; }
 try { hRailSet(localStorage.getItem('canvas:hrail') === '1'); } catch (e) {}
+/* כפתור הנגישות בעורך בטלפון: תמיד מעל אזור הדפים שבתחתית, כדי שלא יסתיר כפתורים */
+function a11yPos() {
+  if (!MOB.matches) return; const b = document.querySelector('.stage .bottom'); if (!b || !b.offsetHeight) return;
+  document.documentElement.style.setProperty('--a11yB', Math.round(innerHeight - b.getBoundingClientRect().top + 10) + 'px');
+}
+if (window.ResizeObserver) { const ro = new ResizeObserver(() => a11yPos()); ['.stage .bottom', '#rail'].forEach((q) => { const n = document.querySelector(q); if (n) ro.observe(n); }); }
+window.addEventListener('resize', a11yPos); setTimeout(a11yPos, 500);
 /* סרגל הכלים בעורך בטלפון: 4 כלים ראשיים ו"עוד" */
 const RAIL_MAIN = ['templates', 'text', 'photos', 'uploads'];
 function railMoreClose() { const m = $('#rmsheet'); if (!m || !m.classList.contains('on')) return; m.classList.remove('on'); document.body.classList.remove('rmOpen'); const b = document.querySelector('#rail .rmore'); if (b) b.setAttribute('aria-expanded', 'false'); }
@@ -7335,7 +7342,7 @@ async function plHome() {
 }
 
 /* ---------- גרסה ועדכונים ---------- */
-const APP_VERSION = '1.40.2';
+const APP_VERSION = '1.40.3';
 const verNum = (v) => String(v).split('.').map((x) => +x || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 const UPD = { ver: null, files: null, dismissed: null, last: 0 };
