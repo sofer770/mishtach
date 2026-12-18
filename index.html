@@ -51,7 +51,7 @@ dialog>h2{padding-inline-end:44px}dialog>.dx{z-index:2}
 .gitem:hover{background:var(--soft)}.gitem b{display:block;font-size:15px}.gitem small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px;line-height:1.45}
 .gback{margin-bottom:8px}.gtitle{font-size:19px;margin:4px 0}.gdesc{color:var(--muted);margin:0 0 8px;line-height:1.55}
 .gsteps{padding-inline-start:22px;line-height:1.75;margin:6px 0 10px}.gsteps li{margin-bottom:6px}
-.gtip{background:#FCEBD0;border-radius:10px;padding:8px 12px;line-height:1.55;margin:0 0 12px}
+.gdtip{background:#FCEBD0;border-radius:10px;padding:8px 12px;line-height:1.55;margin:0 0 12px}
 @media (max-width:760px){#dlgGuide{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border-radius:0;margin:0;padding:calc(16px + env(safe-area-inset-top)) 14px calc(12px + env(safe-area-inset-bottom))}#dlgGuide>.dx{top:calc(10px + env(safe-area-inset-top))}}
 .hlpulse{position:relative;animation:hlp 1.1s ease-out 3;outline:3px solid #F2A541;outline-offset:2px;border-radius:10px}
 @keyframes hlp{0%{box-shadow:0 0 0 0 rgba(242,165,65,.75)}100%{box-shadow:0 0 0 16px rgba(242,165,65,0)}}
@@ -6718,7 +6718,7 @@ const GUIDES = [
   { id: 'tpl', c: 'start', t: 'עבודה עם תבניות', k: 'תבנית תבניות קטגוריה מוכן עיצוב מוכן', d: 'מאות עיצובים מוכנים בעברית. בוחרים תבנית ומחליפים בה טקסטים ותמונות.',
     s: ['פותחים את לשונית <b>תבניות</b>.', 'לוחצים על <b>קטגוריות</b> ובוחרים נושא, או מחפשים במילים.', 'לחיצה על תבנית מחליפה את הדף הנוכחי. לחיצה על <b>+</b> מוסיפה אותה כדף חדש.', 'מחליפים טקסט בלחיצה כפולה, ותמונה בבחירה ואז <b>החלפה</b>.'], tip: 'התחרטתם? Ctrl+Z מחזיר את הדף הקודם.', show: { tab: 'templates' } },
   { id: 'save', c: 'start', t: 'שמירה, פרויקטים וגיבוי', k: 'שמירה שמור פרויקטים העיצובים שלי תיקייה גיבוי קובץ פתיחה', d: 'כל שינוי נשמר אוטומטית במחשב שלכם. אין צורך ללחוץ "שמירה".',
-    s: ['כל העיצובים נמצאים בדף הבית תחת <b>הפרויקטים שלי</b>, או בתפריט <b>קובץ</b> ← <b>העיצובים שלי</b>.', 'לגיבוי ולהעברה בין מחשבים: <b>קובץ</b> ← <b>בחירת תיקיית עבודה…</b>. מעכשיו כל עיצוב נשמר גם כקובץ בתיקייה (למשל בתיקייה של Google Drive במחשב).', 'לשמירת עותק בודד: <b>קובץ</b> ← <b>שמירה לקובץ</b> (Ctrl+S), ולפתיחה: <b>פתיחת קובץ עיצוב…</b>'], tip: 'אל תמחקו את "נתוני האתר" של הדפדפן: שם נשמרים העיצובים.', show: { menu: 'file' } },
+    s: ['כל העיצובים נמצאים בדף הבית תחת <b>הפרויקטים שלי</b>, או בתפריט <b>קובץ</b> ← <b>העיצובים שלי</b>.', 'לגיבוי ולהעברה בין מחשבים: <b>קובץ</b> ← <b>בחירת תיקיית עבודה…</b> מעכשיו כל עיצוב נשמר גם כקובץ בתיקייה (למשל בתיקייה של Google Drive במחשב).', 'לשמירת עותק בודד: <b>קובץ</b> ← <b>שמירה לקובץ</b> (Ctrl+S), ולפתיחה: <b>פתיחת קובץ עיצוב…</b>'], tip: 'אל תמחקו את "נתוני האתר" של הדפדפן: שם נשמרים העיצובים.', show: { menu: 'file' } },
   { id: 'undo', c: 'start', t: 'ביטול פעולה והיסטוריית גרסאות', k: 'ביטול חזרה טעות undo גרסה גרסאות שחזור היסטוריה', d: 'כל פעולה אפשר לבטל, וכל 10 דקות של עבודה נשמרת גרסה שאפשר לחזור אליה.',
     s: ['ביטול הפעולה האחרונה: Ctrl+Z, או החץ המעוגל בכותרת העליונה.', 'לחזרה לגרסה ישנה יותר: <b>קובץ</b> ← <b>היסטוריית גרסאות…</b>', 'ליד כל גרסה: <b>שחזור</b> מחזיר את העיצוב אליה, ו<b>כעותק</b> פותח אותה כעיצוב חדש.', 'לפני שינוי גדול כדאי ללחוץ <b>שמירת גרסה עכשיו</b>.'], show: { act: 'verOpen' } },
   { id: 'install', c: 'start', t: 'התקנה כאפליקציה', k: 'התקנה אפליקציה מסך הבית סמל שולחן עבודה', d: 'אפשר להתקין את Canvas כאפליקציה עם סמל משלה, במחשב ובטלפון.',
@@ -6819,7 +6819,7 @@ function guideRender() {
     body.innerHTML = `<button class="btn sm gback" data-act="guideBack">${svg('M9 6l6 6-6 6')}כל המדריכים</button>
       <h3 class="gtitle">${esc(g.t)}</h3><p class="gdesc">${g.d}</p>
       ${g.keys ? `<table class="keys">${$('#dlgHelp table.keys').innerHTML}</table>` : `<ol class="gsteps">${g.s.map((x) => `<li>${x}</li>`).join('')}</ol>`}
-      ${g.tip ? `<p class="gtip"><b>טיפ:</b> ${g.tip}</p>` : ''}
+      ${g.tip ? `<p class="gdtip"><b>טיפ:</b> ${g.tip}</p>` : ''}
       ${g.show ? `<button class="btn primary" data-act="guideShow" data-arg="${g.id}">${svg('M12 5c-7 0-10 7-10 7s3 7 10 7 10-7 10-7-3-7-10-7zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z')}הראה לי</button>` : ''}`;
     body.scrollTop = 0; return;
   }
@@ -6854,7 +6854,7 @@ function addDlgX(d) { if (d.querySelector(':scope > .dx')) return; const b = doc
 document.querySelectorAll('dialog').forEach(addDlgX);
 
 /* ---------- גרסה ועדכונים ---------- */
-const APP_VERSION = '1.36.0';
+const APP_VERSION = '1.36.1';
 const verNum = (v) => String(v).split('.').map((x) => +x || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 const UPD = { ver: null, files: null, dismissed: null, last: 0 };
