@@ -429,7 +429,7 @@ dialog h2{margin:0 0 6px;font-family:Rubik,"Segoe UI",sans-serif;font-size:20px}
 #home.on{display:flex}
 #hrail{width:84px;flex:0 0 84px;border-inline-end:1px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 6px;background:#fff;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin}#hrail>*{flex-shrink:0}
 #hrail .hl{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;margin:0 0 4px}
-@media (min-width:761px) and (max-height:760px){#home.rx #hrail>button{padding:5px 12px}#home.rx #hrail .hcred{display:none}}
+@media (min-width:761px) and (max-height:780px){#home.rx #hrail>button{padding:5px 12px}#home.rx #hrail .hl{margin:0 0 2px}#home.rx #hrail .logo .lmark{width:34px;height:34px}}
 #hrail .hmore,#hmsheet{display:none}#hrail .hl .lname{font-size:14px;font-weight:800;letter-spacing:.2px}
 #hrail button,#hrail a{border:0;background:transparent;border-radius:12px;width:72px;padding:6px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;color:var(--ink);text-decoration:none}
 #hrail button:hover,#hrail a:hover{background:var(--soft)}
@@ -526,7 +526,10 @@ dialog h2{margin:0 0 6px;font-family:Rubik,"Segoe UI",sans-serif;font-size:20px}
   #home:not(.rx) #hrail>:not(.hptog,.hl,[data-act=help],#hInstall,span,.hcred,.hadm){display:none!important}
   #home:not(.rx) #hrail>.hl{margin-bottom:10px}
   #home.rx #hrail{width:200px;flex-basis:200px;align-items:stretch;padding:10px 10px}
-  #home.rx #hrail>button,#home.rx #hrail>a:not(.hadm){width:auto;flex-direction:row;justify-content:flex-start;gap:10px;padding:8px 12px;font-size:14px}
+  #home.rx #hrail>button,#home.rx #hrail>a:not(.hadm){width:auto;flex-direction:row;justify-content:flex-start;gap:12px;padding:7px 12px;font-size:16.5px}
+  #home.rx #hrail>button svg.i{width:22px;height:22px}#home.rx #hrail .hptog .hpl{font-size:15px}
+  #home.rx #hrail>span:not(.plus,.ver){flex:0 0 1px!important;background:var(--line);margin:8px 6px}
+  #home.rx #hrail .hcred{font-size:11px;margin-top:10px}#home.rx #hrail .hcred a{font-size:10.5px}#home.rx #hrail .ver{font-size:12px}#home.rx #hrail .hadm{font-size:12px;margin-bottom:6px}
   #home.rx #hrail .hptog{width:auto!important;flex-direction:row!important;justify-content:center!important;padding:9px 12px!important}
   #home.rx #hrail .plus{width:28px;height:28px}#home.rx #hrail .plus svg{width:16px;height:16px}
   #home.rx #hrail .hl{flex-direction:row;margin:2px 0 8px}#home.rx #hrail .hcred{width:auto;text-align:center}#home.rx #hrail .ver,#home.rx #hrail .hadm{text-align:center;align-self:center}
@@ -7163,7 +7166,7 @@ async function plHome() {
 }
 
 /* ---------- גרסה ועדכונים ---------- */
-const APP_VERSION = '1.39.2';
+const APP_VERSION = '1.39.3';
 const verNum = (v) => String(v).split('.').map((x) => +x || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 const UPD = { ver: null, files: null, dismissed: null, last: 0 };
