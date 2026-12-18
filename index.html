@@ -102,6 +102,7 @@ dialog>h2{padding-inline-end:44px}
 body.brushing #page,body.brushing #page *{cursor:copy!important}
 #dlgIos ol{padding-inline-start:22px;line-height:1.9;margin:10px 0}#dlgIos .shr{display:inline-flex;vertical-align:-4px;width:22px;height:22px;color:#1A5FD0}
 header{display:flex;flex-wrap:nowrap;align-items:center;gap:8px;padding:8px 14px;min-width:0;background:#fff;border-bottom:1px solid var(--line)}
+button.logo,button.mbrand{border:0;background:none;color:inherit;font:inherit;cursor:pointer;padding:0;border-radius:10px}#hrail .hl[aria-current],#hrail .hl:hover{background:transparent!important;font-weight:inherit}button.logo:hover{opacity:.85}
 .logo{display:flex;align-items:center;gap:8px;font-family:Rubik,"Segoe UI",sans-serif;font-weight:800;font-size:21px;margin-inline-end:6px}
 .logo i{width:30px;height:30px;border-radius:9px;background:var(--ink);display:inline-flex;align-items:center;justify-content:center}
 .logo i b{width:14px;height:14px;border-radius:4px;background:var(--amber);transform:rotate(12deg)}
@@ -113,6 +114,7 @@ header .titlebox{display:flex;align-items:center;gap:6px;min-width:0;flex:0 1 au
 header>.btn,header>.split,header .hmenu,header .logo{flex:none}
 @media (max-width:1400px){#dkind{display:none}}
 @media (max-width:1250px){#status{display:none}header .hl{display:none}header .hmenu .hbtn{padding:0 9px}}
+@media (max-width:760px){header .hbtn.icon[data-act=showHome]{width:44px;height:44px;flex:none}header .hbtn.icon[data-act=showHome] svg{width:28px;height:28px}header .logo .lmark{width:36px!important;height:36px!important}}
 @media (max-width:980px){header .bl{display:none}header .logo{font-size:0;margin:0}header .logo i{font-size:initial}header .logo .lmark{width:30px;height:30px}}
 @media (max-width:760px){header .split{display:none}header{gap:4px;padding:8px}}
 @media (max-width:520px){#bUndo,#bRedo{display:none}}
@@ -398,7 +400,11 @@ dialog h2{margin:0 0 6px;font-family:Rubik,"Segoe UI",sans-serif;font-size:20px}
   #props .xclose{top:30px}
   nav.rail{order:4;width:auto;flex:0 0 auto;flex-direction:row;overflow-x:auto;overflow-y:hidden;padding:5px 6px calc(5px + env(safe-area-inset-bottom));gap:2px;scrollbar-width:none}
   nav.rail::-webkit-scrollbar{display:none}
-  .rail button{flex:0 0 62px;font-size:11px;padding:6px 2px 5px}
+  .rail button{flex:1 1 0;min-width:0;font-size:11px;padding:6px 2px 5px}
+  nav.rail{overflow:visible}nav.rail>.rm{display:none!important}.app nav.rail>.rmore{display:flex}
+  #rmsheet.on{display:block;position:fixed;inset-inline:8px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:70;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 10px 34px rgba(31,41,51,.22);padding:8px}
+  #rmsheet .hmg{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}#rmsheet button{border:0;background:transparent;border-radius:12px;padding:10px 2px;display:flex;flex-direction:column;align-items:center;gap:5px;font:inherit;font-size:12.5px;color:var(--ink)}#rmsheet button:active,#rmsheet button[aria-pressed=true]{background:var(--soft)}
+  body.rmOpen #a11yBtn{display:none!important}
   body.msSide .stage .bottom,body.msProps .stage .bottom{display:none}
   .bbar>:is(#bNotes,[data-act=animOpen],[data-arg=dur],#zoomRange,[data-act=help],[data-act=fullscreen]){display:none}
   .bottom{padding:4px 8px}
@@ -432,7 +438,7 @@ dialog h2{margin:0 0 6px;font-family:Rubik,"Segoe UI",sans-serif;font-size:20px}
 #hrail{width:84px;flex:0 0 84px;border-inline-end:1px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 6px;background:#fff;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin}#hrail>*{flex-shrink:0}
 #hrail .hl{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;margin:0 0 4px}
 @media (min-width:761px) and (max-height:780px){#home.rx #hrail>button{padding:5px 12px}#home.rx #hrail .hl{margin:0 0 2px}#home.rx #hrail .logo .lmark{width:34px;height:34px}}
-#hrail .hmore,#hmsheet{display:none}#hrail .hl .lname{font-size:14px;font-weight:800;letter-spacing:.2px}
+#hrail .hmore,#hmsheet,nav.rail>.rmore,#rmsheet{display:none}#hrail .hl .lname{font-size:14px;font-weight:800;letter-spacing:.2px}
 #hrail button,#hrail a{border:0;background:transparent;border-radius:12px;width:72px;padding:6px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;color:var(--ink);text-decoration:none}
 #hrail button:hover,#hrail a:hover{background:var(--soft)}
 #hrail button[aria-current=true]{background:#FCEBD0;font-weight:700}
@@ -633,7 +639,7 @@ body.a-cursor,body.a-cursor *{cursor:url("data:image/svg+xml,%3Csvg xmlns='http:
 <div id="home" role="region" aria-label="דף הבית">
   <nav id="hrail" aria-label="ניווט בדף הבית">
     <button class="hptog" data-act="hRail" aria-expanded="false" title="פתיחת התפריט המלא"><svg class="i" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span class="hpl">תפריט</span></button>
-    <div class="hl logo"><img src="icons/logo-mark.png" alt="" class="lmark"><span class="lname">Canvas</span></div>
+    <button class="hl logo" data-act="hGo" data-arg="hTop" title="לראש דף הבית" aria-label="Canvas, לראש דף הבית"><img src="icons/logo-mark.png" alt="" class="lmark"><span class="lname">Canvas</span></button>
     <button data-act="newDesign"><span class="plus"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span>יצירה</button>
     <button data-act="hGo" data-arg="hTop" aria-current="true"><svg class="i" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7M5 10v10h5v-6h4v6h5V10"/></svg>דף הבית</button>
     <button class="hx" data-act="hGo" data-arg="hContSec"><svg class="i" viewBox="0 0 24 24"><path d="M12 7v5l3 2"/><circle cx="12" cy="12" r="9"/></svg>להמשך</button>
@@ -657,7 +663,7 @@ body.a-cursor,body.a-cursor *{cursor:url("data:image/svg+xml,%3Csvg xmlns='http:
     <div class="hcred">נוצר ע"י יאיר גלעדי ©<br>"המרכז לבריאות טבעית"<br><a href="https://el-habriut.co.il" target="_blank" rel="noopener">https://el-habriut.co.il</a></div>
   </aside>
   <div id="hmain">
-    <div class="mbrand"><img src="icons/logo-mark.png" alt="" width="30" height="30">Canvas</div>
+    <button class="mbrand" data-act="hGo" data-arg="hTop" aria-label="Canvas, לראש דף הבית"><img src="icons/logo-mark.png" alt="" width="30" height="30">Canvas</button>
     <div class="hhero" id="hTop">
       <h1>מה <em>נעצב</em> היום?</h1>
       <label class="hsearch"><svg class="i" viewBox="0 0 24 24" style="width:24px;height:24px;color:var(--muted)"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span class="sr">חיפוש</span><input id="hq" data-in="hSearch" placeholder="חיפוש מידה, סוג עיצוב או עיצוב שלך" autocomplete="off"></label>
@@ -675,7 +681,7 @@ body.a-cursor,body.a-cursor *{cursor:url("data:image/svg+xml,%3Csvg xmlns='http:
 <div class="app">
 <header>
   <button class="hbtn icon" data-act="showHome" aria-label="דף הבית" title="דף הבית"><svg class="i" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7M5 10v10h5v-6h4v6h5V10"/></svg></button>
-  <div class="logo"><img src="icons/logo-mark.png" alt="" class="lmark">Canvas</div>
+  <button class="logo" data-act="showHome" title="לדף הבית" aria-label="Canvas, לדף הבית"><img src="icons/logo-mark.png" alt="" class="lmark">Canvas</button>
   <nav class="hmenu" aria-label="תפריט ראשי">
     <button class="hbtn" data-act="menu" data-arg="file" aria-haspopup="menu" aria-expanded="false">קובץ</button>
     <button class="hbtn" data-act="openResize" title="שינוי גודל"><svg class="i" viewBox="0 0 24 24"><path d="M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6"/></svg><span class="hl">שינוי גודל</span></button>
@@ -696,6 +702,7 @@ body.a-cursor,body.a-cursor *{cursor:url("data:image/svg+xml,%3Csvg xmlns='http:
 </header>
 <div class="main">
   <nav class="rail" id="rail" aria-label="כלים"></nav>
+  <div id="rmsheet" role="menu" aria-label="עוד כלים"></div>
   <aside id="side"></aside>
   <section class="stage" aria-label="אזור העבודה">
     <div id="mctx" role="toolbar" aria-label="כלים לאלמנט שנבחר"></div>
@@ -1534,7 +1541,8 @@ function render() {
   $('#bUndo').disabled = !S.past.length; $('#bRedo').disabled = !S.future.length;
   if (MOB.matches && S._lastTab !== undefined && S.tab !== S._lastTab) S.mSheet = 'side';
   S._lastTab = S.tab; mobSync();
-  $('#rail').innerHTML = TABS.map(([k, l]) => `<button data-act="tab" data-arg="${k}" aria-pressed="${S.tab === k && (!MOB.matches || S.mSheet === 'side')}">${svg(ICONS[k])}${l}</button>`).join('');
+  $('#rail').innerHTML = TABS.map(([k, l]) => `<button${RAIL_MAIN.includes(k) ? '' : ' class="rm"'} data-act="tab" data-arg="${k}" aria-pressed="${S.tab === k && (!MOB.matches || S.mSheet === 'side')}">${svg(ICONS[k])}${l}</button>`).join('')
+    + `<button class="rmore" data-act="railMore" aria-expanded="false" aria-pressed="${!RAIL_MAIN.includes(S.tab) && S.mSheet === 'side'}">${svg('M5 12h.01M12 12h.01M19 12h.01')}עוד</button>`;
 
   renderPage(); renderOverlay(); initDrawLayer(); drawLayerSync();
   const e = selEl();
@@ -7023,6 +7031,16 @@ function tourMaybe() { if (localStorage.getItem('canvas:tour') || TR.i >= 0 || S
 
 function hRailSet(on) { $('#home').classList.toggle('rx', on); const b = document.querySelector('#hrail .hptog'); if (!b) return; b.setAttribute('aria-expanded', String(on)); b.title = on ? 'צמצום התפריט' : 'פתיחת התפריט המלא'; b.querySelector('.hpl').textContent = on ? 'צמצום' : 'תפריט'; }
 try { hRailSet(localStorage.getItem('canvas:hrail') === '1'); } catch (e) {}
+/* סרגל הכלים בעורך בטלפון: 4 כלים ראשיים ו"עוד" */
+const RAIL_MAIN = ['templates', 'text', 'photos', 'uploads'];
+function railMoreClose() { const m = $('#rmsheet'); if (!m || !m.classList.contains('on')) return; m.classList.remove('on'); document.body.classList.remove('rmOpen'); const b = document.querySelector('#rail .rmore'); if (b) b.setAttribute('aria-expanded', 'false'); }
+A.railMore = () => {
+  const m = $('#rmsheet'); if (m.classList.contains('on')) { railMoreClose(); return; }
+  m.innerHTML = '<div class="hmg">' + TABS.filter(([k]) => !RAIL_MAIN.includes(k)).map(([k, l]) => `<button role="menuitem" data-act="tab" data-arg="${k}" aria-pressed="${S.tab === k && S.mSheet === 'side'}">${svg(ICONS[k])}${l}</button>`).join('') + '</div>';
+  m.classList.add('on'); document.body.classList.add('rmOpen'); const b = document.querySelector('#rail .rmore'); if (b) b.setAttribute('aria-expanded', 'true');
+};
+document.addEventListener('click', (ev) => { if (ev.target.closest('#rail .rmore')) return; if (ev.target.closest('#rmsheet button') || !ev.target.closest('#rmsheet')) setTimeout(railMoreClose, 0); }, true);
+document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') railMoreClose(); });
 /* תפריט "עוד" בטלפון: הכפתורים המשניים של סרגל דף הבית */
 function hMoreClose() { const m = $('#hmsheet'); if (!m || !m.classList.contains('on')) return; m.classList.remove('on'); document.body.classList.remove('hmOpen'); const b = document.querySelector('#hrail .hmore'); if (b) b.setAttribute('aria-expanded', 'false'); }
 A.hMore = () => {
@@ -7317,7 +7335,7 @@ async function plHome() {
 }
 
 /* ---------- גרסה ועדכונים ---------- */
-const APP_VERSION = '1.40.0';
+const APP_VERSION = '1.40.2';
 const verNum = (v) => String(v).split('.').map((x) => +x || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 const UPD = { ver: null, files: null, dismissed: null, last: 0 };
