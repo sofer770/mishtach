@@ -4284,7 +4284,7 @@ function libPreview(list) { return primSvg(list, 56, 56); }
 /* ---------- תמונות אמיתיות: Openverse, Pixabay, Pexels ---------- */
 const PX_SRC = {
   openverse: { name: 'Openverse', tag: 'בלי מפתח', key: false, ors: [['', 'הכול'], ['wide', 'לרוחב'], ['tall', 'לאורך'], ['square', 'ריבוע']], per: 20,
-    req: (en, page, or) => ['https://api.openverse.org/v1/images/?page_size=20&category=photograph&license_type=commercial&page=' + page + '&q=' + encodeURIComponent(en || 'healthy food') + (or ? '&aspect_ratio=' + or : '')],
+    req: (en, page, or) => ['https://api.openverse.org/v1/images/?page_size=20&category=photograph&license=cc0,pdm&page=' + page + '&q=' + encodeURIComponent(en || 'healthy food') + (or ? '&aspect_ratio=' + or : '')],
     parse: (j) => ({ items: (j.results || []).map((p) => ({ w: p.width || 1, h: p.height || 1, color: '#E4E7EB', thumb: p.thumbnail, full: p.url, alt: p.title || '', by: (p.creator || 'לא ידוע') + ' · ' + String(p.license || '').toUpperCase() })), next: (j.page_count || 0) > (j.page || 1) }) },
   pixabay: { name: 'Pixabay', tag: 'מפתח חינם', key: true, ors: [['', 'הכול'], ['horizontal', 'לרוחב'], ['vertical', 'לאורך']], per: 30,
     req: (en, page, or, k) => ['https://pixabay.com/api/?image_type=photo&safesearch=true&per_page=30&key=' + encodeURIComponent(k) + '&page=' + page + (en ? '&q=' + encodeURIComponent(en.slice(0, 100)) : '&editors_choice=true') + (or ? '&orientation=' + or : '')],
@@ -4374,7 +4374,7 @@ function photosHtml() {
     ${PX.started && !PX.loading && !PX.err && !PX.items.length ? '<p class="note">לא נמצאו תמונות. נסו מילה אחרת או מקור אחר.</p>' : ''}
     <div class="pxgrid">${cols.map((c) => `<div>${c.map(card).join('')}</div>`).join('')}</div>
     ${PX.loading ? '<p class="note" role="status">טוען תמונות…</p>' : PX.next ? '<button class="btn wide" style="margin-top:8px" data-act="pxMore">עוד תמונות</button>' : ''}
-    <p class="note" style="margin-top:12px">${PX.src === 'openverse' ? 'Openverse אוסף צילומים ברישיונות Creative Commons שמותרים גם לשימוש מסחרי. בחלקם (CC BY) צריך לציין את שם הצלם: השם והרישיון נשמרים בשם השכבה, ומופיעים כשמעבירים את העכבר על התמונה.' : 'התמונות מ-' + P.name + ', חינם לשימוש. שם הצלם מופיע כשמעבירים את העכבר על התמונה.'}</p>
+    <p class="note" style="margin-top:12px">${PX.src === 'openverse' ? 'מ-Openverse מוצגים רק צילומים ברישיון CC0 או בנחלת הכלל: מותר להשתמש בהם בכל מטרה, גם מסחרית, בלי לציין את שם הצלם. השם נשמר בכל זאת בשם השכבה.' : 'התמונות מ-' + P.name + ', חינם לשימוש. שם הצלם מופיע כשמעבירים את העכבר על התמונה.'}</p>
     ${P.key ? `<button class="btn sm" style="margin-top:4px" data-act="pxReset">החלפת מפתח ${P.name}</button>` : ''}`;
 }
 function pxRefresh() {
@@ -6675,7 +6675,7 @@ function tplBuild(T) {
   return { U, bg: { c: bgc }, els };
 }
 /* תמונות אמיתיות מ-Openverse לתבניות (נשמרות בזיכרון הדפדפן לשבוע) */
-const TPH = { cache: lsJson('mishtach:tplph', {}), busy: new Set(), queue: [] };
+const TPH = { cache: lsJson('mishtach:tplph2', {}), busy: new Set(), queue: [] };
 const TPH_BL = {};
 const tplPhSrcs = () => ['pexels', 'pixabay', 'openverse'].filter((k) => (k === 'openverse' || PX.keys[k]) && Date.now() >= (TPH_BL[k] || 0));
 const tplPhSrc = () => tplPhSrcs()[0] || 'openverse';
@@ -6692,7 +6692,7 @@ function tplPhPump() {
     const sn = tplPhSrc(), P = PX_SRC[sn], rq = P.req(q, 1, '', PX.keys[sn]);
     fetch(rq[0], rq[1]).then((r) => (r.ok ? r.json() : Promise.reject(r.status))).then((j) => {
       const items = P.parse(j, 1).items.filter((p) => p.w >= 500 && p.thumb).slice(0, 10).map((p) => ({ thumb: p.thumb, full: p.full, w: p.w, h: p.h, by: p.by }));
-      TPH.cache[q] = { t: Date.now(), s: sn, items }; try { localStorage.setItem('mishtach:tplph', JSON.stringify(TPH.cache)); } catch (er) { /* מלא */ }
+      TPH.cache[q] = { t: Date.now(), s: sn, items }; try { localStorage.setItem('mishtach:tplph2', JSON.stringify(TPH.cache)); } catch (er) { /* מלא */ }
     }).catch((st) => {
       if (st === 429 || st === 401 || st === 403 || typeof st !== 'number') TPH_BL[sn] = Date.now() + (st === 429 ? 3600e3 : 600e3);
       if (tplPhSrcs().length) { /* מקור אחר זמין: מנסים שוב דרכו */ TPH.queue.push(q); return; }
@@ -6732,7 +6732,7 @@ function templatesHtml() {
     <div class="segs" style="margin-top:8px;flex-wrap:wrap"><button class="btn sm" data-act="tplFmt" data-arg="auto" aria-pressed="${f === 'auto'}">מתאים לעיצוב (${TFMT[auto].n})</button>${Object.entries(TFMT).filter(([k, v]) => !v.k || k === auto).map(([k, v]) => `<button class="btn sm" data-act="tplFmt" data-arg="${k}" aria-pressed="${f === k}">${v.n}</button>`).join('')}</div>
     <button class="btn wide tplcatbtn" data-act="tplCatsT" aria-expanded="${!!S.tplCatsOpen}">${svg('M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z')}<span>קטגוריות</span><b>${esc(S.tplCat || (tplKind() ? 'מתאים ל' + tplKind().n : 'הכול'))}</b>${svg(S.tplCatsOpen ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6')}</button>
     ${S.tplCatsOpen ? `<div class="tplcatpop" role="group" aria-label="קטגוריות תבניות">${['', ...TPL_CATS].map((c) => { return `<button class="chip" data-act="tplCat" data-arg="${esc(c)}" aria-pressed="${(S.tplCat || '') === c}" title="${esc(c || 'הכול')}"><span>${c || (tplKind() ? 'מתאים ל' + tplKind().n : 'הכול')}</span></button>`; }).join('')}</div>` : ''}
-    <p class="note" style="margin:0 0 6px">לחיצה מחליפה את הדף הנוכחי (Ctrl+Z מבטל). "+" מוסיף כדף חדש. התמונות מ-Openverse ברישיון לשימוש מסחרי (או מ-Pexels / Pixabay אם הוזן מפתח בלשונית התמונות).</p>
+    <p class="note" style="margin:0 0 6px">לחיצה מחליפה את הדף הנוכחי (Ctrl+Z מבטל). "+" מוסיף כדף חדש. הצילומים מ-Openverse ברישיון CC0 או נחלת הכלל, בלי חובת ייחוס (או מ-Pexels / Pixabay אם הוזן מפתח בלשונית התמונות).</p>
     <div id="tplwrap">${tplGridHtml()}</div>`;
 }
 let tplRT = null;
@@ -8019,7 +8019,7 @@ async function plHome() {
 }
 
 /* ---------- גרסה ועדכונים ---------- */
-const APP_VERSION = '1.47.0';
+const APP_VERSION = '1.48.0';
 const verNum = (v) => String(v).split('.').map((x) => +x || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 const UPD = { ver: null, files: null, dismissed: null, last: 0 };
