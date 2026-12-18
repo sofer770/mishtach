@@ -46,6 +46,11 @@ body.ios :is(input,textarea,select){font-size:16px}
 dialog>h2{padding-inline-end:44px}
 .ginfo{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;padding:0;margin-inline-start:4px;border:0;border-radius:50%;background:transparent;color:#1A5FD0;font-size:17px;font-weight:400;line-height:1;vertical-align:middle;cursor:pointer}
 .ginfo:hover{background:#E6EEFB}
+ #tour{position:fixed;inset:0;z-index:200;display:none}#tour.on{display:block}
+#tour .trhole{position:fixed;border-radius:12px;box-shadow:0 0 0 9999px rgba(15,23,42,.58);transition:all .28s ease;pointer-events:none;outline:3px solid #F2A541}
+#tour .trcard{position:fixed;width:min(340px,92vw);background:#fff;border-radius:16px;padding:16px 18px 14px;box-shadow:0 18px 50px rgba(0,0,0,.3);transition:top .28s ease,left .28s ease}
+#tour .trcard h3{margin:2px 0 6px;font-size:18px}#tour .trcard p{margin:0 0 12px;line-height:1.6;color:#3E4C59}
+#tour .trn{font-size:12px;color:var(--muted);font-weight:700}#tour .trb{display:flex;align-items:center;gap:6px}#tour .trb .btn{flex:0 0 auto}
 .gfirst{background:#EEF4FD;border:1px solid #CFE0F7;border-radius:12px;padding:10px 12px;margin:0 0 12px;font-size:13.5px;line-height:1.55;color:var(--ink)}dialog>.dx{z-index:2}
 #dlgGuide{width:min(620px,96vw);height:min(720px,90vh);display:none;flex-direction:column;padding:20px 20px 14px}#dlgGuide[open]{display:flex}
 #gSearch{margin:6px 0 8px}#gBody{flex:1;min-height:0;overflow:auto;padding-inline-end:4px}
@@ -2797,7 +2802,7 @@ async function showHome() {
   $('#hCats').innerHTML || ($('#hCats').innerHTML = catsHtml());
   H.items = await homeItems(); renderHomeLists(); renderSearch();
 }
-function hideHome() { $('#home').classList.remove('on'); S.home = false; }
+function hideHome() { $('#home').classList.remove('on'); S.home = false; if (!localStorage.getItem('canvas:tour')) setTimeout(() => { if (typeof tourMaybe === 'function') tourMaybe(); }, 700); }
 async function homeRef(ref) {
   const [src, k] = ref.split(':');
   if (src === 'f') { const en = FS.list[+k]; if (!en) return null; const h = await FS.dir.getFileHandle(en.name); const { f, d } = await readEntry(h); return { src, en: { name: en.name, mtime: f.lastModified, d }, d }; }
@@ -6725,6 +6730,7 @@ const GUIDES = [
     s: ['כל העיצובים נמצאים בדף הבית תחת <b>הפרויקטים שלי</b>, או בתפריט <b>קובץ</b> ← <b>העיצובים שלי</b>.', 'לגיבוי ולהעברה בין מחשבים: <b>קובץ</b> ← <b>בחירת תיקיית עבודה…</b> מעכשיו כל עיצוב נשמר גם כקובץ בתיקייה (למשל בתיקייה של Google Drive במחשב).', 'לשמירת עותק בודד: <b>קובץ</b> ← <b>שמירה לקובץ</b> (Ctrl+S), ולפתיחה: <b>פתיחת קובץ עיצוב…</b>'], tip: 'אל תמחקו את "נתוני האתר" של הדפדפן: שם נשמרים העיצובים.', show: { menu: 'file' } },
   { id: 'undo', c: 'start', t: 'ביטול פעולה והיסטוריית גרסאות', k: 'ביטול חזרה טעות undo גרסה גרסאות שחזור היסטוריה', d: 'כל פעולה אפשר לבטל, וכל 10 דקות של עבודה נשמרת גרסה שאפשר לחזור אליה.',
     s: ['ביטול הפעולה האחרונה: Ctrl+Z, או החץ המעוגל בכותרת העליונה.', 'לחזרה לגרסה ישנה יותר: <b>קובץ</b> ← <b>היסטוריית גרסאות…</b>', 'ליד כל גרסה: <b>שחזור</b> מחזיר את העיצוב אליה, ו<b>כעותק</b> פותח אותה כעיצוב חדש.', 'לפני שינוי גדול כדאי ללחוץ <b>שמירת גרסה עכשיו</b>.'], show: { act: 'verOpen' } },
+  { id: 'tour', c: 'start', t: 'סיור היכרות', k: 'סיור היכרות התחלה מתחילים הדרכה', d: 'סיור קצר של חצי דקה על הדברים החשובים בעורך.', s: ['לוחצים על הכפתור למטה.', 'עוברים בין הצעדים עם <b>הבא</b>, או מדלגים בכל רגע.'], show: { act: 'tourStart' } },
   { id: 'install', c: 'start', t: 'התקנה כאפליקציה', k: 'התקנה אפליקציה מסך הבית סמל שולחן עבודה', d: 'אפשר להתקין את Canvas כאפליקציה עם סמל משלה, במחשב ובטלפון.',
     s: ['<b>במחשב (Chrome או Edge):</b> סמל ההתקנה בשורת הכתובת, או כפתור <b>התקנה</b> בסרגל של דף הבית.', '<b>באנדרואיד (Chrome):</b> תפריט ⋮ ← <b>התקנת אפליקציה</b> או <b>הוספה למסך הבית</b>.', '<b>באייפון (Safari):</b> כפתור השיתוף ← <b>הוסף למסך הבית</b> ← <b>הוסף</b>.'], tip: 'באייפון ההתקנה חשובה במיוחד: כך העיצובים נשמרים לאורך זמן.' },
 
@@ -6872,8 +6878,49 @@ Object.assign(A, { guideFor: (id) => { gSeen(S.tab && TAB_GUIDE[S.tab] === id ? 
 function addDlgX(d) { if (d.querySelector(':scope > .dx')) return; const b = document.createElement('button'); b.type = 'button'; b.className = 'xclose dx'; b.setAttribute('aria-label', 'סגירה'); b.title = 'סגירה (Esc)'; b.innerHTML = svg('M6 6l12 12M18 6L6 18'); b.addEventListener('click', () => d.close()); d.prepend(b); }
 document.querySelectorAll('dialog').forEach(addDlgX);
 
+/* ---------- סיור היכרות ---------- */
+const TOUR = [
+  { t: 'ברוכים הבאים ל-Canvas!', d: 'סיור קצר של חצי דקה על הדברים החשובים. אפשר לדלג בכל רגע, ולחזור אליו ממרכז העזרה.' },
+  { el: '#rail', t: 'סרגל הכלים', d: 'כאן כל הכלים: תבניות, טקסט, תמונות, אלמנטים, צבעים ועוד. כל כלי נפתח בחלונית משלו.', dm: 'כאן כל הכלים: תבניות, טקסט, תמונות, אלמנטים ועוד. גוללים אותו הצידה, וכל כלי נפתח בחלונית מלמטה.' },
+  { el: '#rail [data-arg="templates"]', t: 'מתחילים מתבנית', d: 'מאות עיצובים מוכנים בעברית. בוחרים אחד ומחליפים בו טקסטים ותמונות.' },
+  { el: '#pagewrap', t: 'העיצוב שלכם', d: 'לחיצה על אלמנט בוחרת אותו, גרירה מזיזה, ולחיצה כפולה על טקסט פותחת עריכה. Ctrl+Z מבטל כל פעולה.', dm: 'הקשה בוחרת אלמנט, גרירה מזיזה. שתי אצבעות מגדילות ומקטינות, ולחיצה ארוכה פותחת את העריכה.' },
+  { el: 'header [data-act="menu"][data-arg="file"]', t: 'תפריט קובץ', d: 'עיצוב חדש, העיצובים שלי, היסטוריית גרסאות, שינוי גודל ועוד. כל שינוי נשמר אוטומטית במחשב שלכם.', dm: 'עיצוב חדש, העיצובים שלי, היסטוריית גרסאות ועוד. כל שינוי נשמר אוטומטית בטלפון שלכם.' },
+  { el: 'header [data-act="menu"][data-arg="share"]', t: 'הורדה ושיתוף', d: 'כשהעיצוב מוכן: מורידים כתמונה, PDF, מצגת או סרטון.' },
+  { el: '.bbar [data-act="help"]', elm: 'header [data-act="menu"][data-arg="file"]', t: 'צריכים עזרה?', d: 'כאן נפתח מרכז העזרה: מדריכים לכל כלי, עם חיפוש וכפתור "הראה לי". גם ה-ⓘ שליד כל כותרת פותח מדריך.', dm: 'בתפריט קובץ ← "עזרה ומדריכים" יש מדריך לכל כלי, עם חיפוש. גם ה-ⓘ שליד כל כותרת פותח מדריך.' }
+];
+const TR = { i: -1 };
+function tourStart() {
+  if (S.home) hideHome(); if (MOB.matches) S.mSheet = ''; setSel([]); render(); closeMenu();
+  let o = $('#tour'); if (!o) { o = document.createElement('div'); o.id = 'tour'; o.innerHTML = '<div class="trhole"></div><div class="trcard" role="dialog" aria-modal="true" aria-labelledby="trT"></div>'; document.body.appendChild(o); }
+  o.classList.add('on'); TR.i = 0; tourDraw();
+}
+function tourEnd() { localStorage.setItem('canvas:tour', '1'); TR.i = -1; const o = $('#tour'); if (o) o.classList.remove('on'); }
+function tourDraw() {
+  const st = TOUR[TR.i], mob = MOB.matches, o = $('#tour'), hole = o.querySelector('.trhole'), card = o.querySelector('.trcard');
+  const sel = (mob && st.elm) || st.el, el = sel ? document.querySelector(sel) : null, r = el && el.getClientRects().length ? el.getBoundingClientRect() : null;
+  const last = TR.i === TOUR.length - 1;
+  card.innerHTML = `<div class="trn">${TR.i + 1} / ${TOUR.length}</div><h3 id="trT">${esc(st.t)}</h3><p>${esc((mob && st.dm) || st.d)}</p>
+    <div class="trb"><button class="btn primary" data-act="tourNext">${last ? 'סיום' : TR.i ? 'הבא' : 'בואו נתחיל'}</button>${TR.i ? '<button class="btn" data-act="tourPrev">הקודם</button>' : ''}<span class="grow"></span>${last ? '' : '<button class="btn sm lnk" data-act="tourSkip">דילוג</button>'}</div>`;
+  const W = innerWidth, H = innerHeight, pad = 6;
+  if (r) { Object.assign(hole.style, { display: 'block', left: r.left - pad + 'px', top: r.top - pad + 'px', width: r.width + pad * 2 + 'px', height: r.height + pad * 2 + 'px' }); }
+  else Object.assign(hole.style, { display: 'block', left: W / 2 + 'px', top: H / 2 + 'px', width: '0px', height: '0px' });
+  card.style.left = card.style.top = '0px'; const cw = card.offsetWidth, ch = card.offsetHeight, m = 12; let x, y;
+  if (!r) { x = (W - cw) / 2; y = (H - ch) / 2; }
+  else if (mob) { x = (W - cw) / 2; y = r.top + r.height / 2 > H / 2 ? r.top - ch - 16 : r.bottom + 16; }
+  else if (r.width > W * 0.4 || r.height > H * 0.5) { x = r.left + (r.width - cw) / 2; y = Math.max(m, Math.min(H - ch - m, r.top + (r.height - ch) / 2)); if (r.height < H * 0.5) y = r.bottom + 16; }
+  else if (r.left > W - 260) { x = r.left - cw - 18; y = r.top + r.height / 2 - ch / 2; }
+  else { x = r.left + r.width / 2 - cw / 2; y = r.bottom + ch + 16 < H ? r.bottom + 16 : r.top - ch - 16; }
+  card.style.left = Math.max(m, Math.min(W - cw - m, x)) + 'px'; card.style.top = Math.max(m, Math.min(H - ch - m, y)) + 'px';
+  const b = card.querySelector('[data-act=tourNext]'); if (b) b.focus({ preventScroll: true });
+}
+Object.assign(A, { tourStart: () => { const d = $('#dlgGuide'); if (d.open) d.close(); tourStart(); }, tourNext: () => { if (TR.i >= TOUR.length - 1) return tourEnd(); TR.i++; tourDraw(); }, tourPrev: () => { if (TR.i > 0) { TR.i--; tourDraw(); } }, tourSkip: () => tourEnd() });
+addEventListener('resize', () => { if (TR.i >= 0) tourDraw(); });
+document.addEventListener('keydown', (ev) => { if (TR.i < 0) return; if (ev.key === 'Escape') { ev.stopPropagation(); ev.preventDefault(); tourEnd(); } else if (ev.key === 'ArrowLeft') { ev.preventDefault(); A.tourNext(); } else if (ev.key === 'ArrowRight') { ev.preventDefault(); A.tourPrev(); } }, true);
+/* בפעם הראשונה שנכנסים לעורך */
+function tourMaybe() { if (localStorage.getItem('canvas:tour') || TR.i >= 0 || S.home) return; if (document.querySelector('dialog[open]')) { setTimeout(tourMaybe, 1500); return; } tourStart(); }
+
 /* ---------- גרסה ועדכונים ---------- */
-const APP_VERSION = '1.37.0';
+const APP_VERSION = '1.38.0';
 const verNum = (v) => String(v).split('.').map((x) => +x || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 const UPD = { ver: null, files: null, dismissed: null, last: 0 };
