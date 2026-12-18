@@ -264,19 +264,19 @@ async function lamaFill(img, hole, label) {
   return out;
 }
 
-/* ---------- הנושא בתמונה (RMBG) ---------- */
-const RMBG_URL = 'https://huggingface.co/briaai/RMBG-1.4/resolve/main/onnx/model_quantized.onnx';
+/* ---------- הנושא בתמונה (BiRefNet Lite, רישיון MIT) ---------- */
+const SUBJ_URL = 'https://huggingface.co/studioludens/birefnet-lite-512/resolve/main/onnx/model_fp16.onnx';
 const DEPTH_URL = 'https://huggingface.co/onnx-community/depth-anything-v2-small/resolve/main/onnx/model_quantized.onnx';
 function toBase(bmp) { const c = cnv(bmp.width, bmp.height); ctx2(c).drawImage(bmp, 0, 0); bmp.close && bmp.close(); return c; }
 async function subject(base) {
-  const ses = await session('rmbg', RMBG_URL, 'מוריד מודל AI לזיהוי הנושא'), o = await ortLib();
+  caches.open('mishtach-models').then((c) => c.delete('https://huggingface.co/briaai/RMBG-1.4/resolve/main/onnx/model_quantized.onnx')).catch(() => {}); /* מפנה את המודל הקודם מהזיכרון */
+  const ses = await session('subj', SUBJ_URL, 'מוריד מודל AI לזיהוי הנושא'), o = await ortLib();
   prog('ה-AI מזהה את הנושא בתמונה…');
-  const S = 1024, c = cnv(S, S), x = ctx2(c); x.imageSmoothingQuality = 'high'; x.drawImage(base, 0, 0, S, S);
-  const d = x.getImageData(0, 0, S, S).data, n = S * S, f = new Float32Array(3 * n);
-  for (let i = 0; i < n; i++) for (let ch = 0; ch < 3; ch++) f[ch * n + i] = d[i * 4 + ch] / 255 - 0.5;
+  const S = 512, c = cnv(S, S), x = ctx2(c); x.imageSmoothingQuality = 'high'; x.drawImage(base, 0, 0, S, S);
+  const d = x.getImageData(0, 0, S, S).data, n = S * S, f = new Float32Array(3 * n), mean = [0.485, 0.456, 0.406], std = [0.229, 0.224, 0.225];
+  for (let i = 0; i < n; i++) for (let ch = 0; ch < 3; ch++) f[ch * n + i] = (d[i * 4 + ch] / 255 - mean[ch]) / std[ch];
   const r = await ses.run({ [ses.inputNames[0]]: new o.Tensor('float32', f, [1, 3, S, S]) }), R = r[ses.outputNames[0]].data;
-  let mn = Infinity, mx = -Infinity; for (let i = 0; i < n; i++) { if (R[i] < mn) mn = R[i]; if (R[i] > mx) mx = R[i]; }
-  const mc = cnv(S, S), mxx = ctx2(mc), md = mxx.createImageData(S, S); for (let i = 0; i < n; i++) md.data[i * 4 + 3] = (R[i] - mn) / (mx - mn || 1) * 255;
+  const mc = cnv(S, S), mxx = ctx2(mc), md = mxx.createImageData(S, S); for (let i = 0; i < n; i++) md.data[i * 4 + 3] = 255 / (1 + Math.exp(-R[i]));
   mxx.putImageData(md, 0, 0);
   const m = cnv(base.width, base.height), mm = m.getContext('2d'); mm.imageSmoothingQuality = 'high'; mm.drawImage(mc, 0, 0, m.width, m.height); return m;
 }
