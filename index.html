@@ -636,7 +636,7 @@ body.a-cursor,body.a-cursor *{cursor:url("data:image/svg+xml,%3Csvg xmlns='http:
     <button data-act="hGo" data-arg="hProjSec"><svg class="i" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>פרויקטים</button>
     <button data-act="plOpen" title="לוח תכנון תוכן: מה מתפרסם ומתי"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 14h3M8 17h6"/></svg>תכנון</button>
     <button class="hx" data-act="hBrand" title="ערכת המותג: לוגו, צבעים, גופנים ופרטי העסק"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z"/></svg>מותג</button>
-    <button class="hx" data-act="help" title="עזרה ומדריכים"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01"/></svg>עזרה</button>
+    <button class="hx" data-act="help" title="מדריכים: איך עושים כל דבר ב-Canvas"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01"/></svg>מדריכים</button>
     <button class="hx" data-act="installApp" id="hInstall" style="display:none" title="התקנת Canvas כאפליקציה במחשב"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 19h16"/></svg>התקנה</button>
     <button class="hmore" data-act="hMore" aria-expanded="false" aria-controls="hmsheet"><svg class="i" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>עוד</button>
     <span style="flex:1"></span>
@@ -6757,7 +6757,7 @@ if (IS_HTTP) {
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 if (window.CV) CV.visit();
-function updInstallUi() { const b = $('#hInstall'); if (b) b.style.display = (installEvt || (IS_IOS && IS_HTTP)) && !IS_APP ? '' : 'none'; }
+function updInstallUi() { const b = $('#hInstall'); if (b) b.style.display = IS_APP ? 'none' : ''; }
 updInstallUi();
 /* אייפון: בקשה לשמור את העיצובים לאורך זמן, והסבר התקנה חד-פעמי */
 if (navigator.storage && navigator.storage.persist) navigator.storage.persisted().then((p) => p || navigator.storage.persist()).catch(() => {});
@@ -6768,7 +6768,7 @@ A.adminOpen = () => { location.href = 'admin.html'; };
 A.signOut = async () => { closeMenu(); await saveNow(); CV.logout(); location.replace(CV.gateOn() ? 'login.html' : './'); };
 A.installApp = async () => {
   if (IS_IOS && !IS_APP) { $('#dlgIos').showModal(); return; }
-  if (!installEvt) { toast(IS_HTTP ? 'אפשר להתקין דרך תפריט הדפדפן: ⋮ > "שמירה ושיתוף" > "התקנת הדף כאפליקציה" (ב־Edge: ••• > "אפליקציות").' : 'כדי להתקין, פתחו את Canvas מהכתובת שלו באינטרנט ב־Chrome או ב־Edge.'); return; }
+  if (!installEvt) { toast(IS_HTTP ? 'אם Canvas כבר מותקן: פותחים אותו מהסמל שלו, או מ"פתח ביישום" בשורת הכתובת. אם לא: תפריט הדפדפן ⋮ > "שמירה ושיתוף" > "התקנת הדף כאפליקציה" (ב־Edge: ••• > "אפליקציות").' : 'כדי להתקין, פתחו את Canvas מהכתובת שלו באינטרנט ב־Chrome או ב־Edge.'); return; }
   installEvt.prompt(); try { await installEvt.userChoice; } catch (e) { /* המשתמש סגר את החלון */ }
   installEvt = null; updInstallUi();
 };
@@ -7163,7 +7163,7 @@ async function plHome() {
 }
 
 /* ---------- גרסה ועדכונים ---------- */
-const APP_VERSION = '1.39.1';
+const APP_VERSION = '1.39.2';
 const verNum = (v) => String(v).split('.').map((x) => +x || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 const UPD = { ver: null, files: null, dismissed: null, last: 0 };
