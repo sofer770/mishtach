@@ -42,7 +42,22 @@ button{cursor:pointer}
 .app{display:flex;flex-direction:column;height:100vh;height:100dvh;box-sizing:border-box;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
 #home{box-sizing:border-box;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
 body.ios :is(input,textarea,select){font-size:16px}
-#dlgVer{width:min(560px,94vw)}#verBody{max-height:60vh;overflow:auto;display:flex;flex-direction:column;gap:8px}
+#dlgVer{width:min(560px,94vw)}
+dialog>h2{padding-inline-end:44px}dialog>.dx{z-index:2}
+#dlgGuide{width:min(620px,96vw);height:min(720px,90vh);display:none;flex-direction:column;padding:20px 20px 14px}#dlgGuide[open]{display:flex}
+#gSearch{margin:6px 0 8px}#gBody{flex:1;min-height:0;overflow:auto;padding-inline-end:4px}
+.gcat{font-size:14px;color:var(--muted);margin:14px 0 6px}.gcat:first-child{margin-top:4px}
+.gitem{display:block;width:100%;text-align:start;border:1px solid var(--line);background:#fff;border-radius:12px;padding:10px 12px;margin:0 0 6px;cursor:pointer;color:var(--ink)}
+.gitem:hover{background:var(--soft)}.gitem b{display:block;font-size:15px}.gitem small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px;line-height:1.45}
+.gback{margin-bottom:8px}.gtitle{font-size:19px;margin:4px 0}.gdesc{color:var(--muted);margin:0 0 8px;line-height:1.55}
+.gsteps{padding-inline-start:22px;line-height:1.75;margin:6px 0 10px}.gsteps li{margin-bottom:6px}
+.gtip{background:#FCEBD0;border-radius:10px;padding:8px 12px;line-height:1.55;margin:0 0 12px}
+@media (max-width:760px){#dlgGuide{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border-radius:0;margin:0;padding:calc(16px + env(safe-area-inset-top)) 14px calc(12px + env(safe-area-inset-bottom))}#dlgGuide>.dx{top:calc(10px + env(safe-area-inset-top))}}
+.hlpulse{position:relative;animation:hlp 1.1s ease-out 3;outline:3px solid #F2A541;outline-offset:2px;border-radius:10px}
+@keyframes hlp{0%{box-shadow:0 0 0 0 rgba(242,165,65,.75)}100%{box-shadow:0 0 0 16px rgba(242,165,65,0)}}
+#upd .updx{border:0;background:transparent;width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;color:var(--muted)}#upd .updx:hover{background:var(--soft)}
+#side>.mx{display:none}
+@media (max-width:760px){#side>.mx{display:flex;position:sticky;top:0;z-index:4;width:34px;height:26px;margin:-32px -6px 6px 0;margin-inline-start:auto;background:transparent;border-radius:8px}#side>.mx svg{width:18px;height:18px}}#verBody{max-height:60vh;overflow:auto;display:flex;flex-direction:column;gap:8px}
 .verrow{display:flex;align-items:center;gap:10px;padding:8px;border:1px solid var(--line);border-radius:12px}
 .verrow img{width:64px;height:64px;object-fit:contain;background:var(--soft);border-radius:8px;flex:0 0 auto}
 .verrow .vt{flex:1;min-width:0}.verrow .vt b{display:block;font-size:14px}.verrow .vt small{color:var(--muted);font-size:12px}
@@ -558,7 +573,7 @@ body.a-cursor,body.a-cursor *{cursor:url("data:image/svg+xml,%3Csvg xmlns='http:
 <style id="print-style"></style>
 </head>
 <body>
-<div id="upd" role="status" aria-live="polite"><span class="dot"></span><span>גרסה חדשה של Canvas מוכנה: <b id="updVer"></b></span><button class="btn primary sm" data-act="applyUpdate">רענון</button><button class="btn sm" data-act="laterUpdate">אחר כך</button></div>
+<div id="upd" role="status" aria-live="polite"><span class="dot"></span><span>גרסה חדשה של Canvas מוכנה: <b id="updVer"></b></span><button class="btn primary sm" data-act="applyUpdate">רענון</button><button class="btn sm" data-act="laterUpdate">אחר כך</button><button class="updx" data-act="laterUpdate" aria-label="סגירה" title="סגירה"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
 <div id="home" role="region" aria-label="דף הבית">
   <nav id="hrail" aria-label="ניווט בדף הבית">
     <button class="hptog" data-act="hPane" aria-expanded="false" aria-controls="hpane" title="פתיחת חלונית הכלים" aria-label="פתיחת חלונית הכלים"><svg class="i" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM10 4v16"/></svg></button>
@@ -569,6 +584,7 @@ body.a-cursor,body.a-cursor *{cursor:url("data:image/svg+xml,%3Csvg xmlns='http:
     <button data-act="hGo" data-arg="hCatSec"><svg class="i" viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>תבניות</button>
     <button data-act="hGo" data-arg="hProjSec"><svg class="i" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>פרויקטים</button>
     <button data-act="hBrand" title="ערכת המותג: לוגו, צבעים, גופנים ופרטי העסק"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z"/></svg>מותג</button>
+    <button data-act="help" title="עזרה ומדריכים"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01"/></svg>עזרה</button>
     <button data-act="installApp" id="hInstall" style="display:none" title="התקנת Canvas כאפליקציה במחשב"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 19h16"/></svg>התקנה</button>
     <span style="flex:1"></span>
     <button data-act="hideHome" id="hBack" title="חזרה לעיצוב הפתוח (Esc)"><svg class="i" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>לעיצוב</button>
@@ -641,7 +657,7 @@ body.a-cursor,body.a-cursor *{cursor:url("data:image/svg+xml,%3Csvg xmlns='http:
         <span id="pageCount"></span>
         <button class="hbtn icon" data-act="toggleGrid" id="bGrid" aria-pressed="false" aria-label="תצוגת רשת של כל הדפים" title="תצוגת רשת"><svg class="i" viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg></button>
         <button class="hbtn icon" data-act="fullscreen" aria-label="מסך מלא" title="מסך מלא"><svg class="i" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
-        <button class="hbtn icon" data-act="help" aria-label="קיצורי מקלדת ועזרה" title="עזרה">?</button>
+        <button class="hbtn icon" data-act="help" aria-label="עזרה ומדריכים" title="עזרה ומדריכים">?</button>
       </div>
     </div>
   </section>
@@ -706,6 +722,12 @@ body.a-cursor,body.a-cursor *{cursor:url("data:image/svg+xml,%3Csvg xmlns='http:
     <button class="btn primary" data-act="doExport" id="bDoExp">ייצוא</button>
     <button class="btn outline" style="flex:0 0 auto" data-act="closeDlg" data-arg="dlgExport">סגירה</button>
   </div>
+</dialog>
+
+<dialog id="dlgGuide" aria-labelledby="hGuide">
+  <h2 id="hGuide">עזרה ומדריכים</h2>
+  <div id="gSearch"><label class="sr" for="gq">חיפוש מדריך</label><input id="gq" class="field" placeholder="מה תרצו לעשות? למשל: הסרת רקע, תמונה עגולה, PDF" data-in="guideQ" autocomplete="off"></div>
+  <div id="gBody"></div>
 </dialog>
 
 <dialog id="dlgVer" aria-labelledby="hVerT">
@@ -1449,7 +1471,8 @@ function render() {
   side._nextKey = S.tab + (S.elView || '') + '|' + (S.tab === 'draw' ? '' : e ? e.t : '') + '|' + S.ai.running + S.ai.step + '|' + S.fonts.source + '|' + S.ai.sugs.length;
   side._nextKey += S.tab === 'imgedit' ? '|' + (e ? e.id : '') + IE.ver + IE.tool : '';
   side._nextKey += S.tab === 'colors' ? '|' + (S.colorFor ? 'P' : 'S') + CP.ver : '';
-  if (!CP.drag) keepFocus(side, sideHtml);
+  side._nextKey += MOB.matches ? '|m' : '';
+  if (!CP.drag) keepFocus(side, () => `<button class="xclose mx" data-act="mClose" aria-label="סגירת החלונית" title="סגירה">${svg('M6 6l12 12M18 6L6 18')}</button>` + sideHtml());
   const props = $('#props');
   props.classList.toggle('off', !S.propsOpen);
   props._nextKey = (e ? e.id : S.ms.length > 1 ? 'm' + S.ms.join() : 'page') + S.cur;
@@ -1728,6 +1751,7 @@ const A = {
   toggleLock: (id) => { const e = page().els.find((x) => x.id === id); patchEl(id, { locked: !e.locked }); },
   font: (f) => { const e = selEl(); if (e && e.t === 'text') patchEl(e.id, { font: f }); else if (e && e.t === 'chart') patchEl(e.id, { font: f }); else if (e && e.t === 'table') patchTable(e, { font: f }); else { S.defaultFont = f; localStorage.setItem('mishtach:defFont', f); render(); toast('הגופן ' + f + ' ישמש לטקסט חדש.'); } },
   loadLocalFonts: () => loadLocalFonts(true),
+  mClose: () => { S.mSheet = ''; render(); },
   mSize: (d) => { const e = selEl(); if (!e) return; const v = Math.max(4, Math.round(+d > 0 ? Math.max(e.size + 1, e.size * 1.1) : Math.min(e.size - 1, e.size / 1.1))); patchEl(e.id, { size: v }, 'size'); },
   mAlign: () => { const e = selEl(); if (!e) return; const o = ['right', 'center', 'left'], i = o.indexOf(e.align || 'right'); patchEl(e.id, { align: o[(i + 1) % 3] }); },
   bold: () => { const e = selEl(); patchEl(e.id, { weight: e.weight >= 700 ? 400 : 800 }); },
@@ -1864,8 +1888,8 @@ function mi(act, label, arg, kbd, extra) { return `<button role="menuitem" data-
 function menuHtml(k) {
   const L = (t) => `<div class="mlabel">${t}</div>`;
   const e = selEl(), dis = e ? '' : 'disabled';
-  if (k === 'file') return mi('showHome', 'דף הבית') + ((installEvt || (IS_IOS && IS_HTTP)) && !IS_APP ? mi('installApp', IS_IOS ? 'התקנה במסך הבית' : 'התקנה כאפליקציה במחשב') : '') + mi('newDesign', 'עיצוב חדש…') + mi('openFile', 'פתיחת קובץ עיצוב…') + mi('importPptx', 'ייבוא מצגת PowerPoint…') + mi('designs', 'העיצובים שלי') + '<hr>' + L('תיקיית עבודה') + (FS.dir ? (FS.ok ? `<p class="note" style="padding:0 10px;margin:2px 0 4px">שומר אוטומטית ל: <b>${esc(FS.name)}</b></p>` : mi('connectFolder', 'חיבור לתיקייה "' + esc(FS.name) + '"')) + mi('pickFolder', 'החלפת תיקיית העבודה…') + mi('disconnectFolder', 'ניתוק תיקיית העבודה') : mi('pickFolder', 'בחירת תיקיית עבודה…')) + '<hr>' + mi('saveFile', 'שמירה לקובץ', null, 'Ctrl+S') + mi('verOpen', 'היסטוריית גרסאות…') + mi('saveAs', 'שמירה בשם…') + '<hr>' + mi('openExport', 'הורדה (PNG, JPEG, PDF)…') + mi('printAll', 'הדפסה…') + '<hr>' + mi('openResize', 'שינוי גודל…') + mi('bkOpen', 'יצירה מרובה מטבלה…') + mi('mkOpen', 'הדמיות…') + '<hr>' + (window.CV && CV.user() ? `<p class="note" style="padding:0 10px;margin:2px 0 4px">מחובר כ: <b dir="ltr">${esc(CV.user().email)}</b></p>` + mi('signOut', 'התנתקות') : '') + mi('adminOpen', 'כניסת מנהל') + `<hr><div class="ver">Canvas · גרסה ${APP_VERSION}</div>`;
-  if (k === 'edit') return mi('spellOpen', 'בדיקת איות…') + mi('cmOpen', 'הערות על העיצוב…') + '<hr>' + mi('undo', 'ביטול', null, 'Ctrl+Z', S.past.length ? '' : 'disabled') + mi('redo', 'חידוש', null, 'Ctrl+Shift+Z', S.future.length ? '' : 'disabled') + '<hr>' + mi('copySel', 'העתקה', null, 'Ctrl+C', dis) + mi('pasteClip', 'הדבקה', null, 'Ctrl+V', S.clip ? '' : 'disabled') + mi('dup', 'שכפול', null, 'Ctrl+D', selIds().length ? '' : 'disabled') + mi('del', 'מחיקה', null, 'Delete', selIds().length ? '' : 'disabled') + '<hr>' + mi('selectAll', 'בחירת הכול', null, 'Ctrl+A') + (isPic(e) ? '<hr>' + mi('openImgEdit', 'עריכת תמונה…') + mi('openMagic', 'שכבות קסם…') : '') + mi('groupSel', 'קיבוץ', null, 'Ctrl+G', S.ms.length > 1 ? '' : 'disabled') + mi('ungroup', 'פירוק קבוצה', null, 'Ctrl+Shift+G', e && e.t === 'group' ? '' : 'disabled') + '<hr>' + viewMenuHtml(L) + '<hr>' + mi(S.propsOpen ? 'closeProps' : 'openProps', S.propsOpen ? 'הסתרת חלונית המאפיינים' : 'הצגת חלונית המאפיינים') + mi('help', 'קיצורי מקלדת');
+  if (k === 'file') return mi('showHome', 'דף הבית') + ((installEvt || (IS_IOS && IS_HTTP)) && !IS_APP ? mi('installApp', IS_IOS ? 'התקנה במסך הבית' : 'התקנה כאפליקציה במחשב') : '') + mi('newDesign', 'עיצוב חדש…') + mi('openFile', 'פתיחת קובץ עיצוב…') + mi('importPptx', 'ייבוא מצגת PowerPoint…') + mi('designs', 'העיצובים שלי') + '<hr>' + L('תיקיית עבודה') + (FS.dir ? (FS.ok ? `<p class="note" style="padding:0 10px;margin:2px 0 4px">שומר אוטומטית ל: <b>${esc(FS.name)}</b></p>` : mi('connectFolder', 'חיבור לתיקייה "' + esc(FS.name) + '"')) + mi('pickFolder', 'החלפת תיקיית העבודה…') + mi('disconnectFolder', 'ניתוק תיקיית העבודה') : mi('pickFolder', 'בחירת תיקיית עבודה…')) + '<hr>' + mi('saveFile', 'שמירה לקובץ', null, 'Ctrl+S') + mi('help', 'עזרה ומדריכים') + mi('verOpen', 'היסטוריית גרסאות…') + mi('saveAs', 'שמירה בשם…') + '<hr>' + mi('openExport', 'הורדה (PNG, JPEG, PDF)…') + mi('printAll', 'הדפסה…') + '<hr>' + mi('openResize', 'שינוי גודל…') + mi('bkOpen', 'יצירה מרובה מטבלה…') + mi('mkOpen', 'הדמיות…') + '<hr>' + (window.CV && CV.user() ? `<p class="note" style="padding:0 10px;margin:2px 0 4px">מחובר כ: <b dir="ltr">${esc(CV.user().email)}</b></p>` + mi('signOut', 'התנתקות') : '') + mi('adminOpen', 'כניסת מנהל') + `<hr><div class="ver">Canvas · גרסה ${APP_VERSION}</div>`;
+  if (k === 'edit') return mi('spellOpen', 'בדיקת איות…') + mi('cmOpen', 'הערות על העיצוב…') + '<hr>' + mi('undo', 'ביטול', null, 'Ctrl+Z', S.past.length ? '' : 'disabled') + mi('redo', 'חידוש', null, 'Ctrl+Shift+Z', S.future.length ? '' : 'disabled') + '<hr>' + mi('copySel', 'העתקה', null, 'Ctrl+C', dis) + mi('pasteClip', 'הדבקה', null, 'Ctrl+V', S.clip ? '' : 'disabled') + mi('dup', 'שכפול', null, 'Ctrl+D', selIds().length ? '' : 'disabled') + mi('del', 'מחיקה', null, 'Delete', selIds().length ? '' : 'disabled') + '<hr>' + mi('selectAll', 'בחירת הכול', null, 'Ctrl+A') + (isPic(e) ? '<hr>' + mi('openImgEdit', 'עריכת תמונה…') + mi('openMagic', 'שכבות קסם…') : '') + mi('groupSel', 'קיבוץ', null, 'Ctrl+G', S.ms.length > 1 ? '' : 'disabled') + mi('ungroup', 'פירוק קבוצה', null, 'Ctrl+Shift+G', e && e.t === 'group' ? '' : 'disabled') + '<hr>' + viewMenuHtml(L) + '<hr>' + mi(S.propsOpen ? 'closeProps' : 'openProps', S.propsOpen ? 'הסתרת חלונית המאפיינים' : 'הצגת חלונית המאפיינים') + mi('help', 'עזרה ומדריכים');
   if (k === 'present') return L('הצגה במסך מלא') + mi('present', 'מהדף הנוכחי', 'cur') + mi('present', 'מההתחלה', 'start') + mi('present', 'עם הערות לדובר', 'notes') + mi('present', 'הצגה אוטומטית', 'auto') + `<p class="note" style="padding:0 10px;margin:4px 0">את זמן ההצגה של כל דף קובעים ב"משך זמן" שבתחתית.</p>`;
   if (k === 'share') return L('הכול נשאר במחשב שלך') + mi('openExport', 'הורדה (PNG, JPEG, PDF)…') + mi('saveFile', 'שמירה לקובץ עיצוב', null, 'Ctrl+S') + mi('printAll', 'הדפסה…') + '<hr>' + mi('present', 'הצגה במסך מלא', 'start');
   if (k === 'addpage') return mi('addPage', 'דף ריק') + mi('dupPage', 'שכפול הדף הנוכחי') + mi('delPage', 'מחיקת הדף הנוכחי', null, null, S.doc.pages.length < 2 ? 'disabled' : '') + '<hr>' + L('דף חדש מפריסה') + LAYOUTS.map((l, i) => mi('layout', l.name, i)).join('');
@@ -2311,7 +2335,7 @@ $('#pagewrap').addEventListener('dblclick', (ev) => {
 $('#viewport').addEventListener('wheel', (ev) => { if (!ev.ctrlKey) return; ev.preventDefault(); A.zoom(ev.deltaY < 0 ? 1 : -1); }, { passive: false });
 /* גרירת הידית של החלונית התחתונה: למעלה מגדיל, למטה מקטין, עד הסוף סוגר */
 ['#side', '#props'].forEach((q) => $(q).addEventListener('pointerdown', (ev) => {
-  if (!MOB.matches) return; const el = ev.currentTarget, r = el.getBoundingClientRect(); if (ev.clientY - r.top > 28) return;
+  if (!MOB.matches || ev.target.closest('button')) return; const el = ev.currentTarget, r = el.getBoundingClientRect(); if (ev.clientY - r.top > 28) return;
   ev.preventDefault(); const y0 = ev.clientY, h0 = r.height, max = innerHeight * 0.85; let h = h0;
   const mv = (e) => { h = Math.max(60, Math.min(max, h0 + y0 - e.clientY)); document.body.style.setProperty('--mSheet', h + 'px'); };
   const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
@@ -6686,8 +6710,151 @@ A.installApp = async () => {
   installEvt = null; updInstallUi();
 };
 
+/* ---------- מרכז עזרה ומדריכים ---------- */
+const GUIDE_CATS = [['start', 'התחלה'], ['text', 'טקסט'], ['media', 'תמונות ואלמנטים'], ['ai', 'כלי AI ועריכת תמונה'], ['color', 'צבעים ומותג'], ['arrange', 'סידור ועבודה עם עיצובים'], ['out', 'הנפשה, הצגה והורדה'], ['mobile', 'טלפון ואייפון'], ['more', 'עוד']];
+const GUIDES = [
+  { id: 'new', c: 'start', t: 'יצירת עיצוב חדש', k: 'חדש התחלה מידה גודל פוסט סטורי a4 פלאייר', d: 'כל עיצוב מתחיל ממידה: פוסט, סטורי, מסמך A4, מצגת או מידה משלכם.',
+    s: ['בדף הבית בוחרים מידה מהקיצורים, למשל <b>פוסט לאינסטגרם</b> או <b>סטורי</b>.', 'לא מצאתם? כותבים בשורת החיפוש בדף הבית, למשל "כרטיס ביקור".', 'למידה משלכם: <b>מידה מותאמת</b>, וכותבים רוחב וגובה.', 'מתוך העורך: תפריט <b>קובץ</b> ← <b>עיצוב חדש…</b>'], show: { home: 1, sel: '#hQuick' } },
+  { id: 'tpl', c: 'start', t: 'עבודה עם תבניות', k: 'תבנית תבניות קטגוריה מוכן עיצוב מוכן', d: 'מאות עיצובים מוכנים בעברית. בוחרים תבנית ומחליפים בה טקסטים ותמונות.',
+    s: ['פותחים את לשונית <b>תבניות</b>.', 'לוחצים על <b>קטגוריות</b> ובוחרים נושא, או מחפשים במילים.', 'לחיצה על תבנית מחליפה את הדף הנוכחי. לחיצה על <b>+</b> מוסיפה אותה כדף חדש.', 'מחליפים טקסט בלחיצה כפולה, ותמונה בבחירה ואז <b>החלפה</b>.'], tip: 'התחרטתם? Ctrl+Z מחזיר את הדף הקודם.', show: { tab: 'templates' } },
+  { id: 'save', c: 'start', t: 'שמירה, פרויקטים וגיבוי', k: 'שמירה שמור פרויקטים העיצובים שלי תיקייה גיבוי קובץ פתיחה', d: 'כל שינוי נשמר אוטומטית במחשב שלכם. אין צורך ללחוץ "שמירה".',
+    s: ['כל העיצובים נמצאים בדף הבית תחת <b>הפרויקטים שלי</b>, או בתפריט <b>קובץ</b> ← <b>העיצובים שלי</b>.', 'לגיבוי ולהעברה בין מחשבים: <b>קובץ</b> ← <b>בחירת תיקיית עבודה…</b>. מעכשיו כל עיצוב נשמר גם כקובץ בתיקייה (למשל בתיקייה של Google Drive במחשב).', 'לשמירת עותק בודד: <b>קובץ</b> ← <b>שמירה לקובץ</b> (Ctrl+S), ולפתיחה: <b>פתיחת קובץ עיצוב…</b>'], tip: 'אל תמחקו את "נתוני האתר" של הדפדפן: שם נשמרים העיצובים.', show: { menu: 'file' } },
+  { id: 'undo', c: 'start', t: 'ביטול פעולה והיסטוריית גרסאות', k: 'ביטול חזרה טעות undo גרסה גרסאות שחזור היסטוריה', d: 'כל פעולה אפשר לבטל, וכל 10 דקות של עבודה נשמרת גרסה שאפשר לחזור אליה.',
+    s: ['ביטול הפעולה האחרונה: Ctrl+Z, או החץ המעוגל בכותרת העליונה.', 'לחזרה לגרסה ישנה יותר: <b>קובץ</b> ← <b>היסטוריית גרסאות…</b>', 'ליד כל גרסה: <b>שחזור</b> מחזיר את העיצוב אליה, ו<b>כעותק</b> פותח אותה כעיצוב חדש.', 'לפני שינוי גדול כדאי ללחוץ <b>שמירת גרסה עכשיו</b>.'], show: { act: 'verOpen' } },
+  { id: 'install', c: 'start', t: 'התקנה כאפליקציה', k: 'התקנה אפליקציה מסך הבית סמל שולחן עבודה', d: 'אפשר להתקין את Canvas כאפליקציה עם סמל משלה, במחשב ובטלפון.',
+    s: ['<b>במחשב (Chrome או Edge):</b> סמל ההתקנה בשורת הכתובת, או כפתור <b>התקנה</b> בסרגל של דף הבית.', '<b>באנדרואיד (Chrome):</b> תפריט ⋮ ← <b>התקנת אפליקציה</b> או <b>הוספה למסך הבית</b>.', '<b>באייפון (Safari):</b> כפתור השיתוף ← <b>הוסף למסך הבית</b> ← <b>הוסף</b>.'], tip: 'באייפון ההתקנה חשובה במיוחד: כך העיצובים נשמרים לאורך זמן.' },
+
+  { id: 'text', c: 'text', t: 'הוספה ועריכה של טקסט', k: 'טקסט כותרת הקלדה עריכה גודל יישור מודגש', d: 'מוסיפים כותרת, כותרת משנה או גוף טקסט, ועורכים ישירות על העיצוב.',
+    s: ['לשונית <b>טקסט</b> ← <b>הוספת כותרת</b>, <b>כותרת משנה</b> או <b>גוף טקסט</b>.', 'עריכת המילים: לחיצה כפולה על הטקסט (או Enter). בטלפון: <b>עריכה</b> בסרגל העליון.', 'גודל, צבע, מודגש ויישור: בסרגל שמופיע כשהטקסט נבחר, או ב<b>עריכה</b> ← חלונית המאפיינים.', 'מסיימים בלחיצה מחוץ לטקסט או Esc.'], show: { tab: 'text' } },
+  { id: 'fonts', c: 'text', t: 'החלפת גופן', k: 'גופן פונט font כתב', d: 'מגוון גופנים בעברית ובאנגלית, וגם הגופנים שמותקנים אצלכם במחשב.',
+    s: ['בוחרים טקסט.', 'לוחצים על שם הגופן: בחלונית המאפיינים, או בסרגל העליון בטלפון.', 'נפתחת לשונית <b>גופנים</b>. לחיצה על גופן מחילה אותו מיד.', 'לגופנים שבמחשב: <b>טעינת כל הגופנים שבמחשב</b> (הדפדפן יבקש אישור פעם אחת).'], show: { tab: 'fonts' } },
+  { id: 'textfx', c: 'text', t: 'אפקטים, עיקול ותמונה בתוך האותיות', k: 'צל קו מתאר אפקט עיקול מעוקל קשת תמונה באותיות', d: 'הופכים טקסט רגיל לכותרת בולטת.',
+    s: ['בוחרים טקסט ולוחצים <b>עריכה</b> (או <b>עוד</b> בטלפון).', 'באזור <b>אפקטים</b>: צל, קו מתאר, הדגשה ועוד.', 'באזור <b>עיקול</b>: גוררים את המחוון כדי לכופף את הטקסט לקשת.', '<b>תמונה בתוך האותיות</b>: ממלא את האותיות בתמונה מהמחשב או מהעיצוב.'] },
+  { id: 'combos', c: 'text', t: 'שילובי כותרות מוכנים', k: 'שילוב כותרות צירוף מעוצב מבצע', d: 'צירופי כותרת וכותרת משנה שכבר מעוצבים יחד, מוכנים להחלפת מילים.',
+    s: ['לשונית <b>טקסט</b> ← גוללים ל<b>שילובי כותרות</b>.', 'לחיצה מוסיפה את השילוב לדף.', 'לחיצה כפולה על כל שורה כדי להחליף את המילים.'], show: { tab: 'text' } },
+  { id: 'spell', c: 'text', t: 'בדיקת איות', k: 'איות שגיאות כתיב', d: 'בודק את כל הטקסטים בעיצוב ומציע תיקונים.',
+    s: ['תפריט <b>עריכה</b> ← <b>בדיקת איות…</b>', 'עוברים על המילים המסומנות ומתקנים או מדלגים.'], show: { menu: 'edit' } },
+
+  { id: 'photos', c: 'media', t: 'תמונות חינמיות', k: 'תמונה תמונות צילום מאגר חיפוש חינם', d: 'מאגר צילומים חינמיים לשימוש מסחרי, עם חיפוש בעברית.',
+    s: ['לשונית <b>תמונות</b>.', 'כותבים מה מחפשים, למשל "צמחי מרפא" או "מדיטציה".', 'לחיצה על תמונה מוסיפה אותה לעיצוב. גרירה אל מסגרת ממקמת אותה בתוכה.'], show: { tab: 'photos' } },
+  { id: 'uploads', c: 'media', t: 'העלאת תמונות משלכם', k: 'העלאה העלאות תמונה שלי לוגו קובץ גרירה הדבקה', d: 'שלוש דרכים להכניס תמונה מהמחשב או מהטלפון.',
+    s: ['לשונית <b>העלאות</b> ← בוחרים קבצים.', 'או גוררים תמונה מהמחשב ישר לעיצוב.', 'או מעתיקים תמונה ומדביקים עם Ctrl+V.'], tip: 'התמונות נשמרות רק אצלכם, לא בשום שרת.', show: { tab: 'uploads' } },
+  { id: 'elements', c: 'media', t: 'אלמנטים, אייקונים ואיורים', k: 'אלמנט צורה צורות אייקון איור קו חץ מדבקה פתק תלת מימד אימוג׳י', d: 'צורות, קווים וחיצים, אלפי אייקונים, איורי בריאות טבעית ואימוג׳י בתלת מימד.',
+    s: ['לשונית <b>אלמנטים</b>.', 'מחפשים במילים, למשל "עלה" או "לב", או פותחים קטגוריה.', 'לחיצה מוסיפה את האלמנט. את הצבע משנים בעיגול הצבע שבסרגל.'], show: { tab: 'elements' } },
+  { id: 'frames', c: 'media', t: 'מסגרות ורשתות לתמונות (למשל תמונה עגולה)', k: 'מסגרת עיגול עגולה רשת קולאז׳ תמונה בצורה', d: 'מסגרת היא צורה שהתמונה נכנסת לתוכה: עיגול, לב, טלפון, פולארויד ועוד.',
+    s: ['לשונית <b>אלמנטים</b> ← <b>מסגרות לתמונות</b> (או <b>רשתות לתמונות</b> לכמה תמונות יחד).', 'לוחצים על מסגרת כדי להוסיף אותה.', 'בוחרים את המסגרת ← <b>תמונה</b>, או גוררים תמונה אל תוך המסגרת.', 'כדי להזיז את התמונה בתוך המסגרת: לחיצה כפולה.'], show: { tab: 'elements' } },
+  { id: 'charts', c: 'media', t: 'תרשימים וטבלאות', k: 'תרשים גרף עוגה עמודות טבלה נתונים אינפוגרפיקה', d: 'תרשימי עמודות, עוגה וקו, וטבלאות שאפשר לעצב.',
+    s: ['לשונית <b>אלמנטים</b> ← <b>תרשימים</b> או <b>טבלאות</b>.', 'בוחרים את התרשים ← <b>עריכה</b>: משנים נתונים, סוג תרשים וצבעים.'], show: { tab: 'elements' } },
+  { id: 'qr', c: 'media', t: 'קוד QR', k: 'qr ברקוד קישור סריקה', d: 'קוד שסורקים בטלפון ומגיעים לאתר, לוואטסאפ או לכל קישור.',
+    s: ['לשונית <b>אלמנטים</b> ← <b>קוד QR</b>.', 'מדביקים קישור ומוסיפים לעיצוב.'], tip: 'כדאי לסרוק את הקוד בטלפון לפני ההדפסה.', show: { tab: 'elements' } },
+  { id: 'draw', c: 'media', t: 'ציור חופשי', k: 'ציור עט מרקר מחק יד חופשית', d: 'ציור ביד חופשית עם עט, מרקר ומחק.',
+    s: ['לשונית <b>ציור</b>.', 'בוחרים כלי, צבע ועובי, ומציירים על העיצוב.', 'מסיימים ב<b>סיום ציור</b> או Esc.'], show: { tab: 'draw' } },
+  { id: 'crop', c: 'media', t: 'חיתוך והיפוך תמונה', k: 'חיתוך קרופ היפוך מראה', d: 'משאירים רק את החלק החשוב בתמונה.',
+    s: ['בוחרים תמונה ← <b>חיתוך</b> (או לחיצה כפולה על התמונה).', 'גוררים את הידיות, ומזיזים את התמונה בתוך המסגרת.', 'Enter לאישור, Esc לביטול.', '<b>היפוך</b> הופך את התמונה כמו מראה.'] },
+
+  { id: 'bgremove', c: 'ai', t: 'הסרת רקע מתמונה', k: 'הסרת רקע מסיר רקע רקע שקוף גזירה', d: 'מוריד את הרקע ומשאיר רק את האדם או המוצר. הכול קורה במחשב שלכם.',
+    s: ['בוחרים תמונה ← <b>עריכה</b> (בטלפון: <b>עריכה ופילטרים</b>).', 'לוחצים <b>מסיר רקע</b> ← <b>הסרת הרקע</b>.', 'בפעם הראשונה נטען מודל ה-AI, וזה לוקח קצת זמן. אחר כך זה מהיר.'], tip: '<b>החזרת התמונה המקורית</b> מחזירה את הרקע.', show: { tab: 'ai' } },
+  { id: 'magic', c: 'ai', t: 'שכבות קסם: פירוק תמונה לשכבות', k: 'שכבות קסם פירוק תמונה שטוחה עריכה טקסט בתמונה צילום מסך', d: 'הופך תמונה שטוחה (למשל עיצוב מוכן או צילום מסך) לשכבות: טקסט שאפשר לערוך, אובייקטים ורקע.',
+    s: ['מוסיפים את התמונה לעיצוב ובוחרים אותה.', 'לשונית <b>AI</b> ← <b>שכבות קסם</b>.', 'מחכים לסיום, ואז כל חלק הוא שכבה נפרדת: מזיזים, מוחקים ועורכים טקסט.'], tip: 'בתמונות מורכבות התוצאה לא תמיד מושלמת. Ctrl+Z מחזיר.', show: { tab: 'ai' } },
+  { id: 'colorlayers', c: 'ai', t: 'פירוק לוגו ואיור לפי צבע', k: 'פירוק צבע לוגו איור שכבות צבע', d: 'מתאים ללוגואים ולאיורים: כל צבע הופך לשכבה נפרדת שאפשר לצבוע מחדש.',
+    s: ['בוחרים את התמונה ← לשונית <b>AI</b>.', 'בוחרים <b>מספר שכבות</b> ולוחצים <b>פירוק לשכבות לפי צבע</b>.'], show: { tab: 'ai' } },
+  { id: 'imgedit', c: 'ai', t: 'התאמות, טשטוש, ריטוש ודואוטון', k: 'בהירות ניגודיות רוויה פילטר טשטוש פוקוס ריטוש פנים דואוטון התאמות', d: 'שיפור תמונות בלי תוכנה נוספת.',
+    s: ['בוחרים תמונה ← <b>עריכה</b>.', '<b>התאם</b>: בהירות, ניגודיות, רוויה ועוד.', '<b>טשטוש</b> ו<b>פוקוס אוטומטי</b>: מטשטשים את הרקע או את כל התמונה.', '<b>ריטוש פנים</b>: מחליק עור בעדינות. <b>דואוטון</b>: צביעה בשני צבעים.'] },
+
+  { id: 'colors', c: 'color', t: 'צבעים ופלטות', k: 'צבע צבעים פלטה טפטפת החלפת צבע גוון', d: 'בורר צבעים, טפטפת, פלטות מוכנות ופלטה מתוך תמונה.',
+    s: ['בוחרים אלמנט ולוחצים על עיגול הצבע.', 'בוחרים צבע, מקלידים קוד, מחפשים במילים ("ירוק זית") או דוגמים עם הטפטפת.', 'להחלפת צבע בכל העיצוב בבת אחת: הכפתור הכתום <b>החלפת … בכל העיצוב</b>.', 'בלשונית <b>צבעים</b>: פלטות מוכנות, מחולל פלטות ו<b>פלטה מתוך תמונה</b>.'], show: { tab: 'colors' } },
+  { id: 'brand', c: 'color', t: 'ערכת המותג', k: 'מותג לוגו צבעי מותג גופני מותג פרטי העסק טלפון אתר', d: 'שומרים פעם אחת לוגו, צבעים, גופנים ופרטי העסק, ומשתמשים בהם בכל עיצוב.',
+    s: ['לשונית <b>מותג</b>.', 'מוסיפים לוגו, צבעי מותג, גופן לכותרות וגופן לטקסט.', 'ב<b>פרטי העסק</b> שומרים טלפון, אתר, כתובת.', '<b>החלה על הדף</b> או <b>על כל הדפים</b> צובעת את העיצוב בצבעי המותג.'], show: { tab: 'brand' } },
+  { id: 'bg', c: 'color', t: 'רקע לעמוד', k: 'רקע צבע רקע מעבר צבע גרדיאנט דוגמה חוזרת תמונת רקע', d: 'צבע אחיד, מעבר צבע, דוגמה חוזרת או תמונה.',
+    s: ['לשונית <b>רקע</b>.', 'בוחרים צבע, מעבר צבע או דוגמה חוזרת.', 'לתמונת רקע: בוחרים תמונה מהלשונית.'], show: { tab: 'bg' } },
+  { id: 'brush', c: 'color', t: 'העתקת סגנון', k: 'העתקת סגנון רולר מברשת עיצוב אחיד', d: 'מעתיקים את העיצוב של אלמנט אחד (גופן, צבע, גודל, צל) לאלמנט אחר.',
+    s: ['בוחרים את האלמנט שהעיצוב שלו מוצא חן בעיניכם.', 'לוחצים על סמל הרולר בסרגל (במחשב גם Ctrl+Alt+C).', 'לוחצים על האלמנט השני. הסגנון עובר אליו.', 'Esc מבטל לפני הבחירה, ו-Ctrl+Z מבטל אחרי.'] },
+
+  { id: 'layers', c: 'arrange', t: 'שכבות, סדר, הסתרה ונעילה', k: 'שכבה שכבות סדר מעל מתחת חזית רקע נעילה הסתרה', d: 'קובעים מה מעל מה, ונועלים אלמנטים כדי שלא יזוזו בטעות.',
+    s: ['לשונית <b>שכבות</b>: גוררים שכבה למעלה או למטה.', 'סמל העין מסתיר, וסמל המנעול נועל.', 'או: בוחרים אלמנט ← <b>מיקום</b> ← <b>הבאה לחזית</b> / <b>שליחה לרקע</b>.'], show: { tab: 'layers' } },
+  { id: 'align', c: 'arrange', t: 'יישור, פיזור וקיבוץ', k: 'יישור מרכז פיזור קיבוץ קבוצה בחירה מרובה סרגלים קווי עזר', d: 'מסדרים כמה אלמנטים בקו ישר ובמרווחים שווים.',
+    s: ['בוחרים כמה אלמנטים: Shift + לחיצה, או גרירה על אזור ריק (בטלפון: לחיצה ארוכה).', '<b>מיקום</b> ← יישור (ימין, מרכז, שמאל…) או <b>פיזור</b> במרווחים שווים.', 'קיבוץ לאלמנט אחד: Ctrl+G, ופירוק: Ctrl+Shift+G.', 'קווי עזר מופיעים לבד בזמן גרירה. Shift+R מציג סרגלים.'] },
+  { id: 'pages', c: 'arrange', t: 'עבודה עם כמה דפים', k: 'דף דפים עמוד הוספת דף שכפול דף מחיקת דף סדר', d: 'מצגות, חוברות וקרוסלות לאינסטגרם בעיצוב אחד.',
+    s: ['בסרגל הדפים שבתחתית: <b>+</b> מוסיף דף.', 'החץ שליד ה-+ פותח: דף ריק, שכפול הדף, מחיקה.', 'גוררים דף בסרגל כדי לשנות את הסדר.', 'סמל הרשת מציג את כל הדפים יחד.'], show: { sel: '#strip' } },
+  { id: 'resize', c: 'arrange', t: 'שינוי גודל העיצוב', k: 'שינוי גודל מידות התאמה פוסט לסטורי', d: 'הופכים פוסט לסטורי (או לכל מידה אחרת) בלי להתחיל מחדש.',
+    s: ['כפתור <b>שינוי גודל</b> בכותרת העליונה (או <b>קובץ</b> ← <b>שינוי גודל…</b>).', 'בוחרים מידה חדשה. האלמנטים מותאמים לגודל החדש.', 'כדאי לעבור על התוצאה ולסדר קצת ידנית.'], show: { act: 'openResize' } },
+  { id: 'bulk', c: 'arrange', t: 'יצירה מרובה מטבלה', k: 'יצירה מרובה טבלה אקסל גוגל שיטס תעודות הזמנות רשימה', d: 'עיצוב אחד, הרבה גרסאות: דף נפרד לכל שורה בטבלה (למשל תעודות עם שמות).',
+    s: ['מכינים עיצוב עם טקסטים לדוגמה.', '<b>קובץ</b> ← <b>יצירה מרובה מטבלה…</b>', 'מדביקים טבלה מאקסל או מ-Google Sheets.', 'מחברים כל עמודה לטקסט בעיצוב ולוחצים <b>יצירה</b>.'], show: { act: 'bkOpen' } },
+  { id: 'mockups', c: 'arrange', t: 'הדמיות על מוצרים', k: 'הדמיה הדמיות מוקאפ ספל חולצה טלפון ספר צנצנת שקית', d: 'מציגים את העיצוב על טלפון, מחשב, ספר, ספל, חולצה, צנצנת ועוד.',
+    s: ['<b>קובץ</b> ← <b>הדמיות…</b>', 'בוחרים מוצר וצבע רקע.', 'מורידים את ההדמיה כתמונה.'], show: { act: 'mkOpen' } },
+  { id: 'notes', c: 'arrange', t: 'הערות לעצמכם', k: 'הערה הערות תזכורת', d: 'הערות על העיצוב או על אלמנט מסוים, שרק אתם רואים.',
+    s: ['על אלמנט: בוחרים אותו ← סמל ההערה בסרגל.', 'על כל העיצוב: <b>עריכה</b> ← <b>הערות על העיצוב…</b>'], show: { menu: 'edit' } },
+  { id: 'pptx', c: 'arrange', t: 'ייבוא מצגת PowerPoint', k: 'פאוורפוינט powerpoint pptx מצגת ייבוא', d: 'פותחים מצגת PowerPoint קיימת וממשיכים לעבוד עליה כאן.',
+    s: ['<b>קובץ</b> ← <b>ייבוא מצגת PowerPoint…</b>', 'בוחרים קובץ pptx. כל שקופית הופכת לדף.'], tip: 'גופנים מיוחדים עשויים להתחלף בגופן דומה.', show: { menu: 'file' } },
+
+  { id: 'anim', c: 'out', t: 'הנפשה', k: 'הנפשה אנימציה תנועה דהייה כניסה', d: 'תנועת כניסה לאלמנטים ולדפים, להצגה ולסרטון.',
+    s: ['בוחרים אלמנט ← <b>הנפשה</b> ← בוחרים סוג (דהייה, עלייה, קפיצה…).', 'להנפשת דף שלם: <b>הנפשה</b> בשורה שבתחתית.', '<b>משך זמן</b> קובע כמה זמן כל דף מוצג בסרטון.'] },
+  { id: 'video', c: 'out', t: 'סרטון עם מוזיקה', k: 'סרטון וידאו mp4 gif מוזיקה שמע רילס', d: 'הופכים את הדפים וההנפשות לסרטון, עם מוזיקת רקע משלכם.',
+    s: ['<b>שיתוף והורדה</b> ← <b>הורדה</b>.', 'בוחרים <b>MP4</b> (או GIF מונפש).', 'אפשר להוסיף <b>מוזיקת רקע</b> מקובץ במחשב (MP3).', 'לוחצים <b>ייצוא</b> ומחכים לסיום.'], show: { act: 'openExport' } },
+  { id: 'present', c: 'out', t: 'הצגה במסך מלא', k: 'הצגה מצגת מסך מלא הערות לדובר טיימר', d: 'מציגים את הדפים כמצגת, עם הערות לדובר וטיימר.',
+    s: ['כפתור <b>הצגה</b> בכותרת העליונה.', 'מעבר דפים: חצים או רווח. N מציג הערות, A הצגה אוטומטית, Esc יציאה.', 'את ההערות לכל דף כותבים בכפתור <b>הערות</b> שבתחתית העורך.'] },
+  { id: 'export', c: 'out', t: 'הורדה ושיתוף', k: 'הורדה ייצוא שמירה כתמונה png jpg pdf שיתוף וואטסאפ מייל', d: 'מורידים כתמונה, PDF, מצגת PowerPoint או סרטון.',
+    s: ['<b>שיתוף והורדה</b> ← <b>הורדה</b>.', 'בוחרים סוג: PNG (איכות), JPEG (קובץ קטן), PDF (להדפסה), PowerPoint או סרטון.', 'בוחרים גודל, והאם להוריד את הדף הנוכחי או את כל הדפים.', '<b>לוואטסאפ ולמייל</b> יוצר קובץ קטן לשליחה.'], show: { act: 'openExport' } },
+  { id: 'watermark', c: 'out', t: 'סימן מים', k: 'סימן מים לוגו הגנה זכויות', d: 'מוסיף את הלוגו או טקסט על הקובץ שמורד, בלי לשנות את העיצוב עצמו.',
+    s: ['בחלונית ההורדה, באזור <b>סימן מים</b>.', 'בוחרים לוגו (מערכת המותג) או טקסט, ומורידים.'], show: { act: 'openExport' } },
+  { id: 'print', c: 'out', t: 'הדפסה', k: 'הדפסה מדפסת', d: 'הדפסה ישירה מהדפדפן.',
+    s: ['<b>קובץ</b> ← <b>הדפסה…</b>', 'בחלון ההדפסה בוחרים מדפסת וגודל דף.'], tip: 'לבית דפוס עדיף להוריד PDF.', show: { menu: 'file' } },
+
+  { id: 'mobile', c: 'mobile', t: 'עבודה בטלפון', k: 'טלפון נייד אנדרואיד מגע אצבעות זום חלונית', d: 'Canvas מותאמת לטלפון: סרגלים גדולים ומחוות מגע.',
+    s: ['<b>הסרגל התחתון</b>: תבניות, טקסט, תמונות ועוד. כל כלי נפתח בחלונית מלמטה.', 'גוררים את הפס האפור שבראש החלונית: למעלה מגדיל, למטה מקטין או סוגר.', '<b>שתי אצבעות</b>: הגדלה והקטנה. <b>אצבע אחת על אזור ריק</b>: הזזת הלוח.', '<b>לחיצה ארוכה</b> על אלמנט פותחת את העריכה שלו. כשאלמנט נבחר, הכלים שלו מופיעים בסרגל העליון.'] },
+  { id: 'ios', c: 'mobile', t: 'אייפון ואייפד', k: 'אייפון אייפד ios safari ספארי', d: 'באייפון כדאי להתקין את Canvas למסך הבית.',
+    s: ['פותחים ב-<b>Safari</b> ← כפתור השיתוף ← <b>הוסף למסך הבית</b>.', 'פותחים מהסמל ומתחברים עם Google (לאפליקציה המותקנת יש זיכרון נפרד מ-Safari).', 'אם כפתור Google לא מגיב: <b>כניסה בדרך חלופית</b>.'], tip: 'בלי התקנה, Safari עלול למחוק עיצובים אחרי כמה ימים בלי שימוש.' },
+
+  { id: 'keys', c: 'more', t: 'קיצורי מקלדת', k: 'קיצורים מקלדת ctrl קיצור', d: 'עבודה מהירה במחשב.', keys: 1 },
+  { id: 'a11y', c: 'more', t: 'נגישות', k: 'נגישות הגדלת טקסט ניגודיות', d: 'הגדלת טקסט, ניגודיות גבוהה, הדגשת קישורים, גופן קריא ועוד.',
+    s: ['כפתור הנגישות הכחול בפינה, או Alt+A.', 'בוחרים את ההתאמות. הן נשמרות לפעם הבאה.'], show: { act: 'a11y' } }
+];
+const GH = { q: '', id: '' };
+function guideOpen(id) { GH.id = id || ''; GH.q = ''; const d = $('#dlgGuide'); guideRender(); if (!d.open) d.showModal(); const q = $('#gq'); if (q && !id) q.focus(); }
+function guideNorm(t) { return String(t || '').replace(/<[^>]*>/g, ' ').replace(/[׳'"]/g, '').toLowerCase(); }
+function guideRender() {
+  const body = $('#gBody'), g = GUIDES.find((x) => x.id === GH.id);
+  $('#gSearch').style.display = g ? 'none' : '';
+  if (g) {
+    body.innerHTML = `<button class="btn sm gback" data-act="guideBack">${svg('M9 6l6 6-6 6')}כל המדריכים</button>
+      <h3 class="gtitle">${esc(g.t)}</h3><p class="gdesc">${g.d}</p>
+      ${g.keys ? `<table class="keys">${$('#dlgHelp table.keys').innerHTML}</table>` : `<ol class="gsteps">${g.s.map((x) => `<li>${x}</li>`).join('')}</ol>`}
+      ${g.tip ? `<p class="gtip"><b>טיפ:</b> ${g.tip}</p>` : ''}
+      ${g.show ? `<button class="btn primary" data-act="guideShow" data-arg="${g.id}">${svg('M12 5c-7 0-10 7-10 7s3 7 10 7 10-7 10-7-3-7-10-7zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z')}הראה לי</button>` : ''}`;
+    body.scrollTop = 0; return;
+  }
+  const q = guideNorm(GH.q).trim(), words = q.split(/\s+/).filter(Boolean);
+  const hit = (x) => { const t = guideNorm(x.t + ' ' + x.k + ' ' + x.d + ' ' + (x.s || []).join(' ')); return words.every((w) => t.includes(w)); };
+  const item = (x) => `<button class="gitem" data-act="guideGo" data-arg="${x.id}"><b>${esc(x.t)}</b><small>${String(x.d).replace(/<[^>]*>/g, '')}</small></button>`;
+  if (words.length) { const r = GUIDES.filter(hit); body.innerHTML = r.length ? r.map(item).join('') : '<p class="note">לא נמצא מדריך. נסו מילה אחרת, למשל "תמונה", "צבע" או "הורדה".</p>'; return; }
+  body.innerHTML = GUIDE_CATS.map(([c, l]) => `<h3 class="gcat">${l}</h3>` + GUIDES.filter((x) => x.c === c).map(item).join('')).join('');
+}
+function hlPulse(sel) {
+  const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (!el || !el.getClientRects().length) return false;
+  el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
+  el.classList.remove('hlpulse'); void el.offsetWidth; el.classList.add('hlpulse'); setTimeout(() => el.classList.remove('hlpulse'), 3600); return true;
+}
+Object.assign(A, {
+  help: () => guideOpen(),
+  guideGo: (id) => { GH.id = id; guideRender(); },
+  guideBack: () => { GH.id = ''; guideRender(); const q = $('#gq'); if (q) { q.value = GH.q; q.focus(); } },
+  guideShow: (id) => {
+    const g = GUIDES.find((x) => x.id === id); if (!g || !g.show) return; const sh = g.show; $('#dlgGuide').close();
+    if (sh.home) { if (!S.home) showHome(); setTimeout(() => hlPulse(sh.sel), 350); return; }
+    if (S.home) hideHome();
+    if (sh.tab) { if (MOB.matches) S.mSheet = 'side'; S.tab = sh.tab; render(); setTimeout(() => hlPulse('#rail [data-arg="' + sh.tab + '"]'), 120); return; }
+    if (sh.menu) { const b = document.querySelector('header [data-act=menu][data-arg="' + sh.menu + '"]'); setTimeout(() => { hlPulse(b); if (b) b.click(); }, 120); return; }
+    if (sh.act && A[sh.act]) { setTimeout(() => A[sh.act](), 120); return; }
+    if (sh.sel) setTimeout(() => { if (!hlPulse(sh.sel)) toast('הכלי נמצא בתחתית העורך.'); }, 150);
+  }
+});
+Object.assign(IN, { guideQ: (v) => { GH.q = v; guideRender(); } });
+/* X לסגירה בכל חלונית קופצת */
+function addDlgX(d) { if (d.querySelector(':scope > .dx')) return; const b = document.createElement('button'); b.type = 'button'; b.className = 'xclose dx'; b.setAttribute('aria-label', 'סגירה'); b.title = 'סגירה (Esc)'; b.innerHTML = svg('M6 6l12 12M18 6L6 18'); b.addEventListener('click', () => d.close()); d.prepend(b); }
+document.querySelectorAll('dialog').forEach(addDlgX);
+
 /* ---------- גרסה ועדכונים ---------- */
-const APP_VERSION = '1.35.0';
+const APP_VERSION = '1.36.0';
 const verNum = (v) => String(v).split('.').map((x) => +x || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 const UPD = { ver: null, files: null, dismissed: null, last: 0 };
