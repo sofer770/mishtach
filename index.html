@@ -43,6 +43,8 @@ button{cursor:pointer}
 #home{box-sizing:border-box;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
 body.ios :is(input,textarea,select){font-size:16px}
 #dlgVer{width:min(560px,94vw)}
+.el.video .vbadge{position:absolute;inset-inline-start:6px;bottom:6px;background:rgba(0,0,0,.62);color:#fff;font:700 12px/1 Rubik,sans-serif;padding:4px 7px;border-radius:6px;pointer-events:none}
+.el.video.vmiss::after{content:'הסרטון לא נמצא במחשב הזה';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font:700 14px Rubik,sans-serif;background:rgba(0,0,0,.55)}
 #dlgPlan{width:min(1100px,97vw);height:min(860px,94vh);display:none;flex-direction:column;padding:18px 18px 12px}#dlgPlan[open]{display:flex}
 #plWrap{flex:1;min-height:0;display:flex;gap:14px}#plBody{flex:1;min-width:0;overflow:auto}
 #plEd{display:none;flex:0 0 300px;overflow:auto}#plEd.on{display:block}
@@ -412,7 +414,7 @@ dialog h2{margin:0 0 6px;font-family:Rubik,"Segoe UI",sans-serif;font-size:20px}
   #mctx svg.i{width:18px;height:18px}
   body.mob #a11yBtn{width:40px;height:40px;bottom:calc(84px + env(safe-area-inset-bottom));left:10px}
   body.mob #a11yBtn svg{width:24px;height:24px}
-  body.msSide #a11yBtn,body.msProps #a11yBtn{display:none}
+  body.msSide #a11yBtn,body.msProps #a11yBtn,body.hmOpen #a11yBtn{display:none!important}
   body.mob #home.on~#a11yBtn{display:flex;bottom:calc(78px + env(safe-area-inset-bottom))}
 }
 @media print{
@@ -767,7 +769,7 @@ body.a-cursor,body.a-cursor *{cursor:url("data:image/svg+xml,%3Csvg xmlns='http:
   </tbody></table>
   <button class="btn primary" data-act="closeDlg" data-arg="dlgHelp">סגירה</button>
 </dialog>
-<input type="file" id="fileImg" accept="image/*" multiple hidden>
+<input type="file" id="fileImg" accept="image/*,video/*" multiple hidden>
 <input type="file" id="fileDoc" accept=".json,application/json,.pptx,.potx,.ppsx" hidden>
 <input type="file" id="fileNewImg" accept="image/*" hidden>
 <input type="file" id="filePptx" accept=".pptx,.potx,.ppsx,application/vnd.openxmlformats-officedocument.presentationml.presentation" hidden>
@@ -884,7 +886,7 @@ const ICONS = {
 };
 const TABS = [['ai', 'AI'], ['templates', 'תבניות'], ['brand', 'מותג'], ['text', 'טקסט'], ['elements', 'אלמנטים'], ['photos', 'תמונות'], ['draw', 'ציור'], ['uploads', 'העלאות'], ['colors', 'צבעים'], ['bg', 'רקע'], ['fonts', 'גופנים'], ['layers', 'שכבות']];
 const svg = (d) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
-const KIND = { chart: 'תרשים', table: 'טבלה', text: 'טקסט', rect: 'מלבן', circle: 'עיגול', image: 'תמונה', flat: 'תמונה שטוחה (הדגמה)' , shape: 'צורה', line: 'קו', icon: 'אייקון', ill: 'איור', frame: 'מסגרת', group: 'קבוצה', draw: 'ציור', deco: 'קישוט'};
+const KIND = { chart: 'תרשים', table: 'טבלה', text: 'טקסט', rect: 'מלבן', circle: 'עיגול', image: 'תמונה', video: 'סרטון', flat: 'תמונה שטוחה (הדגמה)' , shape: 'צורה', line: 'קו', icon: 'אייקון', ill: 'איור', frame: 'מסגרת', group: 'קבוצה', draw: 'ציור', deco: 'קישוט'};
 const isRtlChar = /[֐-ࣿיִ-﷿ﹰ-﻿]/;
 const isLtrChar = /[A-Za-zÀ-ɏͰ-ϿЀ-ӿ]/;
 function paraDir(s) { for (const ch of s) { if (isRtlChar.test(ch)) return 'rtl'; if (isLtrChar.test(ch)) return 'ltr'; } return 'rtl'; }
@@ -1086,7 +1088,7 @@ function changed() { render(); saveSoon(); }
 /* ---------- שמירה במחשב (IndexedDB) ---------- */
 const DB = {
   db: null,
-  open() { return new Promise((res, rej) => { const r = indexedDB.open('mishtach', 3); r.onupgradeneeded = () => { const db = r.result; if (!db.objectStoreNames.contains('versions')) db.createObjectStore('versions', { keyPath: 'vid' }).createIndex('doc', 'doc'); if (!db.objectStoreNames.contains('designs')) db.createObjectStore('designs', { keyPath: 'id' }); if (!db.objectStoreNames.contains('settings')) db.createObjectStore('settings'); }; r.onsuccess = () => { this.db = r.result; this.db.onversionchange = () => this.db.close(); res(); }; r.onerror = () => rej(r.error); }); },
+  open() { return new Promise((res, rej) => { const r = indexedDB.open('mishtach', 4); r.onupgradeneeded = () => { const db = r.result; if (!db.objectStoreNames.contains('media')) db.createObjectStore('media'); if (!db.objectStoreNames.contains('versions')) db.createObjectStore('versions', { keyPath: 'vid' }).createIndex('doc', 'doc'); if (!db.objectStoreNames.contains('designs')) db.createObjectStore('designs', { keyPath: 'id' }); if (!db.objectStoreNames.contains('settings')) db.createObjectStore('settings'); }; r.onsuccess = () => { this.db = r.result; this.db.onversionchange = () => this.db.close(); res(); }; r.onerror = () => rej(r.error); }); },
   getSetting(k) { return this.req(this.db.transaction('settings', 'readonly').objectStore('settings').get(k)); },
   setSetting(k, v) { const st = this.db.transaction('settings', 'readwrite').objectStore('settings'); return this.req(v == null ? st.delete(k) : st.put(v, k)); },
   st(mode) { return this.db.transaction('designs', mode).objectStore('designs'); },
@@ -1098,7 +1100,9 @@ const DB = {
   vst(mode) { return this.db.transaction('versions', mode).objectStore('versions'); },
   verList(doc) { return this.req(this.vst('readonly').index('doc').getAll(doc)); },
   verPut(v) { return this.req(this.vst('readwrite').put(v)); },
-  verDel(vid) { return this.req(this.vst('readwrite').delete(vid)); }
+  verDel(vid) { return this.req(this.vst('readwrite').delete(vid)); },
+  mGet(k) { return this.req(this.db.transaction('media', 'readonly').objectStore('media').get(k)); },
+  mPut(k, b) { return this.req(this.db.transaction('media', 'readwrite').objectStore('media').put(b, k)); }
 };
 /* היסטוריית גרסאות: עותק של העיצוב נשמר אוטומטית כל 10 דקות של עבודה, עד 40 גרסאות לכל עיצוב */
 const VER_GAP = 10 * 60 * 1000, VER_MAX = 40;
@@ -1127,7 +1131,7 @@ async function saveNow() {
   if (dbOk) { try { await DB.put({ ...S.doc, thumb }); localStorage.setItem('mishtach:last', S.doc.id); local = true; } catch (e) { local = false; } }
   if (local) verSnap(thumb);
   if (FS.ok) {
-    try { await writeFolder(thumb); setStatus('נשמר בתיקייה "' + FS.name + '" · ' + hhmm()); }
+    try { await writeFolder(thumb); docVids().forEach(vidToFolder); setStatus('נשמר בתיקייה "' + FS.name + '" · ' + hhmm()); }
     catch (e) { setStatus((local ? 'נשמר בדפדפן בלבד' : 'לא נשמר') + '. הכתיבה לתיקייה נכשלה'); if (e.name === 'NotAllowedError' || e.name === 'SecurityError') { FS.ok = false; updFolderUi(); } }
   } else if (FS.dir) setStatus('נשמר בדפדפן בלבד · לחצו "חיבור לתיקייה"');
   else setStatus(local ? 'נשמר במחשב · ' + hhmm() : 'השמירה נכשלה. שמרו לקובץ.');
@@ -1234,7 +1238,7 @@ function loadDoc(d) {
 function download(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
 const safeName = () => (S.doc.name || 'עיצוב').replace(/[\\/:*?"<>|]+/g, '-').trim() || 'עיצוב';
 async function saveFile() {
-  const data = JSON.stringify({ ...S.doc, thumb: undefined });
+  const data = JSON.stringify({ ...S.doc, thumb: undefined, media: await docMedia() });
   try {
     if (window.showSaveFilePicker) {
       if (!S.fileHandle) S.fileHandle = await window.showSaveFilePicker({ suggestedName: safeName() + '.mishtach.json', types: [{ description: 'עיצוב Canvas', accept: { 'application/json': ['.json'] } }] });
@@ -1256,6 +1260,7 @@ async function readDocFile(file) {
   try {
     const d = JSON.parse(await file.text());
     if (d.app !== 'mishtach' || !Array.isArray(d.pages) || !d.w || !d.h) throw new Error('זה לא קובץ עיצוב של Canvas');
+    if (d.media) await mediaIn(d);
     loadDoc(d); S.fileHandle = S._pendingHandle || null; S._pendingHandle = null;
     $('#dlgDesigns').open && $('#dlgDesigns').close();
     saveSoon(); toast('העיצוב "' + d.name + '" נפתח.');
@@ -1269,7 +1274,7 @@ function loadImg(src) {
   return imgCache.get(src);
 }
 function cnv(w, h) { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; }
-async function importImage(file) { const r = await readImage(file); if (r) addEl({ t: 'image', ...r }); }
+async function importImage(file) { if (isVidFile(file)) return importVideo(file); const r = await readImage(file); if (r) addEl({ t: 'image', ...r }); }
 async function readImage(file) {
   if (!file.type.startsWith('image/')) { toast('הקובץ "' + file.name + '" אינו תמונה.'); return null; }
   if (file.size > 40 * 1024 * 1024) { toast('הקובץ "' + file.name + '" גדול מ־40MB.'); return null; }
@@ -1318,6 +1323,9 @@ async function drawEl(ctx, e) {
     const nw = img.naturalWidth, nh = img.naturalHeight, c = effCrop(e, nw, nh), f = e.flip || [1, 1];
     if (e.flip) { const cx = e.x + e.w / 2, cy = e.y + e.h / 2; ctx.translate(cx, cy); ctx.scale(f[0], f[1]); ctx.translate(-cx, -cy); }
     ctx.drawImage(img, (f[0] < 0 ? 1 - c.x - c.w : c.x) * nw, (f[1] < 0 ? 1 - c.y - c.h : c.y) * nh, c.w * nw, c.h * nh, e.x, e.y, e.w, e.h);
+  } else if (e.t === 'video') {
+    rr(ctx, e.x, e.y, e.w, e.h, e.r || 0); ctx.clip(); const src = e._frame || (e.poster ? await loadImg(e.poster) : null);
+    if (src) { const nw = src.videoWidth || src.naturalWidth || src.width, nh = src.videoHeight || src.naturalHeight || src.height, k = Math.max(e.w / nw, e.h / nh), sw = e.w / k, sh = e.h / k; ctx.drawImage(src, (nw - sw) / 2, (nh - sh) / 2, sw, sh, e.x, e.y, e.w, e.h); } else { ctx.fillStyle = '#000'; ctx.fillRect(e.x, e.y, e.w, e.h); }
   } else if (e.t === 'flat') { ctx.translate(e.x, e.y); ctx.beginPath(); ctx.rect(0, 0, e.w, e.h); ctx.clip(); for (const p of e.parts) await drawEl(ctx, p); }
   else if (e.t === 'conn') connDraw(ctx, e);
   else if (e.t === 'chart') { ctx.translate(e.x, e.y); drawChart(ctx, e); }
@@ -1362,6 +1370,7 @@ function elNode(e, forPrint) {
   else if (e.t === 'circle') { s.background = e.fill; s.borderRadius = '50%'; }
   else if (e.t === 'image') { s.borderRadius = (e.r || 0) + 'px'; s.overflow = 'hidden'; if (e.src) { const im = new Image(); im.alt = ''; im.src = e.src; im.draggable = false; if (e.cr) imgCropStyle(im, e.cr); if (e.flip) im.style.transform = `scale(${e.flip[0]},${e.flip[1]})`; d.appendChild(im); } else d.innerHTML = '<div class="ph">תמונה</div>'; }
   else if (e.t === 'flat') { s.overflow = 'hidden'; e.parts.forEach((p) => { const n = elNode(p, true); n.style.pointerEvents = 'none'; d.appendChild(n); }); if (!forPrint) { const b = document.createElement('div'); b.className = 'badge'; b.textContent = 'תמונה שטוחה · PNG'; b.style.fontSize = Math.round(11 * K()) + 'px'; d.appendChild(b); } }
+  else if (e.t === 'video') { s.borderRadius = (e.r || 0) + 'px'; s.overflow = 'hidden'; s.background = '#000'; const pres = forPrint && typeof P !== 'undefined' && P.on; if (forPrint && !pres) { if (e.poster) { const im = new Image(); im.alt = ''; im.src = e.poster; Object.assign(im.style, { width: '100%', height: '100%', objectFit: 'cover' }); d.appendChild(im); } } else vidNode(e, d, true, pres); if (!forPrint) { const b = document.createElement('div'); b.className = 'vbadge'; b.textContent = '▶ ' + fmtSec((e.ve || e.dur || 0) - (e.vs || 0)); d.appendChild(b); } }
   else if (e.t === 'chart') canvasNode(e, d, forPrint, drawChart);
   else if (e.t === 'table') canvasNode(e, d, forPrint, drawTable);
   else if (PRIM[e.t]) d.innerHTML = primSvg(PRIM[e.t](e), e.w, e.h);
@@ -1385,11 +1394,12 @@ function renderPage() {
 function elH(e) { return e.t === 'text' ? (textH[e.id] || e.size * LH) : e.h; }
 function ftoolHtml(e) {
   const col = e[colorKey(e)];
-  const hasCol = !['image', 'flat', 'group'].includes(e.t);
+  const hasCol = !['image', 'flat', 'group', 'video'].includes(e.t);
   return (e.t === 'image' && e.tl ? `<button data-act="toText" title="המרת שכבת הטקסט לטקסט שאפשר לערוך">${svg('M5 6h14M12 6v13M9 19h6')}המרה לטקסט לעריכה</button><span class="sep"></span>` : '') + (isPic(e) ? `<button data-act="openImgEdit" title="עריכת תמונה: התאמות, הסרת רקע, טשטוש ועוד">${svg(ICONS.ai)}עריכה</button><span class="sep"></span>
     <button data-act="openProps" title="חלונית המאפיינים">מאפיינים</button>` : `<button data-act="tab" data-arg="ai" title="כלי AI">${svg(ICONS.ai)}כלי AI</button><span class="sep"></span>
     <button data-act="openProps" title="חלונית המאפיינים">עריכה</button>`) + `
     ${e.t === 'image' ? `<button data-act="replaceImg">החלפה</button>${e.src ? `<button data-act="cropStart" title="חיתוך (או לחיצה כפולה על התמונה)">${svg('M6 2v14a2 2 0 0 0 2 2h14M2 6h14a2 2 0 0 1 2 2v14')}חיתוך</button><button data-act="imgFlip" data-arg="h" title="היפוך אופקי">${svg('M12 3v18M8 7l-5 5 5 5zM16 7l5 5-5 5z')}היפוך</button>` : ''}` : ''}${e.t === 'frame' ? `<button data-act="replaceImg">${e.src ? 'החלפת תמונה' : 'תמונה'}</button>` : ''}${e.t === 'group' ? '<button data-act="ungroup">פירוק</button>' : ''}
+    ${e.t === 'video' ? `<button data-act="vidToggle">${VIDP.paused ? 'ניגון' : 'עצירה'}</button><button data-act="vidReplace">החלפה</button>` : ''}
     ${e.t === 'text' ? '<button data-act="editText">עריכת טקסט</button>' : ''}
     ${hasCol ? `<button class="dot" style="background:${esc(col)}" data-act="openColor" title="צבע" aria-label="צבע"></button>` : ''}
     ${e.t === 'conn' ? `<button data-act="connDash" aria-pressed="${!!e.dash}">קו מקווקו</button><button data-act="connFlip" title="היפוך כיוון החץ">היפוך כיוון</button>` : ''}
@@ -1416,7 +1426,7 @@ function applyStyle(id) {
   const e = elById(id), B = S.brush; if (!e || !B || e.locked) return;
   let patch = {};
   if (e.t === B.t) patch = { ...B.st };
-  else { if ('op' in B.st) patch.op = B.st.op; if (B.col && !['image', 'flat', 'group'].includes(e.t)) patch[colorKey(e)] = B.col; }
+  else { if ('op' in B.st) patch.op = B.st.op; if (B.col && !['image', 'flat', 'group', 'video'].includes(e.t)) patch[colorKey(e)] = B.col; }
   patchEl(id, patch);
 }
 function brushUi() { document.body.classList.toggle('brushing', !!S.brush); }
@@ -1434,7 +1444,7 @@ function mctxHtml() {
   const ids = selIds(); if (ids.length > 1) return ftoolMulti();
   const e = selEl(); if (!e) return '';
   const B = (act, label, o = {}) => `<button data-act="${act}"${o.arg != null ? ` data-arg="${esc(o.arg)}"` : ''}${o.pr != null ? ` aria-pressed="${!!o.pr}"` : ''}${o.al ? ` aria-label="${esc(o.al)}" title="${esc(o.al)}"` : ''}${o.cls ? ` class="${o.cls}"` : ''}${o.st ? ` style="${o.st}"` : ''}>${label}</button>`;
-  const sep = '<span class="sep"></span>', col = e[colorKey(e)], hasCol = !['image', 'flat', 'group'].includes(e.t);
+  const sep = '<span class="sep"></span>', col = e[colorKey(e)], hasCol = !['image', 'flat', 'group', 'video'].includes(e.t);
   const tail = sep + B('styleBrush', svg('M4 4h13v5H4zM17 6h3v6h-8v3M10 15h4v6h-4z'), { pr: !!S.brush, al: 'העתקת סגנון' }) + (isPic(e) && e.src ? B('palFromSel', 'פלטה', { al: 'פלטת צבעים מהתמונה' }) : '') + B('openProps', svg('M4 6h16M4 12h16M4 18h16') + 'עוד', { al: 'כל ההגדרות של האלמנט' }) + B('animOpen', svg('M5 12a7 7 0 0 1 12-5M19 12a7 7 0 0 1-12 5M17 3v4h-4M7 21v-4h4') + 'הנפשה')
     + sep + `<button data-act="menu" data-arg="pos" aria-haspopup="menu" aria-expanded="false">מיקום${svg('M6 9l6 6 6-6')}</button>`
     + B('dup', svg('M8 8h12v12H8zM4 16V4h12'), { al: 'שכפול' }) + B('del', svg('M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13'), { al: 'מחיקה' });
@@ -1612,6 +1622,8 @@ function sideHtml() {
     return `<h2>העלאות</h2>
     <button class="drop" id="drop" data-act="pickImg">${svg(ICONS.uploads)}בחירת תמונות מהמחשב<small class="note" style="font-weight:400">או גררו לכאן, או הדביקו עם Ctrl+V</small></button>
     <p class="note">JPEG, PNG, WebP, GIF, SVG. תמונות גדולות מוקטנות ל־2400 פיקסלים בצד הארוך. הכול נשאר במחשב שלך.</p>
+    <button class="btn wide" data-act="pickVid" style="margin-top:4px">${svg('M4 6h11a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM16 10l5-3v10l-5-3')}הוספת סרטון מהמחשב</button>
+    <p class="note">MP4, WebM או MOV, עד 150MB. הסרטון מתנגן בעיצוב, ובהורדה כסרטון הוא נכנס עם הקול.</p>
     ${srcs.length ? `<h3>תמונות בעיצוב הזה</h3><div class="thumbs">${srcs.map((s, i) => `<button data-act="reuseImg" data-arg="${i}" aria-label="הוספת התמונה שוב"><img src="${s}" alt=""></button>`).join('')}</div>` : ''}`;
   }
   if (t === 'bg') return `<h2>רקע לעמוד</h2><h3>צבע</h3><div class="grid5">${BGS.map((c) => `<button class="sw sq" style="background:${c}" data-act="bg" data-arg="${c}" aria-label="רקע ${c}" aria-pressed="${page().bg.c === c}"></button>`).join('')}</div>
@@ -1705,7 +1717,8 @@ function propsHtml() {
       <button class="btn sm" data-act="underline" aria-pressed="${!!e.ul}" aria-label="קו תחתון" title="קו תחתון" style="text-decoration:underline">ק</button>
       ${[['right', 'ימין'], ['center', 'מרכז'], ['left', 'שמאל']].map(([v, l]) => `<button class="btn sm" data-act="align" data-arg="${v}" aria-pressed="${e.align === v}">${l}</button>`).join('')}
     </div>` + textImgHtml(e);
-  if (!['flat', 'group', 'chart', 'table'].includes(e.t)) h += `<h3>${e.t === 'frame' ? 'צבע רקע (כשאין תמונה)' : 'צבע'}</h3><div class="grid5">${SW.map((c) => `<button class="sw" style="background:${c}" data-act="color" data-arg="${c}" aria-label="צבע ${c}" aria-pressed="${col === c}"></button>`).join('')}</div>
+  if (e.t === 'video') h += vidProps(e);
+  if (!['flat', 'group', 'chart', 'table', 'video'].includes(e.t)) h += `<h3>${e.t === 'frame' ? 'צבע רקע (כשאין תמונה)' : 'צבע'}</h3><div class="grid5">${SW.map((c) => `<button class="sw" style="background:${c}" data-act="color" data-arg="${c}" aria-label="צבע ${c}" aria-pressed="${col === c}"></button>`).join('')}</div>
     <button class="btn wide" style="margin-top:8px" data-act="openColor"><span class="cdot" style="background:${esc(col)}"></span>עוד צבעים, טפטפת וצבעי המסמך</button>`;
   if (e.t === 'image' && e.qr) h += `<button class="btn amber wide" style="margin-top:10px" data-act="qrOpen">עריכת קוד ה-QR</button>`;
   if (e.t === 'image' && e.src) h += `<h3>חיתוך והיפוך</h3><div class="row"><button class="btn sm" data-act="cropStart">חיתוך</button><button class="btn sm" data-act="imgFlip" data-arg="h">היפוך אופקי</button><button class="btn sm" data-act="imgFlip" data-arg="v">היפוך אנכי</button></div>${e.cr ? '<button class="btn sm wide" style="margin-top:6px" data-act="cropUndo">ביטול החיתוך (התמונה המלאה)</button>' : ''}`;
@@ -1720,7 +1733,7 @@ function propsHtml() {
     <div><label class="lbl" for="py">Y</label><input id="py" type="number" class="field" value="${Math.round(e.y)}" data-in="num" data-arg="y"></div>
     <div><label class="lbl" for="pw">רוחב</label><input id="pw" type="number" class="field" min="4" value="${Math.round(e.w)}" data-in="num" data-arg="w"></div>
     ${isT ? '' : `<div><label class="lbl" for="ph">גובה</label><input id="ph" type="number" class="field" min="2" value="${Math.round(e.h)}" data-in="num" data-arg="h"></div>`}</div>`;
-  if (e.t === 'rect' || e.t === 'image') h += `<label class="lbl" for="prr">עיגול פינות: ${Math.round(e.r || 0)}</label><input id="prr" type="range" min="0" max="${Math.round(Math.min(e.w, e.h) / 2)}" value="${e.r || 0}" data-in="radius">`;
+  if (e.t === 'rect' || e.t === 'image' || e.t === 'video') h += `<label class="lbl" for="prr">עיגול פינות: ${Math.round(e.r || 0)}</label><input id="prr" type="range" min="0" max="${Math.round(Math.min(e.w, e.h) / 2)}" value="${e.r || 0}" data-in="radius">`;
   h += `<label class="lbl" for="pop">שקיפות: ${Math.round((e.op ?? 1) * 100)}%</label><input id="pop" type="range" min="0" max="100" value="${Math.round((e.op ?? 1) * 100)}" data-in="opacity">
     <label class="lbl" for="prot">סיבוב: ${Math.round(e.rot || 0)}°</label><input id="prot" type="range" min="-180" max="180" value="${e.rot || 0}" data-in="rot">
     <h3>סדר ופעולות</h3><div class="grid2">
@@ -1995,7 +2008,7 @@ function showSlide(keep) {
   $('#pAutoBtn').setAttribute('aria-pressed', P.auto); $('#pAutoBtn').textContent = P.auto ? 'עצירת הצגה אוטומטית' : 'הצגה אוטומטית';
   $('#pNotesBtn').setAttribute('aria-pressed', P.notes);
   clearTimeout(P.timer);
-  if (P.auto && P.i < S.doc.pages.length - 1) P.timer = setTimeout(() => pGo(P.i + 1), Math.max(pg.dur || 5, animEnd(pg) + 1) * 1000);
+  if (P.auto && P.i < S.doc.pages.length - 1) P.timer = setTimeout(() => pGo(P.i + 1), Math.max(pg.dur || Math.max(5, vidLen(pg)), animEnd(pg) + 1) * 1000);
 }
 function exitPresent() {
   if (!P.on) return; P.on = false; clearTimeout(P.timer); ptStop(); $('#present').classList.remove('open');
@@ -2454,7 +2467,7 @@ document.addEventListener('keydown', (ev) => {
 let n = null;
 document.addEventListener('paste', async (ev) => {
   const t = ev.target; if (/INPUT|TEXTAREA/.test(t.tagName) || t.isContentEditable) return;
-  const files = [...(ev.clipboardData?.files || [])].filter((f) => f.type.startsWith('image/'));
+  const files = [...(ev.clipboardData?.files || [])].filter((f) => f.type.startsWith('image/') || isVidFile(f));
   if (files.length) { ev.preventDefault(); for (const f of files) await importImage(f); return; }
   if (S.clip) { ev.preventDefault(); pasteClip(); return; }
   const text = ev.clipboardData?.getData('text/plain'); if (text) { ev.preventDefault(); addEl({ text, ...centerText({ y: 200, size: 22 }) }); }
@@ -3628,10 +3641,10 @@ Object.assign(A, { musPick: () => musIn.click(), musDel: () => { MUS.buf = null;
 IN.musVol = (v, n) => { MUS.vol = +v; const l = n.previousElementSibling; if (l) l.textContent = 'עוצמה: ' + v + '%'; };
 IN.musFade = (v, n) => { MUS.fade = n.checked; };
 function vidMimeA() { for (const m of ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a.40.2', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm']) if (window.MediaRecorder && MediaRecorder.isTypeSupported(m)) return m; return ''; }
-async function musTrack(total) {
-  if (!MUS.buf) return null; const ac = new AudioContext(), ab = await ac.decodeAudioData(MUS.buf.slice(0)), src = ac.createBufferSource(), g = ac.createGain(), dst = ac.createMediaStreamDestination();
+async function musTrack(total, AC, DST) {
+  if (!MUS.buf) return null; const ac = AC || new AudioContext(), ab = await ac.decodeAudioData(MUS.buf.slice(0)), src = ac.createBufferSource(), g = ac.createGain(), dst = DST || ac.createMediaStreamDestination();
   src.buffer = ab; src.loop = ab.duration < total; g.gain.value = MUS.vol / 100; src.connect(g).connect(dst);
-  return { track: dst.stream.getAudioTracks()[0], start: () => { const t = ac.currentTime; src.start(t); if (MUS.fade && total > 3) { g.gain.setValueAtTime(MUS.vol / 100, t + total - 2); g.gain.linearRampToValueAtTime(0.0001, t + total); } }, stop: () => { try { src.stop(); } catch (e) { /* כבר נעצר */ } ac.close(); } };
+  return { track: dst.stream.getAudioTracks()[0], start: () => { const t = ac.currentTime; src.start(t); if (MUS.fade && total > 3) { g.gain.setValueAtTime(MUS.vol / 100, t + total - 2); g.gain.linearRampToValueAtTime(0.0001, t + total); } }, stop: () => { try { src.stop(); } catch (e) { /* כבר נעצר */ } if (!AC) ac.close(); } };
 }
 
 /* ---------- קוד QR ---------- */
@@ -3691,7 +3704,7 @@ function animState(k, p, D) {
 }
 const hasAnim = (pages) => pages.some((p) => p.els.some((e) => e.an && e.an.k));
 const animEnd = (pg) => pg.els.reduce((m, e) => (e.an && e.an.k ? Math.max(m, (e.an.d || 0) + (e.an.du || 0.8)) : m), 0);
-const pageDur = (pg) => Math.max(pg.dur || (hasAnim([pg]) ? 0 : 3), animEnd(pg) + 1.5);
+const pageDur = (pg) => Math.max(pg.dur || Math.max(hasAnim([pg]) ? 0 : 3, vidLen(pg)), animEnd(pg) + 1.5);
 /* הפעלת ההנפשה על צמתי DOM (עורך ומצגת) */
 function playDomAnims(pg, root, at) {
   const D = Math.min(S.doc.w, S.doc.h);
@@ -3710,6 +3723,7 @@ async function animPrep(pg, scale) {
   const tmp = cnv(W, H), tx = tmp.getContext('2d', { willReadFrequently: true }), layers = []; let base = null;
   for (const e of pg.els) {
     if (e.hidden) continue;
+    if (e.t === 'video') { const u = await vidUrl(e.mid); let v = null; if (u) { try { v = await vidLoad(u, (e.vs || 0) + 0.01); } catch (x) { v = null; } } layers.push({ vid: { e, v, sc: scale }, an: e.an && e.an.k ? e.an : null }); continue; }
     if (!e.an || !e.an.k) { if (!layers.length) { await drawEl(bx, e); continue; } }
     tx.setTransform(1, 0, 0, 1, 0, 0); tx.clearRect(0, 0, W, H); tx.scale(scale, scale); await drawEl(tx, e);
     const px = tx.getImageData(0, 0, W, H).data; let x0 = W, y0 = H, x1 = -1, y1 = -1;
@@ -3723,6 +3737,7 @@ async function animPrep(pg, scale) {
 function animFrame(ctx, P, t) {
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.filter = 'none'; ctx.drawImage(P.bg, 0, 0);
   for (const L of P.layers) {
+    if (L.vid) { vidLayer(ctx, L, t, P); continue; }
     if (!L.an) { ctx.drawImage(L.c, L.x, L.y); continue; }
     const p = Math.max(0, Math.min(1, (t - (L.an.d || 0)) / (L.an.du || 0.8))); if (p <= 0) continue;
     const st = animState(L.an.k, p, P.D), w = L.c.width, h = L.c.height; if (st.a <= 0) continue;
@@ -3732,6 +3747,29 @@ function animFrame(ctx, P, t) {
     ctx.drawImage(L.c, -w / 2, -h / 2); ctx.restore();
   }
 }
+/* ציור פריים של סרטון בתוך ייצוא הסרטון, כולל הנפשת כניסה אם יש */
+function vidLayer(ctx, L, t, P) {
+  const { e, v, sc } = L.vid; let st = { a: 1, dx: 0, dy: 0, s: 1, r: 0, clip: 1, blur: 0 };
+  if (L.an) { const p = Math.max(0, Math.min(1, (t - (L.an.d || 0)) / (L.an.du || 0.8))); if (p <= 0) return; st = animState(L.an.k, p, P.D); if (st.a <= 0) return; }
+  if (v && v.readyState >= 2) { const ve = e.ve || e.dur || v.duration; if (v.currentTime >= ve - 0.04) { v.currentTime = e.vs || 0; v.play().catch(() => {}); } }
+  ctx.save(); ctx.globalAlpha = Math.min(1, st.a) * (e.op ?? 1); if (st.blur) ctx.filter = `blur(${st.blur * P.D / Math.min(S.doc.w, S.doc.h)}px)`;
+  ctx.scale(sc, sc); const cx = e.x + e.w / 2 + st.dx / sc, cy = e.y + e.h / 2 + st.dy / sc; ctx.translate(cx, cy); ctx.rotate(((e.rot || 0) + st.r) * Math.PI / 180); ctx.scale(st.s, st.s);
+  if (st.clip < 1) { ctx.beginPath(); ctx.rect(-e.w / 2 + e.w * (1 - st.clip), -e.h / 2, e.w * st.clip, e.h); ctx.clip(); }
+  rr(ctx, -e.w / 2, -e.h / 2, e.w, e.h, e.r || 0); ctx.clip();
+  if (v && v.videoWidth) { const nw = v.videoWidth, nh = v.videoHeight, k = Math.max(e.w / nw, e.h / nh), sw = e.w / k, sh = e.h / k; ctx.drawImage(v, (nw - sw) / 2, (nh - sh) / 2, sw, sh, -e.w / 2, -e.h / 2, e.w, e.h); }
+  else { ctx.fillStyle = '#000'; ctx.fillRect(-e.w / 2, -e.h / 2, e.w, e.h); }
+  ctx.restore();
+}
+const vidLayers = (F) => F.layers.filter((L) => L.vid && L.vid.v);
+function vidStart(F, ac, dst) {
+  for (const L of vidLayers(F)) {
+    const { e, v } = L.vid; v.currentTime = e.vs || 0;
+    if (ac && dst && !e.mute) { if (!L.vid.src) { v.muted = false; L.vid.src = ac.createMediaElementSource(v); L.vid.g = ac.createGain(); L.vid.src.connect(L.vid.g).connect(dst); } L.vid.g.gain.value = (e.vol ?? 100) / 100; }
+    v.play().catch(() => {});
+  }
+}
+function vidStop(F) { for (const L of vidLayers(F)) { try { L.vid.v.pause(); } catch (e) {} } }
+function vidFree(F) { for (const L of vidLayers(F)) { try { L.vid.v.pause(); L.vid.v.removeAttribute('src'); L.vid.v.load(); } catch (e) {} } }
 function animHtml() {
   const e = selEl(), pg = page(), an = (e && e.an) || {}, cur = e ? an.k || '' : '';
   const btn = (k, l) => `<button class="anb" data-act="animSet" data-arg="${k}" aria-pressed="${cur === k}">${l}</button>`;
@@ -3819,21 +3857,22 @@ async function exportPptx(pages, prog) {
 }
 function vidMime() { for (const m of ['video/mp4;codecs=avc1.42E01E', 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm']) if (window.MediaRecorder && MediaRecorder.isTypeSupported(m)) return m; return ''; }
 async function exportVideo(pages, prog) {
-  const mime = MUS.buf ? vidMimeA() : vidMime(); if (!mime) throw new Error('הדפדפן הזה לא תומך בהקלטת סרטונים. נסו בכרום או באדג׳');
+  const vSnd = pages.some((p) => p.els.some((e) => e.t === 'video' && !e.hidden && !e.mute)), needA = !!MUS.buf || vSnd;
+  const mime = needA ? vidMimeA() : vidMime(); if (!mime) throw new Error('הדפדפן הזה לא תומך בהקלטת סרטונים. נסו בכרום או באדג׳');
   const sc0 = Math.min(1, 1920 / Math.max(S.doc.w, S.doc.h)), W = Math.round(S.doc.w * sc0 / 2) * 2, H = Math.round(S.doc.h * sc0 / 2) * 2, sc = W / S.doc.w;
   const preps = []; for (let i = 0; i < pages.length; i++) { prog('מכין דף ' + (i + 1) + '…'); preps.push(await animPrep(pages[i], sc)); }
   const c = cnv(W, H), ctx = c.getContext('2d'); animFrame(ctx, preps[0], 0);
   const total = pages.reduce((s, p) => s + pageDur(p), 0); let before = 0;
-  const stream = c.captureStream(30), mus = await musTrack(total); if (mus) stream.addTrack(mus.track);
+  const stream = c.captureStream(30), ac = needA ? new AudioContext() : null, dst = ac ? ac.createMediaStreamDestination() : null, mus = await musTrack(total, ac, dst); if (dst) stream.addTrack(dst.stream.getAudioTracks()[0]);
   const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: Math.round(W * H * 30 * 0.18) }), chunks = [];
   rec.ondataavailable = (ev) => { if (ev.data.size) chunks.push(ev.data); };
   const done = new Promise((r) => { rec.onstop = r; }); rec.start(250); if (mus) mus.start();
   for (let i = 0; i < pages.length; i++) {
-    const dur = pageDur(pages[i]), t0 = performance.now(), F = preps[i];
+    const dur = pageDur(pages[i]), F = preps[i]; vidStart(F, ac, dst); const t0 = performance.now();
     for (;;) { const t = (performance.now() - t0) / 1000; if (t >= dur) break; animFrame(ctx, F, t); prog('מקליט: ' + Math.min(100, Math.round((before + t) / total * 100)) + '%'); await new Promise((r) => setTimeout(r, 1000 / 30)); }
-    before += dur;
+    vidStop(F); before += dur;
   }
-  rec.stop(); await done; stream.getTracks().forEach((t) => t.stop()); if (mus) mus.stop();
+  rec.stop(); await done; stream.getTracks().forEach((t) => t.stop()); if (mus) mus.stop(); preps.forEach(vidFree); if (ac) ac.close().catch(() => {});
   return { blob: new Blob(chunks, { type: mime.split(';')[0] }), ext: mime.startsWith('video/mp4') ? 'mp4' : 'webm' };
 }
 async function exportGif(pages, prog) {
@@ -5193,7 +5232,7 @@ function photoColors() {
 }
 
 /* יעד הצבע: האלמנטים שנבחרו או רקע הדף */
-const cpTargets = () => selEls().filter((e) => !['image', 'flat', 'group'].includes(e.t));
+const cpTargets = () => selEls().filter((e) => !['image', 'flat', 'group', 'video'].includes(e.t));
 function cpCurrent() { if (S.colorFor && S.colorFor.bg) return page().bg.c || '#FFFFFF'; const e = cpTargets()[0]; return e ? e[colorKey(e)] : null; }
 function cpSetFrom(hex) { hex = normHex(hex) || '#000000'; const v = hex2hsv(hex); CP.hex = hex; CP.s = v.s; CP.v = v.v; if (v.s > 0.01 && v.v > 0.01) CP.h = v.h; }
 function applyColor(c, live) {
@@ -6807,6 +6846,9 @@ const GUIDES = [
 
   { id: 'photos', c: 'media', t: 'תמונות חינמיות', k: 'תמונה תמונות צילום מאגר חיפוש חינם', d: 'מאגר צילומים חינמיים לשימוש מסחרי, עם חיפוש בעברית.',
     s: ['לשונית <b>תמונות</b>.', 'כותבים מה מחפשים, למשל "צמחי מרפא" או "מדיטציה".', 'לחיצה על תמונה מוסיפה אותה לעיצוב. גרירה אל מסגרת ממקמת אותה בתוכה.'], show: { tab: 'photos' } },
+  { id: 'videoel', c: 'media', t: 'סרטון בתוך העיצוב', k: 'סרטון וידאו קליפ mp4 mov העלאה חיתוך קול שער רילס', d: 'מוסיפים קטע וידאו לעיצוב, חותכים התחלה וסוף, ומורידים את הכול כסרטון אחד.',
+    s: ['לשונית <b>העלאות</b> ← <b>הוספת סרטון מהמחשב</b>. אפשר גם לגרור קובץ סרטון ישר לעיצוב.', 'בוחרים את הסרטון, ובחלונית ההגדרות קובעים <b>התחלה</b> ו<b>סוף</b> כדי לחתוך את הקטע.', 'אפשר להשתיק את הקול או לשנות את עוצמתו, ולעגל פינות כמו בתמונה.', 'כדי לקבל סרטון: <b>הורדה</b> ← <b>סרטון</b>. אורך הדף מתאים את עצמו לאורך הקטע.', 'ב-PNG, JPEG, PDF ו-GIF מופיעה תמונת השער, כלומר הפריים של נקודת ההתחלה.'],
+    tip: 'הסרטון נשמר רק במחשב הזה. "שמירה לקובץ" מכניסה אותו לתוך הקובץ, אז הקובץ יהיה גדול.', show: { act: 'pickVid' } },
   { id: 'uploads', c: 'media', t: 'העלאת תמונות משלכם', k: 'העלאה העלאות תמונה שלי לוגו קובץ גרירה הדבקה', d: 'שלוש דרכים להכניס תמונה מהמחשב או מהטלפון.',
     s: ['לשונית <b>העלאות</b> ← בוחרים קבצים.', 'או גוררים תמונה מהמחשב ישר לעיצוב.', 'או מעתיקים תמונה ומדביקים עם Ctrl+V.'], tip: 'התמונות נשמרות רק אצלכם, לא בשום שרת.', show: { tab: 'uploads' } },
   { id: 'elements', c: 'media', t: 'אלמנטים, אייקונים ואיורים', k: 'אלמנט צורה צורות אייקון איור קו חץ מדבקה פתק תלת מימד אימוג׳י', d: 'צורות, קווים וחיצים, אלפי אייקונים, איורי בריאות טבעית ואימוג׳י בתלת מימד.',
@@ -6982,15 +7024,124 @@ function tourMaybe() { if (localStorage.getItem('canvas:tour') || TR.i >= 0 || S
 function hRailSet(on) { $('#home').classList.toggle('rx', on); const b = document.querySelector('#hrail .hptog'); if (!b) return; b.setAttribute('aria-expanded', String(on)); b.title = on ? 'צמצום התפריט' : 'פתיחת התפריט המלא'; b.querySelector('.hpl').textContent = on ? 'צמצום' : 'תפריט'; }
 try { hRailSet(localStorage.getItem('canvas:hrail') === '1'); } catch (e) {}
 /* תפריט "עוד" בטלפון: הכפתורים המשניים של סרגל דף הבית */
-function hMoreClose() { const m = $('#hmsheet'); if (!m || !m.classList.contains('on')) return; m.classList.remove('on'); const b = document.querySelector('#hrail .hmore'); if (b) b.setAttribute('aria-expanded', 'false'); }
+function hMoreClose() { const m = $('#hmsheet'); if (!m || !m.classList.contains('on')) return; m.classList.remove('on'); document.body.classList.remove('hmOpen'); const b = document.querySelector('#hrail .hmore'); if (b) b.setAttribute('aria-expanded', 'false'); }
 A.hMore = () => {
   const m = $('#hmsheet'); if (m.classList.contains('on')) { hMoreClose(); return; }
   const btns = [...document.querySelectorAll('#hrail > .hx')].filter((b) => b.style.display !== 'none' && !(b.id === 'hBack' && getComputedStyle(b).visibility === 'hidden'));
   m.innerHTML = '<div class="hmg">' + btns.map((b) => { const c = b.cloneNode(true); c.removeAttribute('id'); c.removeAttribute('class'); c.removeAttribute('aria-current'); c.setAttribute('role', 'menuitem'); return c.outerHTML; }).join('') + '</div><div class="hmc">נוצר ע"י יאיר גלעדי © "המרכז לבריאות טבעית" · <a href="https://el-habriut.co.il" target="_blank" rel="noopener">el-habriut.co.il</a></div>';
-  m.classList.add('on'); document.querySelector('#hrail .hmore').setAttribute('aria-expanded', 'true');
+  m.classList.add('on'); document.body.classList.add('hmOpen'); document.querySelector('#hrail .hmore').setAttribute('aria-expanded', 'true');
 };
 document.addEventListener('click', (ev) => { if (ev.target.closest('#hrail .hmore')) return; if (ev.target.closest('#hmsheet button') || !ev.target.closest('#hmsheet')) setTimeout(hMoreClose, 0); }, true);
 document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') hMoreClose(); });
+/* ---------- סרטונים בתוך העיצוב ---------- */
+/* קובץ הסרטון נשמר בנפרד במאגר של הדפדפן (media), והעיצוב שומר רק מזהה, תמונת שער ונקודות חיתוך */
+const VID_MAX = 150 * 1024 * 1024;
+const vidUrls = new Map();
+const isVidFile = (f) => f && (/^video\//.test(f.type) || /\.(mp4|m4v|webm|mov|ogv)$/i.test(f.name || ''));
+const vidLen = (pg) => pg.els.reduce((m, e) => (e.t === 'video' && !e.hidden ? Math.max(m, (e.ve || e.dur || 0) - (e.vs || 0)) : m), 0);
+const fmtSec = (s) => { s = Math.max(0, s || 0); const m = Math.floor(s / 60), r = s - m * 60; return '\u2066' + m + ':' + (r < 10 ? '0' : '') + r.toFixed(1) + '\u2069'; };
+function vidUrl(mid) {
+  if (!mid) return Promise.resolve(null);
+  if (!vidUrls.has(mid)) vidUrls.set(mid, (async () => {
+    let b = null; try { if (dbOk) b = await DB.mGet(mid); } catch (e) { b = null; }
+    if (!b && FS.ok) { try { const h = await fsExists(mid + '.canvas-video'); if (h) { b = await h.getFile(); try { await DB.mPut(mid, b); } catch (e) {} } } catch (e) { b = null; } }
+    if (!b) { vidUrls.delete(mid); return null; }
+    return URL.createObjectURL(b);
+  })());
+  return vidUrls.get(mid);
+}
+function vidLoad(url, at) {
+  return new Promise((res, rej) => {
+    const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto'; v.crossOrigin = 'anonymous';
+    const fail = () => rej(new Error('הדפדפן לא מצליח לקרוא את הסרטון. נסו קובץ MP4 (H.264)'));
+    const go = () => { if (!at) { res(v); return; } v.onseeked = () => { v.onseeked = null; res(v); }; v.currentTime = Math.min(at, Math.max(0, v.duration - 0.05)); };
+    v.onerror = fail; v.onloadeddata = () => { v.onloadeddata = null; if (isFinite(v.duration)) { go(); return; } /* סרטונים שהוקלטו בדפדפן: מגלים את האורך בקפיצה לסוף */ v.onseeked = () => { v.onseeked = null; v.currentTime = 0; v.onseeked = () => { v.onseeked = null; go(); }; }; v.currentTime = 1e7; };
+    v.src = url;
+  });
+}
+function vidPoster(v, max = 1280) {
+  const k = Math.min(1, max / Math.max(v.videoWidth, v.videoHeight)), c = cnv(v.videoWidth * k, v.videoHeight * k);
+  c.getContext('2d').drawImage(v, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.85);
+}
+async function importVideo(file) {
+  if (!dbOk) { toast('כדי להוסיף סרטון צריך שהשמירה במחשב תפעל (היא לא זמינה בחלון הזה).'); return; }
+  if (file.size > VID_MAX) { toast('הסרטון "' + file.name + '" גדול מ־150MB. כדאי לקצר או לכווץ אותו קודם.'); return; }
+  toast('טוען את הסרטון…');
+  const url = URL.createObjectURL(file);
+  try {
+    const v = await vidLoad(url, 0.1), dur = v.duration, poster = vidPoster(v), ratio = v.videoHeight / v.videoWidth;
+    if (!isFinite(dur) || !v.videoWidth) throw new Error('לא הצלחתי לקרוא את אורך הסרטון.');
+    const mid = 'v' + uid(); await DB.mPut(mid, file); vidUrls.set(mid, Promise.resolve(url));
+    const W = S.doc.w * 0.7; let w = W, h = W * ratio; if (h > S.doc.h * 0.8) { h = S.doc.h * 0.8; w = h / ratio; }
+    addEl({ t: 'video', mid, poster, dur: r1(dur), vs: 0, ve: r1(dur), mute: false, vol: 100, ir: ratio, nm: file.name.replace(/\.[^.]+$/, ''), x: r1((S.doc.w - w) / 2), y: r1((S.doc.h - h) / 2), w: r1(w), h: r1(h), fill: '#000000' });
+    if (FS.ok) vidToFolder(mid);
+    toast('הסרטון נוסף (' + fmtSec(dur) + '). בהורדה כסרטון הוא יתנגן, ובתמונה או PDF תופיע תמונת השער.');
+  } catch (e) { URL.revokeObjectURL(url); toast(e.message || 'הוספת הסרטון נכשלה'); }
+}
+async function vidToFolder(mid) {
+  try { if (!FS.ok || await fsExists(mid + '.canvas-video')) return; const b = await DB.mGet(mid); if (!b) return; const h = await FS.dir.getFileHandle(mid + '.canvas-video', { create: true }), w = await h.createWritable(); await w.write(b); await w.close(); } catch (e) { /* לא חובה */ }
+}
+const docVids = (d) => { const s = new Set(); const walk = (els) => els.forEach((e) => { if (e.t === 'video' && e.mid) s.add(e.mid); if (e.parts) walk(e.parts); }); (d || S.doc).pages.forEach((p) => walk(p.els)); return [...s]; };
+const blobToUrl = (b) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsDataURL(b); });
+async function docMedia() { const out = {}; for (const mid of docVids()) { try { const b = await DB.mGet(mid); if (b) out[mid] = await blobToUrl(b); } catch (e) {} } return Object.keys(out).length ? out : undefined; }
+async function mediaIn(d) { if (!d || !d.media) return; for (const [mid, u] of Object.entries(d.media)) { try { if (await DB.mGet(mid)) continue; const b = await (await fetch(u)).blob(); await DB.mPut(mid, b); } catch (e) {} } delete d.media; }
+/* צומת הסרטון בעורך ובמצגת: מתנגן בלולאה בין נקודת ההתחלה לסוף */
+function vidNode(e, d, live, sound) {
+  const v = document.createElement('video'); v.muted = !sound || !!e.mute; v.playsInline = true; v.poster = e.poster || ''; v.preload = 'auto'; v.draggable = false;
+  if (sound && !e.mute) v.volume = Math.min(1, (e.vol ?? 100) / 100);
+  Object.assign(v.style, { width: '100%', height: '100%', objectFit: 'cover', display: 'block', pointerEvents: 'none' }); d.appendChild(v);
+  if (!live) return;
+  const vs = e.vs || 0, ve = e.ve || e.dur || 0;
+  v.addEventListener('timeupdate', () => { if (ve && (v.currentTime >= ve - 0.04 || v.currentTime < vs - 0.3)) { v.currentTime = vs; v.play().catch(() => {}); } });
+  v.addEventListener('ended', () => { v.currentTime = vs; v.play().catch(() => {}); });
+  vidUrl(e.mid).then((u) => { if (!u) { d.classList.add('vmiss'); return; } v.src = u; v.currentTime = vs; if (!VIDP.paused || sound) v.play().catch(() => {}); });
+}
+const VIDP = { paused: localStorage.getItem('canvas:vidPause') === '1' };
+function vidPlayAll(on) { document.querySelectorAll('#page .el.video video').forEach((v) => { if (on) v.play().catch(() => {}); else v.pause(); }); }
+function vidProps(e) {
+  const vs = e.vs || 0, ve = e.ve || e.dur || 0, D = e.dur || 0;
+  return `<h3>סרטון</h3>
+    <p class="note" style="margin-top:0">אורך המקטע: <b>${fmtSec(ve - vs)}</b> מתוך ${fmtSec(D)}</p>
+    <label class="lbl" for="pvs">התחלה: ${fmtSec(vs)}</label><input id="pvs" type="range" min="0" max="${D}" step="0.1" value="${vs}" data-in="vidVs">
+    <label class="lbl" for="pve">סוף: ${fmtSec(ve)}</label><input id="pve" type="range" min="0" max="${D}" step="0.1" value="${ve}" data-in="vidVe">
+    <label class="row" style="gap:8px;justify-content:flex-start;margin-top:8px"><input type="checkbox" data-chg="vidMute" ${e.mute ? 'checked' : ''}> בלי קול (בהורדה כסרטון ובמצגת)</label>
+    ${e.mute ? '' : `<label class="lbl" for="pvv">עוצמת קול: ${e.vol ?? 100}%</label><input id="pvv" type="range" min="0" max="100" value="${e.vol ?? 100}" data-in="vidVol">`}
+    <div class="row" style="margin-top:10px;flex-wrap:wrap"><button class="btn sm" data-act="vidPoster">תמונת שער מנקודת ההתחלה</button><button class="btn sm" data-act="vidToggle">${VIDP.paused ? 'ניגון בעורך' : 'עצירה בעורך'}</button><button class="btn sm" data-act="vidReplace">החלפת סרטון</button></div>
+    <p class="note">בהורדה כ<b>סרטון</b> הקטע מתנגן (עם הקול). ב-PNG, JPEG, PDF ו-GIF מופיעה תמונת השער. הסרטון עצמו נשמר רק במחשב הזה.</p>`;
+}
+let vidPT = 0;
+function vidTrim(k, v) {
+  const e = selEl(); if (!e || e.t !== 'video') return; v = +v; const D = e.dur || 0;
+  let vs = e.vs || 0, ve = e.ve || D; if (k === 'vs') vs = Math.min(v, ve - 0.3); else ve = Math.max(v, vs + 0.3);
+  vs = Math.max(0, r1(vs * 10) / 10); ve = Math.min(D, r1(ve * 10) / 10);
+  patchEl(e.id, { vs, ve }, 'vtrim');
+  const l1 = $('#props label[for=pvs]'), l2 = $('#props label[for=pve]'); if (l1) l1.textContent = 'התחלה: ' + fmtSec(vs); if (l2) l2.textContent = 'סוף: ' + fmtSec(ve);
+  const vn = document.querySelector(`#page .el[data-id="${e.id}"] video`); if (vn && vn.readyState) { try { vn.currentTime = k === 'vs' ? vs : Math.max(vs, ve - 0.5); } catch (x) {} }
+  clearTimeout(vidPT); if (k === 'vs') vidPT = setTimeout(() => A.vidPoster(true), 600);
+}
+IN.vidVs = (v) => vidTrim('vs', v);
+IN.vidVe = (v) => vidTrim('ve', v);
+IN.vidVol = (v) => { patchEl(S.sel, { vol: +v }, 'vvol'); const l = $('#props label[for=pvv]'); if (l) l.textContent = 'עוצמת קול: ' + v + '%'; };
+IN.vidMute = (v, n) => { patchEl(S.sel, { mute: n.checked }); };
+const vidIn = document.createElement('input'); vidIn.type = 'file'; vidIn.accept = 'video/*,.mp4,.m4v,.webm,.mov'; vidIn.hidden = true; document.body.appendChild(vidIn);
+vidIn.addEventListener('change', async () => {
+  const f = vidIn.files[0]; vidIn.value = ''; if (!f) return;
+  const rid = S.vidReplace; S.vidReplace = null;
+  if (!rid) { await importVideo(f); return; }
+  const old = elById(rid); if (!old) return; const n0 = page().els.length; await importVideo(f);
+  const els = page().els; if (els.length <= n0) return; const nv = els[els.length - 1];
+  commit((pg) => { pg.els = pg.els.filter((x) => x.id !== nv.id).map((x) => (x.id === rid ? { ...x, mid: nv.mid, poster: nv.poster, dur: nv.dur, vs: 0, ve: nv.ve, ir: nv.ir, nm: nv.nm } : x)); }); S.sel = rid; render();
+});
+Object.assign(A, {
+  pickVid: () => vidIn.click(),
+  vidReplace: () => { S.vidReplace = S.sel; vidIn.click(); },
+  vidToggle: () => { VIDP.paused = !VIDP.paused; localStorage.setItem('canvas:vidPause', VIDP.paused ? '1' : '0'); vidPlayAll(!VIDP.paused); render(); },
+  vidPoster: async (quiet) => {
+    const e = selEl(); if (!e || e.t !== 'video') return;
+    try { const u = await vidUrl(e.mid); if (!u) throw new Error('הסרטון לא נמצא במחשב הזה'); const v = await vidLoad(u, (e.vs || 0) + 0.05); const p = vidPoster(v); v.removeAttribute('src'); v.load(); patchEl(e.id, { poster: p }, quiet === true ? 'vposter' : null); if (quiet !== true) toast('תמונת השער עודכנה.'); }
+    catch (x) { if (quiet !== true) toast(x.message); }
+  }
+});
 /* ---------- לוח תכנון תוכן ---------- */
 /* לוח שנה לתכנון פוסטים: כל פריט הוא תאריך, כותרת, ערוץ, מצב ועיצוב משויך. נשמר רק במחשב הזה. לא מפרסם בשום מקום */
 const PL_CH = [['ig', 'אינסטגרם'], ['fb', 'פייסבוק'], ['wa', 'וואטסאפ'], ['nl', 'ניוזלטר'], ['web', 'אתר'], ['yt', 'יוטיוב'], ['etc', 'אחר']];
@@ -7166,7 +7317,7 @@ async function plHome() {
 }
 
 /* ---------- גרסה ועדכונים ---------- */
-const APP_VERSION = '1.39.3';
+const APP_VERSION = '1.40.0';
 const verNum = (v) => String(v).split('.').map((x) => +x || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 const UPD = { ver: null, files: null, dismissed: null, last: 0 };
