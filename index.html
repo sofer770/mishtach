@@ -6664,7 +6664,13 @@ function tplBuild(T) {
   const U = TFMT[T.f], P = TPAL[T.pal] || PRESET_PALS[0][1], F = TFONT[T.fnt] || TFONT[0];
   if (T.bgf) { const els = TSK[T.sk](T.c, P, F, U).filter(Boolean).map((o, i) => ({ ...o, _k: T.id + ':' + i })); return { U, bg: T.bgf(P), els }; }
   const bgc = T.sk === 'svcSlant' ? svDk(P) : T.sk === 'band' || T.sk === 'circle' ? P[0] : T.sk === 'card' || T.sk === 'sale' ? P[2] : T.sk === 'dark' ? P[1] : T.sk === 'border' ? P[2] : T.sk === 'testimonial' ? P[3] : P[0];
-  const els = TSK[T.sk](T.c, P, F, U).filter(Boolean).map((o, i) => ({ ...o, _k: T.id + ':' + i }));
+  let els = TSK[T.sk](T.c, P, F, U).filter(Boolean);
+  /* עיצוב צילומי: במקום איורי תלת מימד - צילום אמיתי. בתבנית שכבר יש בה צילום, האיור פשוט יורד */
+  if (!INFO_SK.includes(T.sk)) {
+    const hasPh = els.some((e) => e.t === 'frame'), q = T.c.ph || TPH_Q[T.name] || CAT_PH[T.cat] || 'nature';
+    els = els.flatMap((e) => (!e.o3 ? [e] : hasPh || e.w < 90 ? [] : [tC(e.x - e.w * 0.05, e.y - e.w * 0.05, e.w * 1.1, P[0], { nm: 'מסגרת לצילום' }), tPH(e.x, e.y, e.w, e.h, P[3], q, 'circle')]));
+  }
+  els = els.map((o, i) => ({ ...o, _k: T.id + ':' + i }));
   return { U, bg: { c: bgc }, els };
 }
 /* תמונות אמיתיות מ-Openverse לתבניות (נשמרות בזיכרון הדפדפן לשבוע) */
@@ -8012,7 +8018,7 @@ async function plHome() {
 }
 
 /* ---------- גרסה ועדכונים ---------- */
-const APP_VERSION = '1.45.0';
+const APP_VERSION = '1.46.0';
 const verNum = (v) => String(v).split('.').map((x) => +x || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 const UPD = { ver: null, files: null, dismissed: null, last: 0 };
