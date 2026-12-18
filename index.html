@@ -43,7 +43,10 @@ button{cursor:pointer}
 #home{box-sizing:border-box;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
 body.ios :is(input,textarea,select){font-size:16px}
 #dlgVer{width:min(560px,94vw)}
-dialog>h2{padding-inline-end:44px}dialog>.dx{z-index:2}
+dialog>h2{padding-inline-end:44px}
+.ginfo{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;padding:0;margin-inline-start:4px;border:0;border-radius:50%;background:transparent;color:#1A5FD0;font-size:17px;font-weight:400;line-height:1;vertical-align:middle;cursor:pointer}
+.ginfo:hover{background:#E6EEFB}
+.gfirst{background:#EEF4FD;border:1px solid #CFE0F7;border-radius:12px;padding:10px 12px;margin:0 0 12px;font-size:13.5px;line-height:1.55;color:var(--ink)}dialog>.dx{z-index:2}
 #dlgGuide{width:min(620px,96vw);height:min(720px,90vh);display:none;flex-direction:column;padding:20px 20px 14px}#dlgGuide[open]{display:flex}
 #gSearch{margin:6px 0 8px}#gBody{flex:1;min-height:0;overflow:auto;padding-inline-end:4px}
 .gcat{font-size:14px;color:var(--muted);margin:14px 0 6px}.gcat:first-child{margin-top:4px}
@@ -715,7 +718,7 @@ body.a-cursor,body.a-cursor *{cursor:url("data:image/svg+xml,%3Csvg xmlns='http:
 <input type="file" id="filePptx" accept=".pptx,.potx,.ppsx,application/vnd.openxmlformats-officedocument.presentationml.presentation" hidden>
 
 <dialog id="dlgExport" aria-labelledby="hExp">
-  <h2 id="hExp">ייצוא העיצוב</h2>
+  <h2 id="hExp">ייצוא העיצוב <button class="ginfo" data-act="guideFor" data-arg="export" aria-label="מדריך: איך זה עובד" title="איך זה עובד?">ⓘ</button></h2>
   <p class="note" id="expInfo"></p>
   <div id="expBody"></div>
   <div class="row" style="margin-top:16px">
@@ -731,7 +734,7 @@ body.a-cursor,body.a-cursor *{cursor:url("data:image/svg+xml,%3Csvg xmlns='http:
 </dialog>
 
 <dialog id="dlgVer" aria-labelledby="hVerT">
-  <h2 id="hVerT">היסטוריית גרסאות</h2>
+  <h2 id="hVerT">היסטוריית גרסאות <button class="ginfo" data-act="guideFor" data-arg="undo" aria-label="מדריך: איך זה עובד" title="איך זה עובד?">ⓘ</button></h2>
   <p class="note">עותק של העיצוב נשמר אוטומטית כל 10 דקות של עבודה (עד 40 גרסאות), רק במחשב הזה. שחזור אפשר לבטל עם Ctrl+Z.</p>
   <div id="verBody"></div>
   <div class="row" style="margin-top:14px"><button class="btn" data-act="verNow">שמירת גרסה עכשיו</button><button class="btn outline" style="flex:0 0 auto" data-act="closeDlg" data-arg="dlgVer">סגירה</button></div>
@@ -749,7 +752,7 @@ body.a-cursor,body.a-cursor *{cursor:url("data:image/svg+xml,%3Csvg xmlns='http:
 </dialog>
 
 <dialog id="dlgDesigns" aria-labelledby="hDes">
-  <h2 id="hDes">העיצובים שלי</h2>
+  <h2 id="hDes">העיצובים שלי <button class="ginfo" data-act="guideFor" data-arg="save" aria-label="מדריך: איך זה עובד" title="איך זה עובד?">ⓘ</button></h2>
   <p class="note" id="folderInfo"></p>
   <div class="designs" id="designList"></div>
   <div class="row">
@@ -760,7 +763,7 @@ body.a-cursor,body.a-cursor *{cursor:url("data:image/svg+xml,%3Csvg xmlns='http:
 </dialog>
 
 <dialog id="dlgNew" aria-labelledby="hNew">
-  <h2 id="hNew">עיצוב חדש</h2>
+  <h2 id="hNew">עיצוב חדש <button class="ginfo" data-act="guideFor" data-arg="new" aria-label="מדריך: איך זה עובד" title="איך זה עובד?">ⓘ</button></h2>
   <div id="resizeMode"></div>
   <div class="newwrap">
     <nav class="newnav" id="newNav" aria-label="סוגי עיצוב"></nav>
@@ -1472,12 +1475,13 @@ function render() {
   side._nextKey += S.tab === 'imgedit' ? '|' + (e ? e.id : '') + IE.ver + IE.tool : '';
   side._nextKey += S.tab === 'colors' ? '|' + (S.colorFor ? 'P' : 'S') + CP.ver : '';
   side._nextKey += MOB.matches ? '|m' : '';
-  if (!CP.drag) keepFocus(side, () => `<button class="xclose mx" data-act="mClose" aria-label="סגירת החלונית" title="סגירה">${svg('M6 6l12 12M18 6L6 18')}</button>` + sideHtml());
+  side._nextKey += '|' + (GSEEN.has(S.tab) ? 1 : 0);
+  if (!CP.drag) keepFocus(side, () => sideWrap(sideHtml()));
   const props = $('#props');
   props.classList.toggle('off', !S.propsOpen);
   props._nextKey = (e ? e.id : S.ms.length > 1 ? 'm' + S.ms.join() : 'page') + S.cur;
   mctxSync();
-  if (S.propsOpen) keepFocus(props, () => `<button class="xclose" data-act="closeProps" aria-label="סגירת חלונית המאפיינים" title="סגירה">${svg('M6 6l12 12M18 6L6 18')}</button>` + propsHtml());
+  if (S.propsOpen) keepFocus(props, () => `<button class="xclose" data-act="closeProps" aria-label="סגירת חלונית המאפיינים" title="סגירה">${svg('M6 6l12 12M18 6L6 18')}</button>` + guideDeco(propsHtml(), propsGuide(e)));
 }
 
 function sideHtml() {
@@ -1777,10 +1781,10 @@ const A = {
   pxAdd: (i) => pxAdd(i),
   pxReset: () => { const n = PX_SRC[PX.src].name; if (!confirm('למחוק את מפתח ' + n + ' השמור ולהזין חדש?')) return; PX.keys[PX.src] = ''; PX.items = []; PX.started = false; localStorage.removeItem('mishtach:key:' + PX.src); if (PX.src === 'pexels') localStorage.removeItem('mishtach:pexels'); pxRefresh(); },
   pxSrc: (k) => { if (PX.src === k) return; PX.src = k; localStorage.setItem('mishtach:photoSrc', k); PX.items = []; PX.err = ''; PX.keyMsg = ''; PX.started = false; PX.seq++; PX.loading = false; if (pxNeedsKey()) pxRefresh(); else pxSearch(); },
-  drawTool: (k) => { DRW.tool = k; drawSave(); $('#side').innerHTML = drawHtml(); DRW.paused = false; drawLayerSync(); },
-  drawColor: (c) => { DRW.cfg[DRW.tool].c = c; drawSave(); $('#side').innerHTML = drawHtml(); },
-  drawPause: () => { DRW.paused = true; $('#side').innerHTML = drawHtml(); drawLayerSync(); },
-  drawResume: () => { DRW.paused = false; S.sel = null; render(); $('#side').innerHTML = drawHtml(); },
+  drawTool: (k) => { DRW.tool = k; drawSave(); $('#side').innerHTML = sideWrap(drawHtml()); DRW.paused = false; drawLayerSync(); },
+  drawColor: (c) => { DRW.cfg[DRW.tool].c = c; drawSave(); $('#side').innerHTML = sideWrap(drawHtml()); },
+  drawPause: () => { DRW.paused = true; $('#side').innerHTML = sideWrap(drawHtml()); drawLayerSync(); },
+  drawResume: () => { DRW.paused = false; S.sel = null; render(); $('#side').innerHTML = sideWrap(drawHtml()); },
   elView: (v) => { S.elView = v || ''; S.elLim = 160; render(); $('#side').scrollTop = 0; if (v === 'tabler') tbLoad(); },
   addChart: (k) => addChart(k),
   addTable: (i) => addTable(i),
@@ -1833,7 +1837,7 @@ const IN = {
   zoomR: (v) => { S.fit = false; S.zoom = +v / 100; renderPage(); renderOverlay(); updZoomUi(); },
   dur: (v) => { const d = clamp(Math.round(+v || 0), 0, 600); commit((pg) => { pg.dur = d; }, 'dur' + S.cur); },
   aiB: (v) => { S.ai.bPrompt = v; }, aiW: (v) => { S.ai.wPrompt = v; },
-  fontQ: (v) => { S.fontQuery = v; const side = $('#side'); const pos = side.querySelector('#fq').selectionStart; side.innerHTML = fontsHtml(); const f = side.querySelector('#fq'); f.focus(); f.setSelectionRange(pos, pos); },
+  fontQ: (v) => { S.fontQuery = v; const side = $('#side'); const pos = side.querySelector('#fq').selectionStart; side.innerHTML = sideWrap(fontsHtml()); const f = side.querySelector('#fq'); f.focus(); f.setSelectionRange(pos, pos); },
   bgColor: (v) => commit((pg) => { pg.bg = { c: v }; }, 'bgc'),
   text: (v) => patchEl(S.sel, { text: v }, 'text'),
   size: (v) => { patchEl(S.sel, { size: +v }, 'size'); const l = $('#props label[for=psz]'); if (l) l.textContent = 'גודל: ' + v; },
@@ -1862,7 +1866,7 @@ const IN = {
   pdsw: (v, el) => { patchEl(S.sel, { dsw: +v }, 'dsw'); el.previousElementSibling.querySelector('span').textContent = v; },
   pbw: (v) => { patchEl(S.sel, { bw: +v }, 'bw'); const l = $('#props label[for=pbw] span'); if (l) l.textContent = v; },
   pxQ: (v) => { PX.q = v.trim(); pxSearch(); },
-  elQ: (v) => { S.elQ = v; const side = $('#side'); const pos = side.querySelector('#elq').selectionStart; side.innerHTML = elementsHtml(); const f = side.querySelector('#elq'); f.focus(); f.setSelectionRange(pos, pos); },
+  elQ: (v) => { S.elQ = v; const side = $('#side'); const pos = side.querySelector('#elq').selectionStart; side.innerHTML = sideWrap(elementsHtml()); const f = side.querySelector('#elq'); f.focus(); f.setSelectionRange(pos, pos); },
   pcolor: (v, el) => patchEl(S.sel, { [el.dataset.arg]: v }, 'pc' + el.dataset.arg),
   psw: (v, el) => { const e = selEl(); const o = { sw: +v }; if (e.t === 'line') { o.h = r1(Math.max(e.h, +v * 6)); } patchEl(S.sel, o, 'sw'); el.previousElementSibling.querySelector('span').textContent = v; },
   pisw: (v, el) => { patchEl(S.sel, { isw: +v }, 'isw'); el.previousElementSibling.querySelector('span').textContent = v; },
@@ -3942,7 +3946,7 @@ async function tbLoad() {
   if (TB.data || TB.loading) return; TB.loading = true; TB.err = '';
   try { const r = await fetch('icons/tabler.json'); if (!r.ok) throw new Error(r.status); TB.data = await r.json(); TB.data.s = TB.data.i.map((x) => (x[0] + ' ' + x[2]).toLowerCase()); }
   catch (e) { TB.err = location.protocol === 'file:' ? 'ספריית Tabler נטענת רק כש-Canvas פתוח מהאתר או מהאפליקציה המותקנת, ולא מקובץ במחשב.' : 'טעינת הספרייה נכשלה. נסו שוב כשיש חיבור לאינטרנט.'; }
-  TB.loading = false; if (S.tab === 'elements' && S.elView === 'tabler') $('#side').innerHTML = tablerHtml();
+  TB.loading = false; if (S.tab === 'elements' && S.elView === 'tabler') $('#side').innerHTML = sideWrap(tablerHtml());
 }
 function tbTerms(q) {
   q = q.trim().toLowerCase(); if (!q) return [];
@@ -3981,7 +3985,7 @@ function tablerHtml() {
 }
 function tbRefresh(keepFocus) {
   const side = $('#side'); const f = side.querySelector('#tbq'); const pos = f && document.activeElement === f ? f.selectionStart : null;
-  side.innerHTML = tablerHtml();
+  side.innerHTML = sideWrap(tablerHtml());
   if (keepFocus || pos != null) { const n = side.querySelector('#tbq'); if (n) { n.focus(); if (pos != null) n.setSelectionRange(pos, pos); } }
 }
 
@@ -4221,7 +4225,7 @@ function photosHtml() {
 function pxRefresh() {
   if (S.tab !== 'photos') return;
   const side = $('#side'), f = side.querySelector('#pxq'), had = f && document.activeElement === f, st = side.scrollTop;
-  side.innerHTML = photosHtml(); side.scrollTop = st;
+  side.innerHTML = sideWrap(photosHtml()); side.scrollTop = st;
   if (had) { const n = side.querySelector('#pxq'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }
 }
 async function pxFetchBlob(url) { const r = await fetch(url, { mode: 'cors', referrerPolicy: 'no-referrer' }); if (!r.ok) throw new Error(r.status); const b = await r.blob(); if (!b.type.startsWith('image/')) throw new Error('type'); return b; }
@@ -4797,7 +4801,7 @@ function framesCatHtml(only) {
 function elRefresh() {
   const side = $('#side'); if (S.tab !== 'elements' || S.elView === 'tabler') return;
   const f = side.querySelector('#elq'), had = f && document.activeElement === f, pos = had ? f.selectionStart : 0, st = side.scrollTop;
-  side.innerHTML = elementsHtml(); side.scrollTop = st;
+  side.innerHTML = sideWrap(elementsHtml()); side.scrollTop = st;
   if (had) { const n = side.querySelector('#elq'); n.focus(); n.setSelectionRange(pos, pos); }
 }
 function elSearch(q) {
@@ -6849,12 +6853,27 @@ Object.assign(A, {
   }
 });
 Object.assign(IN, { guideQ: (v) => { GH.q = v; guideRender(); } });
+/* עזרה במקום: ⓘ ליד כותרת כל חלונית, וטיפ חד-פעמי בכלים המורכבים */
+const TAB_GUIDE = { templates: 'tpl', brand: 'brand', text: 'text', elements: 'elements', photos: 'photos', draw: 'draw', eraser: 'draw', uploads: 'uploads', colors: 'colors', bg: 'bg', fonts: 'fonts', layers: 'layers', ai: 'magic', imgedit: 'imgedit', bulk: 'bulk', cmts: 'notes', mock: 'mockups', qr: 'qr', spell: 'spell', anim: 'anim' };
+const FIRST_TIPS = { ai: 'כלי ה-AI עובדים במחשב שלכם. בפעם הראשונה נטען מודל, וזה לוקח קצת זמן.', imgedit: 'כאן מסירים רקע, מטשטשים, מרטשים ומשנים צבעים בתמונה שבחרתם.', bulk: 'יוצרים דף נפרד לכל שורה בטבלה, למשל תעודות או הזמנות עם שמות.', brand: 'שומרים כאן פעם אחת לוגו, צבעים, גופנים ופרטי עסק, ומשתמשים בהם בכל עיצוב.', mock: 'מציגים את העיצוב על מוצר: טלפון, ספר, ספל, חולצה ועוד.', layers: 'גוררים כדי לקבוע מה מעל מה. העין מסתירה, המנעול נועל.' };
+const GSEEN = new Set(JSON.parse(localStorage.getItem('canvas:gseen') || '[]'));
+function gSeen(t) { if (!t || GSEEN.has(t)) return; GSEEN.add(t); localStorage.setItem('canvas:gseen', JSON.stringify([...GSEEN])); }
+function sideWrap(html) { return `<button class="xclose mx" data-act="mClose" aria-label="סגירת החלונית" title="סגירה">${svg('M6 6l12 12M18 6L6 18')}</button>` + guideDeco(html, TAB_GUIDE[S.tab], S.tab); }
+function propsGuide(e) { if (!e) return ''; return { text: 'text', image: 'imgedit', frame: 'frames', chart: 'charts', table: 'charts', shape: 'colors', icon: 'elements', conn: 'elements', group: 'align', qr: 'qr' }[e.t] || ''; }
+function guideDeco(html, gid, tab) {
+  if (!gid || !GUIDES.some((g) => g.id === gid)) return html;
+  const i = html.indexOf('</h2>'); if (i < 0) return html;
+  let out = html.slice(0, i) + ` <button class="ginfo" data-act="guideFor" data-arg="${gid}" aria-label="מדריך: איך זה עובד" title="איך זה עובד?">ⓘ</button>` + html.slice(i);
+  if (tab && FIRST_TIPS[tab] && !GSEEN.has(tab)) { const j = out.indexOf('</h2>') + 5; out = out.slice(0, j) + `<div class="gfirst" role="note"><span>${FIRST_TIPS[tab]}</span><div class="row" style="gap:6px;margin-top:6px"><button class="btn sm" data-act="guideFor" data-arg="${gid}">מדריך קצר</button><button class="btn sm lnk" data-act="gSeen" data-arg="${tab}">הבנתי</button></div></div>` + out.slice(j); }
+  return out;
+}
+Object.assign(A, { guideFor: (id) => { gSeen(S.tab && TAB_GUIDE[S.tab] === id ? S.tab : ''); guideOpen(id); render(); }, gSeen: (t) => { gSeen(t); render(); } });
 /* X לסגירה בכל חלונית קופצת */
 function addDlgX(d) { if (d.querySelector(':scope > .dx')) return; const b = document.createElement('button'); b.type = 'button'; b.className = 'xclose dx'; b.setAttribute('aria-label', 'סגירה'); b.title = 'סגירה (Esc)'; b.innerHTML = svg('M6 6l12 12M18 6L6 18'); b.addEventListener('click', () => d.close()); d.prepend(b); }
 document.querySelectorAll('dialog').forEach(addDlgX);
 
 /* ---------- גרסה ועדכונים ---------- */
-const APP_VERSION = '1.36.1';
+const APP_VERSION = '1.37.0';
 const verNum = (v) => String(v).split('.').map((x) => +x || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 const UPD = { ver: null, files: null, dismissed: null, last: 0 };
