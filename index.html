@@ -43,6 +43,33 @@ button{cursor:pointer}
 #home{box-sizing:border-box;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
 body.ios :is(input,textarea,select){font-size:16px}
 #dlgVer{width:min(560px,94vw)}
+#dlgPlan{width:min(1100px,97vw);height:min(860px,94vh);display:none;flex-direction:column;padding:18px 18px 12px}#dlgPlan[open]{display:flex}
+#plWrap{flex:1;min-height:0;display:flex;gap:14px}#plBody{flex:1;min-width:0;overflow:auto}
+#plEd{display:none;flex:0 0 300px;overflow:auto}#plEd.on{display:block}
+.pled{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:12px}.pled h3{margin:0 0 8px;font-size:16px}.pled label{display:block;font-size:13px;color:var(--muted);margin-bottom:8px;flex:1}.pled .field{width:100%;margin-top:3px}.pled .row{gap:8px;flex-wrap:wrap}
+.plsts{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}.plsts .chip{flex:0 0 auto}.plsts .chip[aria-checked=true]{background:var(--pc);color:#fff;border-color:var(--pc)}
+.plsts i,.plleg i,.plc i{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--pc);margin-inline-end:5px;flex:0 0 auto}.plsts .chip[aria-checked=true] i{background:#fff}
+.plbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.plnav{display:flex;align-items:center;gap:6px}.plnav .btn{flex:0 0 auto;min-width:40px}.plttl{display:flex;flex-direction:column;align-items:center;min-width:140px}.plttl b{font-size:18px}.plttl small{color:var(--muted);font-size:12px}
+.plvw{display:flex;gap:6px;align-items:center}.plvw .chip,.plvw .btn{flex:0 0 auto}
+.plsum{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--muted);margin-bottom:8px;align-items:center}.plsum .late{color:#B91C1C;font-weight:700}.plleg{display:flex;gap:10px;margin-inline-start:auto}.plleg span{display:inline-flex;align-items:center}
+.plgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-top:1px solid var(--line);border-inline-start:1px solid var(--line)}
+.plwd{font-size:12px;font-weight:700;text-align:center;padding:5px;background:var(--soft);border-inline-end:1px solid var(--line);border-bottom:1px solid var(--line)}
+.pld{min-height:104px;padding:4px;cursor:pointer;border-inline-end:1px solid var(--line);border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:3px;min-width:0}
+.pld.out{background:#FAFAF8}.pld.out .pldh b{color:#9AA5B1}.pld.sat{background:#F8F6F1}.pld.today{box-shadow:inset 0 0 0 2px var(--blue)}.pld.over{background:#FFF4E0;outline:2px dashed var(--amber);outline-offset:-3px}
+.pldh{display:flex;align-items:center;gap:5px}.pldh b{font-size:14px}.pldh small{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pladd{margin-inline-start:auto;border:0;background:none;width:24px;height:24px;border-radius:6px;font-size:17px;line-height:1;color:var(--muted);cursor:pointer;opacity:.35}.pld:hover .pladd,.pladd:focus-visible{opacity:1;background:var(--soft)}
+.plhol{font-size:11px;font-weight:700;color:#7C3AED}
+.plc{display:flex;align-items:center;width:100%;border:1px solid var(--line);border-inline-start:3px solid var(--pc);background:#fff;border-radius:6px;padding:3px 5px;font:inherit;font-size:12px;text-align:start;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.plc:hover{background:var(--soft)}.plc.late{background:#FEF2F2;border-color:#FCA5A5;border-inline-start-color:#DC2626}
+.pllist,.plh{display:flex;flex-direction:column;gap:6px}.plh{max-width:760px}
+.plsub{font-size:15px;margin:10px 0 4px}.plsub.late{color:#B91C1C}
+.plr{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-inline-start:4px solid var(--pc);background:#fff;border-radius:10px;padding:8px 12px;font:inherit;text-align:start;cursor:pointer;width:100%}.plr:hover{background:var(--soft)}.plr.late{background:#FEF2F2}
+.pldt{display:flex;flex-direction:column;min-width:56px}.pldt small,.plt small{color:var(--muted);font-size:12px}.plt{flex:1;display:flex;flex-direction:column;min-width:0}.plt b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plst{font-size:12px;font-weight:700;color:var(--pc);white-space:nowrap}
+@media (max-width:760px){#dlgPlan{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border-radius:0;margin:0;padding:calc(14px + env(safe-area-inset-top)) 10px calc(10px + env(safe-area-inset-bottom))}#dlgPlan>.dx{top:calc(8px + env(safe-area-inset-top))}
+#plWrap{flex-direction:column}#plEd.on{flex:0 0 auto;max-height:62%;order:-1}#plEd.on+#plBody,#plWrap:has(#plEd.on) #plBody{display:none}
+.pld{min-height:64px;padding:2px}.pldh small{display:none}.pladd{opacity:.6;width:22px}.plc{padding:2px 3px;font-size:10px}.plc i{display:none}.plhol{font-size:9px;line-height:1.1}.plleg{display:none}.plttl{min-width:110px}}
+
 dialog>h2{padding-inline-end:44px}
 .ginfo{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;padding:0;margin-inline-start:4px;border:0;border-radius:50%;background:transparent;color:#1A5FD0;font-size:17px;font-weight:400;line-height:1;vertical-align:middle;cursor:pointer}
 .ginfo:hover{background:#E6EEFB}
@@ -591,6 +618,7 @@ body.a-cursor,body.a-cursor *{cursor:url("data:image/svg+xml,%3Csvg xmlns='http:
     <button data-act="hGo" data-arg="hContSec"><svg class="i" viewBox="0 0 24 24"><path d="M12 7v5l3 2"/><circle cx="12" cy="12" r="9"/></svg>להמשך</button>
     <button data-act="hGo" data-arg="hCatSec"><svg class="i" viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>תבניות</button>
     <button data-act="hGo" data-arg="hProjSec"><svg class="i" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>פרויקטים</button>
+    <button data-act="plOpen" title="לוח תכנון תוכן: מה מתפרסם ומתי"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 14h3M8 17h6"/></svg>תכנון</button>
     <button data-act="hBrand" title="ערכת המותג: לוגו, צבעים, גופנים ופרטי העסק"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z"/></svg>מותג</button>
     <button data-act="help" title="עזרה ומדריכים"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01"/></svg>עזרה</button>
     <button data-act="installApp" id="hInstall" style="display:none" title="התקנת Canvas כאפליקציה במחשב"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 19h16"/></svg>התקנה</button>
@@ -614,6 +642,7 @@ body.a-cursor,body.a-cursor *{cursor:url("data:image/svg+xml,%3Csvg xmlns='http:
       <div class="hquick" id="hQuick"></div>
     </div>
     <section class="hsec" id="hContSec"><div class="hd"><h2>להמשיך בעיצוב</h2><span class="grow"></span><button class="hlink" data-act="hGo" data-arg="hProjSec">לכל הפרויקטים</button></div><div id="hCont"></div></section>
+    <section class="hsec" id="hPlanSec"><div class="hd"><h2>השבוע בלוח התוכן</h2><span class="grow"></span><button class="hlink" data-act="plOpen">לפתיחת הלוח</button></div><div id="hPlan"></div></section>
     <section class="hsec" id="hCatSec"><div class="hd"><h2>עיון בקטגוריות של תבניות</h2></div><div class="hcats" id="hCats"></div></section>
     <section class="hsec" id="hProjSec"><div class="hd"><h2>הפרויקטים שלי</h2></div><div id="hDrive"></div><div class="row" id="hFilt" style="justify-content:flex-start;margin-bottom:14px;flex-wrap:wrap"></div><div id="hProj"></div></section>
     <div class="mfoot"><div class="hcred">נוצר ע"י יאיר גלעדי ©<br>"המרכז לבריאות טבעית"<br><a href="https://el-habriut.co.il" target="_blank" rel="noopener">https://el-habriut.co.il</a></div><span class="ver" id="hVer2"></span><a class="hadm" href="admin.html">כניסת מנהל</a></div>
@@ -736,6 +765,11 @@ body.a-cursor,body.a-cursor *{cursor:url("data:image/svg+xml,%3Csvg xmlns='http:
   <h2 id="hGuide">עזרה ומדריכים</h2>
   <div id="gSearch"><label class="sr" for="gq">חיפוש מדריך</label><input id="gq" class="field" placeholder="מה תרצו לעשות? למשל: הסרת רקע, תמונה עגולה, PDF" data-in="guideQ" autocomplete="off"></div>
   <div id="gBody"></div>
+</dialog>
+
+<dialog id="dlgPlan" aria-labelledby="hPlan">
+  <h2 id="hPlan">לוח תכנון תוכן <button class="ginfo" data-act="guideFor" data-arg="planner" aria-label="מדריך: איך זה עובד" title="איך זה עובד?">ⓘ</button></h2>
+  <div id="plWrap"><div id="plEd"></div><div id="plBody"></div></div>
 </dialog>
 
 <dialog id="dlgVer" aria-labelledby="hVerT">
@@ -1897,7 +1931,7 @@ function mi(act, label, arg, kbd, extra) { return `<button role="menuitem" data-
 function menuHtml(k) {
   const L = (t) => `<div class="mlabel">${t}</div>`;
   const e = selEl(), dis = e ? '' : 'disabled';
-  if (k === 'file') return mi('showHome', 'דף הבית') + ((installEvt || (IS_IOS && IS_HTTP)) && !IS_APP ? mi('installApp', IS_IOS ? 'התקנה במסך הבית' : 'התקנה כאפליקציה במחשב') : '') + mi('newDesign', 'עיצוב חדש…') + mi('openFile', 'פתיחת קובץ עיצוב…') + mi('importPptx', 'ייבוא מצגת PowerPoint…') + mi('designs', 'העיצובים שלי') + '<hr>' + L('תיקיית עבודה') + (FS.dir ? (FS.ok ? `<p class="note" style="padding:0 10px;margin:2px 0 4px">שומר אוטומטית ל: <b>${esc(FS.name)}</b></p>` : mi('connectFolder', 'חיבור לתיקייה "' + esc(FS.name) + '"')) + mi('pickFolder', 'החלפת תיקיית העבודה…') + mi('disconnectFolder', 'ניתוק תיקיית העבודה') : mi('pickFolder', 'בחירת תיקיית עבודה…')) + '<hr>' + mi('saveFile', 'שמירה לקובץ', null, 'Ctrl+S') + mi('help', 'עזרה ומדריכים') + mi('verOpen', 'היסטוריית גרסאות…') + mi('saveAs', 'שמירה בשם…') + '<hr>' + mi('openExport', 'הורדה (PNG, JPEG, PDF)…') + mi('printAll', 'הדפסה…') + '<hr>' + mi('openResize', 'שינוי גודל…') + mi('bkOpen', 'יצירה מרובה מטבלה…') + mi('mkOpen', 'הדמיות…') + '<hr>' + (window.CV && CV.user() ? `<p class="note" style="padding:0 10px;margin:2px 0 4px">מחובר כ: <b dir="ltr">${esc(CV.user().email)}</b></p>` + mi('signOut', 'התנתקות') : '') + mi('adminOpen', 'כניסת מנהל') + `<hr><div class="ver">Canvas · גרסה ${APP_VERSION}</div>`;
+  if (k === 'file') return mi('showHome', 'דף הבית') + ((installEvt || (IS_IOS && IS_HTTP)) && !IS_APP ? mi('installApp', IS_IOS ? 'התקנה במסך הבית' : 'התקנה כאפליקציה במחשב') : '') + mi('newDesign', 'עיצוב חדש…') + mi('openFile', 'פתיחת קובץ עיצוב…') + mi('importPptx', 'ייבוא מצגת PowerPoint…') + mi('designs', 'העיצובים שלי') + '<hr>' + L('תיקיית עבודה') + (FS.dir ? (FS.ok ? `<p class="note" style="padding:0 10px;margin:2px 0 4px">שומר אוטומטית ל: <b>${esc(FS.name)}</b></p>` : mi('connectFolder', 'חיבור לתיקייה "' + esc(FS.name) + '"')) + mi('pickFolder', 'החלפת תיקיית העבודה…') + mi('disconnectFolder', 'ניתוק תיקיית העבודה') : mi('pickFolder', 'בחירת תיקיית עבודה…')) + '<hr>' + mi('saveFile', 'שמירה לקובץ', null, 'Ctrl+S') + mi('help', 'עזרה ומדריכים') + mi('verOpen', 'היסטוריית גרסאות…') + mi('plOpen', 'לוח תכנון תוכן…') + mi('plAddCur', 'הוספת העיצוב ללוח התוכן…') + mi('saveAs', 'שמירה בשם…') + '<hr>' + mi('openExport', 'הורדה (PNG, JPEG, PDF)…') + mi('printAll', 'הדפסה…') + '<hr>' + mi('openResize', 'שינוי גודל…') + mi('bkOpen', 'יצירה מרובה מטבלה…') + mi('mkOpen', 'הדמיות…') + '<hr>' + (window.CV && CV.user() ? `<p class="note" style="padding:0 10px;margin:2px 0 4px">מחובר כ: <b dir="ltr">${esc(CV.user().email)}</b></p>` + mi('signOut', 'התנתקות') : '') + mi('adminOpen', 'כניסת מנהל') + `<hr><div class="ver">Canvas · גרסה ${APP_VERSION}</div>`;
   if (k === 'edit') return mi('spellOpen', 'בדיקת איות…') + mi('cmOpen', 'הערות על העיצוב…') + '<hr>' + mi('undo', 'ביטול', null, 'Ctrl+Z', S.past.length ? '' : 'disabled') + mi('redo', 'חידוש', null, 'Ctrl+Shift+Z', S.future.length ? '' : 'disabled') + '<hr>' + mi('copySel', 'העתקה', null, 'Ctrl+C', dis) + mi('pasteClip', 'הדבקה', null, 'Ctrl+V', S.clip ? '' : 'disabled') + mi('dup', 'שכפול', null, 'Ctrl+D', selIds().length ? '' : 'disabled') + mi('del', 'מחיקה', null, 'Delete', selIds().length ? '' : 'disabled') + '<hr>' + mi('selectAll', 'בחירת הכול', null, 'Ctrl+A') + (isPic(e) ? '<hr>' + mi('openImgEdit', 'עריכת תמונה…') + mi('openMagic', 'שכבות קסם…') : '') + mi('groupSel', 'קיבוץ', null, 'Ctrl+G', S.ms.length > 1 ? '' : 'disabled') + mi('ungroup', 'פירוק קבוצה', null, 'Ctrl+Shift+G', e && e.t === 'group' ? '' : 'disabled') + '<hr>' + viewMenuHtml(L) + '<hr>' + mi(S.propsOpen ? 'closeProps' : 'openProps', S.propsOpen ? 'הסתרת חלונית המאפיינים' : 'הצגת חלונית המאפיינים') + mi('help', 'עזרה ומדריכים');
   if (k === 'present') return L('הצגה במסך מלא') + mi('present', 'מהדף הנוכחי', 'cur') + mi('present', 'מההתחלה', 'start') + mi('present', 'עם הערות לדובר', 'notes') + mi('present', 'הצגה אוטומטית', 'auto') + `<p class="note" style="padding:0 10px;margin:4px 0">את זמן ההצגה של כל דף קובעים ב"משך זמן" שבתחתית.</p>`;
   if (k === 'share') return L('הכול נשאר במחשב שלך') + mi('openExport', 'הורדה (PNG, JPEG, PDF)…') + mi('saveFile', 'שמירה לקובץ עיצוב', null, 'Ctrl+S') + mi('printAll', 'הדפסה…') + '<hr>' + mi('present', 'הצגה במסך מלא', 'start');
@@ -2746,6 +2780,7 @@ function renderHomeLists() {
   const list = all.filter((d) => (H.filt === 'all' || (H.filt === 'done') === !!d.done) && (!q || (d.name + ' ' + (d.kind || '')).toLowerCase().includes(q)));
   $('#hProj').innerHTML = list.length ? `<div class="hgrid">${list.map(pcard).join('')}</div>` : '<p class="note">אין עיצובים להצגה כאן.</p>';
   $('#hDrive').innerHTML = folderCard();
+  plHome();
   renderPane();
 }
 function hpRow(d) {
@@ -6730,6 +6765,9 @@ const GUIDES = [
     s: ['כל העיצובים נמצאים בדף הבית תחת <b>הפרויקטים שלי</b>, או בתפריט <b>קובץ</b> ← <b>העיצובים שלי</b>.', 'לגיבוי ולהעברה בין מחשבים: <b>קובץ</b> ← <b>בחירת תיקיית עבודה…</b> מעכשיו כל עיצוב נשמר גם כקובץ בתיקייה (למשל בתיקייה של Google Drive במחשב).', 'לשמירת עותק בודד: <b>קובץ</b> ← <b>שמירה לקובץ</b> (Ctrl+S), ולפתיחה: <b>פתיחת קובץ עיצוב…</b>'], tip: 'אל תמחקו את "נתוני האתר" של הדפדפן: שם נשמרים העיצובים.', show: { menu: 'file' } },
   { id: 'undo', c: 'start', t: 'ביטול פעולה והיסטוריית גרסאות', k: 'ביטול חזרה טעות undo גרסה גרסאות שחזור היסטוריה', d: 'כל פעולה אפשר לבטל, וכל 10 דקות של עבודה נשמרת גרסה שאפשר לחזור אליה.',
     s: ['ביטול הפעולה האחרונה: Ctrl+Z, או החץ המעוגל בכותרת העליונה.', 'לחזרה לגרסה ישנה יותר: <b>קובץ</b> ← <b>היסטוריית גרסאות…</b>', 'ליד כל גרסה: <b>שחזור</b> מחזיר את העיצוב אליה, ו<b>כעותק</b> פותח אותה כעיצוב חדש.', 'לפני שינוי גדול כדאי ללחוץ <b>שמירת גרסה עכשיו</b>.'], show: { act: 'verOpen' } },
+  { id: 'planner', c: 'arrange', t: 'לוח תכנון תוכן', k: 'לוח תוכן תכנון לוח שנה פוסטים תזמון פרסום תאריך חג רשימה מה מוכן', d: 'לוח שנה שבו משבצים פוסטים לימים ועוקבים מה מוכן ומה לא. הלוח לא מפרסם בעצמו.',
+    s: ['פותחים מ<b>דף הבית</b> ← <b>תכנון</b>, או מתפריט <b>קובץ</b> ← <b>לוח תכנון תוכן…</b>', 'לוחצים על <b>+</b> ליד יום, כותבים כותרת (למשל "פוסט על מגנזיום"), בוחרים ערוץ ומצב: רעיון, בעבודה, מוכן או פורסם.', 'אפשר לשייך עיצוב מהפרויקטים, ואז <b>פתיחת העיצוב</b> פותח אותו ישר מהלוח. מתוך עיצוב פתוח: <b>קובץ</b> ← <b>הוספת העיצוב ללוח התוכן…</b>', 'במחשב גוררים פריט מיום ליום כדי להזיז אותו.', 'פריט שעבר התאריך שלו ועוד לא סומן "פורסם" מופיע באדום, וגם בדף הבית תחת <b>השבוע בלוח התוכן</b>.', 'בכל יום רואים גם את התאריך העברי והחגים, וטוב לתכנן סביבם.'],
+    tip: 'בטלפון נוח לעבור לתצוגת <b>רשימה</b>.', show: { act: 'plOpen' } },
   { id: 'tour', c: 'start', t: 'סיור היכרות', k: 'סיור היכרות התחלה מתחילים הדרכה', d: 'סיור קצר של חצי דקה על הדברים החשובים בעורך.', s: ['לוחצים על הכפתור למטה.', 'עוברים בין הצעדים עם <b>הבא</b>, או מדלגים בכל רגע.'], show: { act: 'tourStart' } },
   { id: 'install', c: 'start', t: 'התקנה כאפליקציה', k: 'התקנה אפליקציה מסך הבית סמל שולחן עבודה', d: 'אפשר להתקין את Canvas כאפליקציה עם סמל משלה, במחשב ובטלפון.',
     s: ['<b>במחשב (Chrome או Edge):</b> סמל ההתקנה בשורת הכתובת, או כפתור <b>התקנה</b> בסרגל של דף הבית.', '<b>באנדרואיד (Chrome):</b> תפריט ⋮ ← <b>התקנת אפליקציה</b> או <b>הוספה למסך הבית</b>.', '<b>באייפון (Safari):</b> כפתור השיתוף ← <b>הוסף למסך הבית</b> ← <b>הוסף</b>.'], tip: 'באייפון ההתקנה חשובה במיוחד: כך העיצובים נשמרים לאורך זמן.' },
@@ -6919,8 +6957,182 @@ document.addEventListener('keydown', (ev) => { if (TR.i < 0) return; if (ev.key 
 /* בפעם הראשונה שנכנסים לעורך */
 function tourMaybe() { if (localStorage.getItem('canvas:tour') || TR.i >= 0 || S.home) return; if (document.querySelector('dialog[open]')) { setTimeout(tourMaybe, 1500); return; } tourStart(); }
 
+/* ---------- לוח תכנון תוכן ---------- */
+/* לוח שנה לתכנון פוסטים: כל פריט הוא תאריך, כותרת, ערוץ, מצב ועיצוב משויך. נשמר רק במחשב הזה. לא מפרסם בשום מקום */
+const PL_CH = [['ig', 'אינסטגרם'], ['fb', 'פייסבוק'], ['wa', 'וואטסאפ'], ['nl', 'ניוזלטר'], ['web', 'אתר'], ['yt', 'יוטיוב'], ['etc', 'אחר']];
+const PL_ST = [['idea', 'רעיון', '#94A3B8'], ['work', 'בעבודה', '#F2A541'], ['ready', 'מוכן', '#2563EB'], ['done', 'פורסם', '#16A34A']];
+const PL_DAYS = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'];
+const PL = { items: null, y: 0, m: 0, view: 'month', ed: null, drag: null, docs: [] };
+const plKey = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const plDate = (k) => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
+const plToday = () => plKey(new Date());
+const plStOf = (k) => PL_ST.find((s) => s[0] === k) || PL_ST[0];
+const plChOf = (k) => (PL_CH.find((c) => c[0] === k) || PL_CH[PL_CH.length - 1])[1];
+function gem(n) {
+  let s = ''; const T = [[400, 'ת'], [300, 'ש'], [200, 'ר'], [100, 'ק'], [90, 'צ'], [80, 'פ'], [70, 'ע'], [60, 'ס'], [50, 'נ'], [40, 'מ'], [30, 'ל'], [20, 'כ'], [10, 'י'], [9, 'ט'], [8, 'ח'], [7, 'ז'], [6, 'ו'], [5, 'ה'], [4, 'ד'], [3, 'ג'], [2, 'ב'], [1, 'א']];
+  n %= 1000;
+  for (const [v, c] of T) { while (n >= v) { if (n === 15) { s += 'טו'; n = 0; break; } if (n === 16) { s += 'טז'; n = 0; break; } s += c; n -= v; } }
+  return s.length > 1 ? s.slice(0, -1) + '״' + s.slice(-1) : s + '׳';
+}
+let plHebF = null;
+function heb(d) {
+  try {
+    plHebF = plHebF || new Intl.DateTimeFormat('he-u-ca-hebrew', { day: 'numeric', month: 'long', year: 'numeric' });
+    const p = plHebF.formatToParts(d), g = (t) => (p.find((x) => x.type === t) || {}).value || '';
+    return { d: +g('day'), m: g('month'), y: +g('year') };
+  } catch (e) { return null; }
+}
+function plHoliday(dt) {
+  const h = heb(dt); if (!h || !h.d) return '';
+  const m = h.m, d = h.d, wd = dt.getDay();
+  if (m === 'תשרי') return { 1: 'ראש השנה', 2: 'ראש השנה', 10: 'יום כיפור', 15: 'סוכות', 22: 'שמחת תורה' }[d] || '';
+  if (m === 'כסלו' && d === 25) return 'חנוכה';
+  if (m === 'שבט' && d === 15) return 'ט״ו בשבט';
+  if (m.startsWith('אדר') && !m.includes('א׳') && d === 14) return 'פורים';
+  if (m === 'ניסן') return { 15: 'פסח', 21: 'שביעי של פסח' }[d] || '';
+  if (m === 'אייר') {
+    if (d >= 2 && d <= 6) { /* יום העצמאות זז לפי היום בשבוע */
+      const w5 = (wd + (5 - d) % 7 + 7) % 7; const ind = w5 === 5 ? 4 : w5 === 6 ? 3 : w5 === 1 ? 6 : 5;
+      if (d === ind) return 'יום העצמאות'; if (d === ind - 1) return 'יום הזיכרון';
+    }
+    if (d === 18) return 'ל״ג בעומר'; if (d === 28) return 'יום ירושלים';
+  }
+  if (m.startsWith('סיו') && d === 6) return 'שבועות';
+  if (m === 'אב' && ((d === 9 && wd !== 6) || (d === 10 && wd === 0))) return 'ט׳ באב';
+  if (m === 'אב' && d === 15) return 'ט״ו באב';
+  return '';
+}
+async function plLoad() {
+  if (PL.items) return PL.items;
+  let v = null;
+  try { if (dbOk) v = await DB.getSetting('planner'); } catch (e) {}
+  if (!v) try { v = JSON.parse(localStorage.getItem('canvas:planner') || 'null'); } catch (e) {}
+  PL.items = Array.isArray(v) ? v : [];
+  return PL.items;
+}
+async function plSave() {
+  try { localStorage.setItem('canvas:planner', JSON.stringify(PL.items)); } catch (e) {}
+  try { if (dbOk) await DB.setSetting('planner', PL.items); } catch (e) {}
+}
+function plChip(it) {
+  const st = plStOf(it.st), late = it.st !== 'done' && it.date < plToday();
+  return `<button class="plc${late ? ' late' : ''}" draggable="true" data-pl="${it.id}" data-act="plEdit" data-arg="${it.id}" style="--pc:${st[2]}" title="${esc(it.title)} · ${plChOf(it.ch)} · ${st[1]}${late ? ' · באיחור' : ''}"><i></i>${esc(it.title || 'ללא כותרת')}</button>`;
+}
+function plMonthHtml() {
+  const first = new Date(PL.y, PL.m, 1), start = new Date(PL.y, PL.m, 1 - first.getDay()), today = plToday();
+  const last = new Date(PL.y, PL.m + 1, 0), cells = Math.ceil((first.getDay() + last.getDate()) / 7) * 7;
+  const by = {}; for (const it of PL.items) (by[it.date] = by[it.date] || []).push(it);
+  let h = `<div class="plgrid" role="grid">${PL_DAYS.map((d) => `<div class="plwd" role="columnheader">${d}</div>`).join('')}`;
+  for (let i = 0; i < cells; i++) {
+    const dt = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i), k = plKey(dt), hb = heb(dt), hol = plHoliday(dt);
+    const its = (by[k] || []).sort((a, b) => (a.t || 0) - (b.t || 0));
+    h += `<div class="pld${dt.getMonth() !== PL.m ? ' out' : ''}${k === today ? ' today' : ''}${dt.getDay() === 6 ? ' sat' : ''}" role="gridcell" data-day="${k}">
+      <div class="pldh"><b>${dt.getDate()}</b>${hb ? `<small>${gem(hb.d)}${hb.d === 1 ? ' ' + esc(hb.m) : ''}</small>` : ''}<button class="pladd" data-act="plNew" data-arg="${k}" title="הוספת פריט ל-${dt.getDate()}/${dt.getMonth() + 1}" aria-label="הוספת פריט ל-${dt.getDate()}/${dt.getMonth() + 1}">+</button></div>
+      ${hol ? `<div class="plhol">${hol}</div>` : ''}${its.map(plChip).join('')}</div>`;
+  }
+  return h + '</div>';
+}
+function plListHtml() {
+  const today = plToday(), its = PL.items.slice().sort((a, b) => a.date.localeCompare(b.date));
+  const late = its.filter((i) => i.date < today && i.st !== 'done'), up = its.filter((i) => i.date >= today);
+  const row = (it) => { const dt = plDate(it.date), st = plStOf(it.st); return `<button class="plr" data-act="plEdit" data-arg="${it.id}" style="--pc:${st[2]}"><span class="pldt"><b>${dt.getDate()}/${dt.getMonth() + 1}</b><small>יום ${PL_DAYS[dt.getDay()].replace('׳', '')}</small></span><span class="plt"><b>${esc(it.title || 'ללא כותרת')}</b><small>${plChOf(it.ch)}${it.doc ? ' · יש עיצוב' : ''}</small></span><span class="plst">${st[1]}</span></button>`; };
+  return (late.length ? `<h3 class="plsub late">באיחור (${late.length})</h3>${late.map(row).join('')}` : '') +
+    `<h3 class="plsub">מהיום והלאה</h3>` + (up.length ? up.map(row).join('') : '<p class="note">אין פריטים מתוכננים. לוחצים על + ליד יום בתצוגת החודש, או על "פריט חדש".</p>');
+}
+const PL_MON = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר'];
+function plHebRange() {
+  const a = heb(new Date(PL.y, PL.m, 1)), b = heb(new Date(PL.y, PL.m + 1, 0)); if (!a || !b) return '';
+  return (a.m === b.m ? a.m : a.m + '-' + b.m) + ' ' + gem(b.y);
+}
+function plEdHtml() {
+  const e = PL.ed; if (!e) return '';
+  const it = e.id ? PL.items.find((x) => x.id === e.id) : null, v = it || e;
+  const docs = PL.docs.slice().sort((a, b) => (b.updated || 0) - (a.updated || 0));
+  return `<div class="pled" role="group" aria-label="${it ? 'עריכת פריט' : 'פריט חדש'}">
+    <h3>${it ? 'עריכת פריט' : 'פריט חדש'}</h3>
+    <label>כותרת<input id="plT" class="field" value="${esc(v.title || '')}" placeholder="למשל: פוסט על מגנזיום"></label>
+    <div class="row"><label>תאריך<input id="plD" class="field" type="date" value="${v.date || plToday()}"></label>
+    <label>ערוץ<select id="plCh" class="field">${PL_CH.map(([k, l]) => `<option value="${k}"${(v.ch || 'ig') === k ? ' selected' : ''}>${l}</option>`).join('')}</select></label></div>
+    <div class="plsts" role="radiogroup" aria-label="מצב">${PL_ST.map(([k, l, c]) => `<button type="button" class="chip" role="radio" style="--pc:${c}" data-act="plSt" data-arg="${k}" aria-checked="${(v.st || 'idea') === k}"><i></i>${l}</button>`).join('')}</div>
+    <label>עיצוב משויך<select id="plDoc" class="field"><option value="">בלי עיצוב</option>${S.doc && !docs.some((d) => d.id === S.doc.id) ? `<option value="${S.doc.id}"${v.doc === S.doc.id ? ' selected' : ''}>${esc(S.doc.name)} (פתוח עכשיו)</option>` : ''}${docs.map((d) => `<option value="${d.id}"${v.doc === d.id ? ' selected' : ''}>${esc(d.name)}${S.doc && d.id === S.doc.id ? ' (פתוח עכשיו)' : ''}</option>`).join('')}</select></label>
+    <label>הערות<textarea id="plN" class="field" rows="3" placeholder="טקסט לפוסט, האשטגים, קישור...">${esc(v.note || '')}</textarea></label>
+    <div class="row"><button class="btn primary" data-act="plSaveEd">שמירה</button>${v.doc ? '<button class="btn" data-act="plOpenDoc">פתיחת העיצוב</button>' : ''}${it ? '<button class="btn outline" data-act="plDel">מחיקה</button>' : ''}<button class="btn outline" style="flex:0 0 auto" data-act="plCancel">ביטול</button></div>
+  </div>`;
+}
+function plRender() {
+  const b = $('#plBody'); if (!b) return;
+  const today = plToday(), late = PL.items.filter((i) => i.date < today && i.st !== 'done').length;
+  const ready = PL.items.filter((i) => i.date >= today && i.st === 'ready').length, open = PL.items.filter((i) => i.date >= today && (i.st === 'idea' || i.st === 'work')).length;
+  b.innerHTML = `<div class="plbar">
+      <div class="plnav"><button class="btn outline" data-act="plMon" data-arg="-1" aria-label="החודש הקודם" title="החודש הקודם">›</button><div class="plttl"><b>${PL_MON[PL.m]} ${PL.y}</b><small>${plHebRange()}</small></div><button class="btn outline" data-act="plMon" data-arg="1" aria-label="החודש הבא" title="החודש הבא">‹</button><button class="btn outline" data-act="plMon" data-arg="0">היום</button></div>
+      <div class="plvw"><button class="chip" data-act="plView" data-arg="month" aria-pressed="${PL.view === 'month'}">חודש</button><button class="chip" data-act="plView" data-arg="list" aria-pressed="${PL.view === 'list'}">רשימה</button><button class="btn primary" data-act="plNew" data-arg="">+ פריט חדש</button></div>
+    </div>
+    <div class="plsum">${late ? `<span class="late">${late} באיחור</span>` : ''}<span>${open} עוד לא מוכנים</span><span>${ready} מוכנים לפרסום</span><span class="plleg">${PL_ST.map(([, l, c]) => `<span style="--pc:${c}"><i></i>${l}</span>`).join('')}</span></div>
+    ${PL.view === 'month' ? plMonthHtml() : `<div class="pllist">${plListHtml()}</div>`}`;
+  const ed = $('#plEd'); ed.innerHTML = plEdHtml(); ed.classList.toggle('on', !!PL.ed);
+  if (PL.ed) setTimeout(() => { const t = $('#plT'); if (t && !t.value) t.focus(); }, 30);
+}
+async function plOpen(newItem) {
+  await plLoad(); const now = new Date();
+  if (!PL.y) { PL.y = now.getFullYear(); PL.m = now.getMonth(); }
+  try { PL.docs = dbOk ? (await DB.all()).map((d) => ({ id: d.id, name: d.name, updated: d.updated })) : []; } catch (e) { PL.docs = []; }
+  PL.ed = newItem || null;
+  const dlg = $('#dlgPlan'); if (!dlg.open) dlg.showModal(); closeMenu(); plRender();
+}
+function plReadEd() {
+  const g = (id) => ($('#' + id) || {}).value || '';
+  return { title: g('plT').trim(), date: g('plD') || plToday(), ch: g('plCh'), doc: g('plDoc'), note: g('plN'), st: PL.ed.st || 'idea' };
+}
+Object.assign(A, {
+  plOpen: () => plOpen(),
+  plAddCur: () => { if (!S.doc) return; plOpen({ date: plToday(), title: S.doc.name || '', doc: S.doc.id, st: 'work', ch: 'ig' }); },
+  plMon: (d) => { d = +d; if (!d) { const n = new Date(); PL.y = n.getFullYear(); PL.m = n.getMonth(); } else { const n = new Date(PL.y, PL.m + d, 1); PL.y = n.getFullYear(); PL.m = n.getMonth(); } plRender(); },
+  plView: (v) => { PL.view = v; plRender(); },
+  plNew: (k) => { PL.ed = { date: k || plToday(), st: 'idea', ch: 'ig' }; plRender(); },
+  plEdit: (id) => { if (PL.drag) return; const it = PL.items.find((x) => x.id === id); if (!it) return; PL.ed = { id, st: it.st, doc: it.doc }; plRender(); },
+  plSt: (k) => { if (!PL.ed) return; PL.ed.st = k; document.querySelectorAll('.plsts [role=radio]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.arg === k))); },
+  plCancel: () => { PL.ed = null; plRender(); },
+  plSaveEd: async () => {
+    if (!PL.ed) return; const v = plReadEd();
+    if (!v.title) { toast('כתבו כותרת קצרה לפריט'); $('#plT').focus(); return; }
+    if (PL.ed.id) Object.assign(PL.items.find((x) => x.id === PL.ed.id) || {}, v);
+    else PL.items.push({ id: uid(), t: Date.now(), ...v });
+    const d = plDate(v.date); PL.y = d.getFullYear(); PL.m = d.getMonth();
+    PL.ed = null; await plSave(); plRender(); toast('נשמר בלוח התוכן'); if (S.home) renderHomeLists();
+  },
+  plDel: async () => {
+    if (!PL.ed || !PL.ed.id || !confirm('למחוק את הפריט מלוח התוכן? (העיצוב עצמו לא יימחק)')) return;
+    PL.items = PL.items.filter((x) => x.id !== PL.ed.id); PL.ed = null; await plSave(); plRender(); if (S.home) renderHomeLists();
+  },
+  plOpenDoc: async () => {
+    const id = ($('#plDoc') || {}).value || (PL.ed && PL.ed.doc); if (!id) return;
+    if (S.doc && S.doc.id === id) { $('#dlgPlan').close(); if (S.home) hideHome(); return; }
+    const d = dbOk && await DB.get(id).catch(() => null); if (!d) { toast('העיצוב לא נמצא. אולי נמחק.'); return; }
+    await saveNow(); loadDoc(d); $('#dlgPlan').close(); if (S.home) hideHome();
+  },
+  plHomeOpen: (id) => { plOpen().then(() => { if (id) A.plEdit(id); }); }
+});
+/* גרירת פריטים בין ימים (מחשב) */
+(() => {
+  const b = $('#plBody'); if (!b) return;
+  b.addEventListener('dragstart', (ev) => { const c = ev.target.closest('.plc'); if (!c) return; PL.drag = c.dataset.pl; ev.dataTransfer.effectAllowed = 'move'; try { ev.dataTransfer.setData('text/plain', c.dataset.pl); } catch (e) {} });
+  b.addEventListener('dragover', (ev) => { if (!PL.drag) return; const d = ev.target.closest('.pld'); if (!d) return; ev.preventDefault(); b.querySelectorAll('.pld.over').forEach((x) => x !== d && x.classList.remove('over')); d.classList.add('over'); });
+  b.addEventListener('drop', async (ev) => { if (!PL.drag) return; const d = ev.target.closest('.pld'); ev.preventDefault(); const it = PL.items.find((x) => x.id === PL.drag); if (d && it && it.date !== d.dataset.day) { it.date = d.dataset.day; await plSave(); } PL.drag = null; plRender(); });
+  b.addEventListener('click', (ev) => { const d = ev.target.closest('.pld'); if (!d || ev.target.closest('button') || PL.drag) return; A.plNew(d.dataset.day); });
+  b.addEventListener('dragend', () => { setTimeout(() => { PL.drag = null; }, 0); b.querySelectorAll('.pld.over').forEach((x) => x.classList.remove('over')); });
+})();
+/* דף הבית: מה מתוכנן לשבוע הקרוב */
+async function plHome() {
+  const box = $('#hPlan'); if (!box) return; await plLoad();
+  const today = plToday(), wk = plKey(new Date(Date.now() + 7 * 864e5));
+  const late = PL.items.filter((i) => i.date < today && i.st !== 'done'), up = PL.items.filter((i) => i.date >= today && i.date <= wk);
+  const list = late.concat(up).sort((a, b) => a.date.localeCompare(b.date));
+  if (!list.length) { box.innerHTML = `<p class="note">${PL.items.length ? 'אין פריטים לשבוע הקרוב.' : 'עוד לא תכננת תוכן. בלוח התוכן משבצים פוסטים לימים ועוקבים מה מוכן ומה לא.'}</p>`; return; }
+  box.innerHTML = `<div class="plh">${list.map((it) => { const dt = plDate(it.date), st = plStOf(it.st), l = it.date < today && it.st !== 'done'; return `<button class="plr${l ? ' late' : ''}" data-act="plHomeOpen" data-arg="${it.id}" style="--pc:${st[2]}"><span class="pldt"><b>${it.date === today ? 'היום' : dt.getDate() + '/' + (dt.getMonth() + 1)}</b><small>${l ? 'באיחור' : 'יום ' + PL_DAYS[dt.getDay()].replace('׳', '')}</small></span><span class="plt"><b>${esc(it.title || 'ללא כותרת')}</b><small>${plChOf(it.ch)}</small></span><span class="plst">${st[1]}</span></button>`; }).join('')}</div>`;
+}
+
 /* ---------- גרסה ועדכונים ---------- */
-const APP_VERSION = '1.38.0';
+const APP_VERSION = '1.39.0';
 const verNum = (v) => String(v).split('.').map((x) => +x || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 const UPD = { ver: null, files: null, dismissed: null, last: 0 };
