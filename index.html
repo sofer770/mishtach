@@ -42,7 +42,9 @@ button{cursor:pointer}
 .app{display:flex;flex-direction:column;height:100vh;height:100dvh;box-sizing:border-box;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
 #home{box-sizing:border-box;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
 body.ios :is(input,textarea,select){font-size:16px}
-#dlgVer{width:min(560px,94vw)}
+#dlgVer{width:min(560px,94vw)}#dlgWeb{width:min(560px,94vw)}#dlgWeb h3{margin:14px 0 6px;font-size:15px}.webol{padding-inline-start:20px;margin:0}.webol li{margin-bottom:8px;line-height:1.5}
+.el .lkb{position:absolute;top:-10px;inset-inline-end:-10px;width:22px;height:22px;border-radius:50%;background:#2563EB url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1'/%3E%3C/svg%3E") center/14px no-repeat;box-shadow:0 0 0 2px #fff;pointer-events:none;transform:scale(calc(1 / var(--zk, 1)));transform-origin:center}.el .lkb.miss{background-color:#DC2626}
+.el .lka{position:absolute;inset:0;display:block}
 .el.video .vbadge{position:absolute;inset-inline-start:6px;bottom:6px;background:rgba(0,0,0,.62);color:#fff;font:700 12px/1 Rubik,sans-serif;padding:4px 7px;border-radius:6px;pointer-events:none}
 .el.video.vmiss::after{content:'הסרטון לא נמצא במחשב הזה';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font:700 14px Rubik,sans-serif;background:rgba(0,0,0,.55)}
 #dlgPlan{width:min(1100px,97vw);height:min(860px,94vh);display:none;flex-direction:column;padding:18px 18px 12px}#dlgPlan[open]{display:flex}
@@ -802,6 +804,21 @@ body.a-cursor,body.a-cursor *{cursor:url("data:image/svg+xml,%3Csvg xmlns='http:
   <div id="plWrap"><div id="plEd"></div><div id="plBody"></div></div>
 </dialog>
 
+<dialog id="dlgWeb" aria-labelledby="hWeb">
+  <h2 id="hWeb">דף האינטרנט מוכן</h2>
+  <p>הקובץ נשמר בשם <b dir="ltr">index.html</b>. הוא קובץ אחד שמכיל את כל הדף. פתחו אותו בדפדפן כדי לבדוק שהכפתורים עובדים.</p>
+  <p class="note" id="webMiss" style="color:#B91C1C"></p>
+  <h3>איך מעלים אותו לאינטרנט, בחינם</h3>
+  <ol class="webol">
+    <li><b>Netlify Drop:</b> שמים את <span dir="ltr">index.html</span> בתיקייה חדשה, נכנסים ל-<span dir="ltr">app.netlify.com/drop</span> וגוררים את התיקייה לדף. מקבלים קישור. כדי שהקישור יישאר לתמיד, נרשמים שם בחינם.</li>
+    <li><b>GitHub Pages</b> (כמו Canvas עצמו): מאגר חדש, מעלים את <span dir="ltr">index.html</span>, ואז Settings ← Pages ← main.</li>
+    <li><b>האתר שלכם:</b> אפשר גם להעלות את הקובץ לתיקייה באתר הקיים, למשל <span dir="ltr">/links/</span>.</li>
+  </ol>
+  <h3>ואז</h3>
+  <p>באינסטגרם: <b>עריכת פרופיל</b> ← <b>קישורים</b>, ומדביקים את הקישור. כדי לעדכן את הדף: עורכים כאן, מורידים שוב ומעלים במקום הקובץ הקודם. הקישור נשאר אותו קישור.</p>
+  <div class="row" style="margin-top:12px"><button class="btn" data-act="webQr">קוד QR לקישור</button><button class="btn outline" style="flex:0 0 auto" data-act="closeDlg" data-arg="dlgWeb">סגירה</button></div>
+</dialog>
+
 <dialog id="dlgVer" aria-labelledby="hVerT">
   <h2 id="hVerT">היסטוריית גרסאות <button class="ginfo" data-act="guideFor" data-arg="undo" aria-label="מדריך: איך זה עובד" title="איך זה עובד?">ⓘ</button></h2>
   <p class="note">עותק של העיצוב נשמר אוטומטית כל 10 דקות של עבודה (עד 40 גרסאות), רק במחשב הזה. שחזור אפשר לבטל עם Ctrl+Z.</p>
@@ -945,6 +962,7 @@ const SIZES = [
   { cat: 'גיליונות', p: 'sheet', name: 'תכנון שבועי', w: 3508, h: 2480, mm: [297, 210], tbl: [['יום', 'משימה', 'אחראי', 'סטטוס', 'הערות'], ['ראשון', '', '', '', ''], ['שני', '', '', '', ''], ['שלישי', '', '', '', ''], ['רביעי', '', '', '', ''], ['חמישי', '', '', '', ''], ['שישי', '', '', '', '']] },
   { cat: 'גיליונות', p: 'sheet', name: 'מעקב תקציב', w: 2480, h: 3508, mm: [210, 297], tbl: [['קטגוריה', 'תכנון', 'בפועל', 'הפרש'], ['דיור', '', '', ''], ['מזון', '', '', ''], ['תחבורה', '', '', ''], ['חינוך', '', '', ''], ['בריאות', '', '', ''], ['פנאי', '', '', ''], ['חיסכון', '', '', ''], ['סה״כ', '', '', '']] },
   { cat: 'לוח לבן', p: 'web', name: 'לוח לבן לרעיונות', w: 4800, h: 2700, wb: 1 },
+  { cat: 'אתרי אינטרנט', p: 'web', name: 'דף קישורים (לינק בביו)', w: 1080, h: 1920, lp: 1 },
   { cat: 'אינפוגרפיקה', p: 'web', name: 'אינפוגרפיקה לאורך', w: 1080, h: 1528, tc: 'אינפוגרפיקה' },
   { cat: 'אינפוגרפיקה', p: 'ig', name: 'אינפוגרפיקה ריבועית', w: 1080, h: 1080, tc: 'אינפוגרפיקה' },
   { cat: 'מצגות', p: 'pres', name: 'מצגת רחבה (16:9)', w: 1920, h: 1080 },
@@ -1384,6 +1402,7 @@ function elNode(e, forPrint) {
   else if (e.t === 'conn') d.innerHTML = connSvg(e);
   else if (e.t === 'frame') d.innerHTML = frameSvg(e, forPrint);
   else if (e.t === 'group') { const g = document.createElement('div'); g.className = 'gin'; g.style.width = e.w + 'px'; g.style.height = e.h + 'px'; e.parts.forEach((p) => { const n = elNode(p, true); n.style.pointerEvents = 'none'; g.appendChild(n); }); d.appendChild(g); }
+  if (e.lk && e.lk.k) { if (!forPrint) { const b = document.createElement('span'); b.className = 'lkb'; b.title = lkName(e.lk.k) + (lkHref(e.lk) ? '' : ' (חסרים פרטים)'); if (!lkHref(e.lk)) b.classList.add('miss'); d.appendChild(b); } else if (lkHref(e.lk)) { const a = document.createElement('a'); a.href = lkHref(e.lk); a.className = 'lka'; a.target = '_blank'; a.rel = 'noopener'; a.setAttribute('aria-label', lkName(e.lk.k)); d.appendChild(a); } }
   return d;
 }
 const textH = {};
@@ -1391,7 +1410,7 @@ function renderPage() {
   const pg = page(), pe = $('#page');
   pe.style.width = S.doc.w + 'px'; pe.style.height = S.doc.h + 'px'; pe.style.background = bgCss(pg.bg);
   if (S.fit) fitZoom();
-  pe.style.transform = `scale(${S.zoom})`;
+  pe.style.transform = `scale(${S.zoom})`; pe.style.setProperty("--zk", S.zoom);
   const wrap = $('#pagewrap'); wrap.style.width = S.doc.w * S.zoom + 'px'; wrap.style.height = S.doc.h * S.zoom + 'px';
   const nodes = pg.els.map((e) => { let n = nodeCache.get(e); if (!n) { n = elNode(e); nodeCache.set(e, n); } return n; });
   if (pe.children.length !== nodes.length || nodes.some((x, i) => pe.children[i] !== x)) pe.replaceChildren(...nodes);
@@ -1736,6 +1755,7 @@ function propsHtml() {
   if (e.t === 'chart') h += chartProps(e);
   if (e.t === 'table') h += tableProps(e);
   h += typeProps(e);
+  if (!['conn', 'flat'].includes(e.t)) h += linkProps(e);
   h += `<h3>מיקום וגודל</h3><div class="grid2">
     <div><label class="lbl" for="px">X</label><input id="px" type="number" class="field" value="${Math.round(e.x)}" data-in="num" data-arg="x"></div>
     <div><label class="lbl" for="py">Y</label><input id="py" type="number" class="field" value="${Math.round(e.y)}" data-in="num" data-arg="y"></div>
@@ -2656,6 +2676,7 @@ async function createDoc(w, h, mm, kind, z) {
   if (isPres()) S.doc.pages = [layoutPage(0)];
   S.tplCat = z && z.tc ? z.tc : ''; S.tplLim = 24; if (z && z.tc) S.tplFmt = 'auto';
   if (z && z.wb) { S.doc.name = 'לוח לבן'; S.doc.pages = [wbStarter()]; }
+  if (z && z.lp) { S.doc.name = 'דף קישורים'; S.doc.pages = [lpStarter()]; setTimeout(() => toast('דף קישורים מוכן. בחרו כפתור כדי לערוך את הקישור שלו, ובסוף: שיתוף והורדה ← דף אינטרנט.'), 600); }
   if (z && z.tbl) { const m = Math.round(Math.min(w, h) * 0.06), fs = Math.round(Math.min(h * 0.74 / (z.tbl.length * 2.75), w / 34)), t = mk({ t: 'table', ts: 1, rows: JSON.parse(JSON.stringify(z.tbl)), x: m, y: Math.round(m * 2.7), w: w - 2 * m, h: 100, fs, nm: 'טבלה' }); t.h = r1(tableH(t)); const ti = mk({ t: 'text', x: m, y: m * 0.7, w: w - 2 * m, text: z.name, size: Math.round(fs * 2), weight: 800, color: '#1F2933', align: 'right', nm: 'כותרת' }); S.doc.pages[0].els.push(ti, t); }
   S.cur = 0; S.sel = null; S.past = []; S.future = []; S.fileHandle = null; S.fit = true; S.grid = false; S.tab = 'templates';
   if (z && z.tc) S.doc.name = z.tc;
@@ -2679,9 +2700,10 @@ function expBody() {
   const H3 = (t) => `<h3 style="margin:12px 0 6px;font-size:14px">${t}</h3>`;
   $('#expBody').innerHTML = H3('תמונה') + o('fmt', 'png', 'PNG', 'איכות מלאה, מתאים לרשתות') + o('fmt', 'jpg', 'JPEG', 'קובץ קטן לשליחה') + o('fmt', 'webp', 'WebP', 'הכי קטן, מתאים לאתר')
     + H3('מסמך') + o('fmt', 'pdf', 'PDF', 'להדפסה, טקסט וקטורי וגופנים מוטמעים') + o('fmt', 'pptx', 'PowerPoint', 'מצגת לעריכה ב-PowerPoint')
-    + H3('תנועה') + o('fmt', 'video', 'סרטון ' + (vidMime().startsWith('video/mp4') ? 'MP4' : 'WebM'), anim ? 'עם ההנפשות' : 'מצגת של הדפים') + o('fmt', 'gif', 'GIF מונפש', 'לוואטסאפ ולמייל')
+    + H3('אתר') + o('fmt', 'html', 'דף אינטרנט (HTML)', 'דף קישורים לחיץ, ל"לינק בביו"') + H3('תנועה') + o('fmt', 'video', 'סרטון ' + (vidMime().startsWith('video/mp4') ? 'MP4' : 'WebM'), anim ? 'עם ההנפשות' : 'מצגת של הדפים') + o('fmt', 'gif', 'GIF מונפש', 'לוואטסאפ ולמייל')
     + H3('עמודים') + `<div class="row">${o('pages', 'all', 'כל העמודים', S.doc.pages.length)}${o('pages', 'cur', 'העמוד הנוכחי', S.cur + 1)}</div>`
     + (['png', 'jpg', 'webp'].includes(f) ? H3('גודל') + `<div class="row">${o('scale', 1, 'רגיל', S.doc.w + '×' + S.doc.h)}${o('scale', 2, 'כפול', S.doc.w * 2 + '×' + S.doc.h * 2)}</div>` : '')
+    + (f === 'html' ? `<p class="note">קובץ אחד (index.html) שאפשר להעלות לאינטרנט בחינם. כל עמוד הופך לתמונה, וכל אלמנט שחיברתם אליו קישור (בחלונית ההגדרות ← <b>קישור</b>) הופך לכפתור לחיץ. מתאים במיוחד לעיצוב בגודל סטורי או <b>דף קישורים</b>.</p>` : '')
     + (f === 'pdf' ? `<p class="note">ייפתח חלון ההדפסה של הדפדפן. בחרו "שמירה כ־PDF" ביעד, וודאו ש"כותרות עליונות ותחתונות" כבויות ו"גרפיקת רקע" מסומנת.</p>` : '')
     + (f === 'pptx' ? H3('טקסט') + `<div class="row">${o('ptext', '1', 'ניתן לעריכה', 'תיבות טקסט רגילות')}${o('ptext', '0', 'כתמונה', 'נראה בדיוק כמו כאן')}</div><p class="note">כל השאר (תמונות, צורות, רקע) נשמר כתמונה בכל שקופית. כדי שהטקסט ייראה זהה, הגופן צריך להיות מותקן במחשב שבו פותחים את המצגת. טקסט עם אפקט נשמר כתמונה.</p>` : '')
     + (f === 'video' ? `<p class="note">אורך הסרטון: כ-${Math.round(tot)} שניות. ההקלטה נמשכת בזמן אמת, אז השאירו את החלון פתוח וגלוי עד הסוף. משך כל דף נקבע ב"משך זמן" (ברירת מחדל 3 שניות, ויותר אם יש הנפשות).</p>` : '')
@@ -2696,6 +2718,7 @@ async function doExport() {
   if (S.exp.pages === 'cur') S._expPageNum = S.cur + 1;
   try {
     if (S.exp.fmt === 'pdf') { $('#dlgExport').close(); await printPdf(pages); return; }
+    if (S.exp.fmt === 'html') { await exportHtmlFile(pages, b); return; }
     if (['pptx', 'video', 'gif'].includes(S.exp.fmt)) { await exportOne(pages, b); return; }
     const mime = { png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp' }[S.exp.fmt], ext = S.exp.fmt;
     const nms = pages.map((p, i) => (p.nm ? String(p.nm).replace(/[\\/:*?"<>|\n\r\t]+/g, '-').trim().slice(0, 80) : '')), name = (i) => (nms[i] ? nms[i] + (nms.indexOf(nms[i]) !== i || nms.lastIndexOf(nms[i]) !== i ? ' (' + (i + 1) + ')' : '') : safeName() + (pages.length > 1 ? ' - עמוד ' + (i + 1) : '')) + '.' + ext;
@@ -2716,7 +2739,7 @@ async function doExport() {
   } catch (e) { if (e.name !== 'AbortError') toast('הייצוא נכשל: ' + e.message + '. העיצוב לא השתנה, אפשר לנסות שוב.'); b.disabled = false; b.textContent = 'ייצוא'; }
 }
 async function exportOne(pages, b) {
-  const f = S.exp.fmt, ext0 = f === 'pptx' ? 'pptx' : f === 'gif' ? 'gif' : (MUS.buf ? vidMimeA() : vidMime()).startsWith('video/mp4') ? 'mp4' : 'webm';
+  const f = S.exp.fmt, vA = !!MUS.buf || pages.some((p) => p.els.some((e) => e.t === 'video' && !e.hidden && !e.mute)), ext0 = f === 'pptx' ? 'pptx' : f === 'gif' ? 'gif' : (vA ? vidMimeA() : vidMime()).startsWith('video/mp4') ? 'mp4' : 'webm';
   const mime = { pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation', gif: 'image/gif', mp4: 'video/mp4', webm: 'video/webm' }[ext0];
   let fh = null; if (window.showSaveFilePicker) fh = await window.showSaveFilePicker({ suggestedName: safeName() + '.' + ext0, types: [{ description: ext0.toUpperCase(), accept: { [mime]: ['.' + ext0] } }] });
   const prog = (t) => { b.textContent = t; };
@@ -2752,6 +2775,7 @@ const QUICK = [
   ['סטורי לאינסטגרם', 'סטורי', '1080×1920', 'linear-gradient(135deg,#E1306C,#F2A541)', 'M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM11 18h2'],
   ['פוסט לפייסבוק', 'פוסט לפייסבוק', '1080×1080', '#1877F2', 'M14 8h3V4h-3a4 4 0 0 0-4 4v3H7v4h3v7h4v-7h3l1-4h-4V8z'],
   ['אינפוגרפיקה לאורך', 'אינפוגרפיקה', '1080×1528', 'linear-gradient(135deg,#2E7D63,#7BC4A0)', 'M4 20V10M10 20V4M16 20v-7M22 20H2'],
+  ['דף קישורים (לינק בביו)', 'דף קישורים', 'לינק בביו', 'linear-gradient(135deg,#1F9D55,#2E7D63)', 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1'],
   ['לוח לבן לרעיונות', 'לוח לבן', 'רעיונות ותכנון', 'linear-gradient(135deg,#F2C94C,#F2A541)', 'M4 4h16v16H4zM8 8h4v4H8zM14 14h3v3h-3zM12 12l2 2'],
   ['מצגת רחבה (16:9)', 'מצגת', '1920×1080', 'linear-gradient(135deg,#E8833A,#F2A541)', 'M3 4h18v12H3zM8 20h8M12 16v4'],
   ['מסמך A4 לאורך', 'מסמך A4', '210×297 מ"מ', 'linear-gradient(135deg,#3B5BDB,#2563EB)', 'M6 2h9l5 5v15H6zM14 2v6h6M9 13h7M9 17h7'],
@@ -6909,6 +6933,9 @@ const GUIDES = [
 
   { id: 'anim', c: 'out', t: 'הנפשה', k: 'הנפשה אנימציה תנועה דהייה כניסה', d: 'תנועת כניסה לאלמנטים ולדפים, להצגה ולסרטון.',
     s: ['בוחרים אלמנט ← <b>הנפשה</b> ← בוחרים סוג (דהייה, עלייה, קפיצה…).', 'להנפשת דף שלם: <b>הנפשה</b> בשורה שבתחתית.', '<b>משך זמן</b> קובע כמה זמן כל דף מוצג בסרטון.'] },
+  { id: 'linkpage', c: 'out', t: 'דף קישורים (לינק בביו)', k: 'דף קישורים לינק בביו אינסטגרם אתר מיני אתר html קישור כפתור וואטסאפ טלפון ווייז', d: 'הופכים עיצוב לדף אינטרנט פשוט עם כפתורים לחיצים: וואטסאפ, טלפון, אתר, ניווט ועוד.',
+    s: ['בדף הבית: <b>דף קישורים</b>. נוצר דף מוכן עם כפתורים, לפי הפרטים בערכת המותג.', 'בוחרים כפתור, ובחלונית ההגדרות ← <b>קישור</b> בוחרים סוג (וואטסאפ, טלפון, אתר, אינסטגרם, Waze...) וממלאים את הפרטים. <b>בדיקה</b> פותח את הקישור.', 'אפשר לחבר קישור לכל אלמנט בכל עיצוב. נקודה כחולה בפינה מסמנת אלמנט עם קישור, ונקודה אדומה מסמנת קישור שחסרים בו פרטים.', 'בסוף: <b>שיתוף והורדה</b> ← <b>דף אינטרנט (HTML)</b>. מקבלים קובץ אחד, index.html.', 'מעלים אותו לאינטרנט בחינם (ההסבר מופיע אחרי ההורדה), ומדביקים את הקישור בפרופיל באינסטגרם.'],
+    tip: 'הקישורים עובדים גם בהורדה כ-PDF.', show: { act: 'lpNew' } },
   { id: 'video', c: 'out', t: 'סרטון עם מוזיקה', k: 'סרטון וידאו mp4 gif מוזיקה שמע רילס', d: 'הופכים את הדפים וההנפשות לסרטון, עם מוזיקת רקע משלכם.',
     s: ['<b>שיתוף והורדה</b> ← <b>הורדה</b>.', 'בוחרים <b>MP4</b> (או GIF מונפש).', 'אפשר להוסיף <b>מוזיקת רקע</b> מקובץ במחשב (MP3).', 'לוחצים <b>ייצוא</b> ומחכים לסיום.'], show: { act: 'openExport' } },
   { id: 'present', c: 'out', t: 'הצגה במסך מלא', k: 'הצגה מצגת מסך מלא הערות לדובר טיימר', d: 'מציגים את הדפים כמצגת, עם הערות לדובר וטיימר.',
@@ -7167,6 +7194,139 @@ Object.assign(A, {
     catch (x) { if (quiet !== true) toast(x.message); }
   }
 });
+/* ---------- קישורים ודף קישורים (מיני-אתר) ---------- */
+/* לכל אלמנט אפשר לחבר קישור. בהורדה כ"דף אינטרנט" כל דף הופך לתמונה, והאלמנטים המקושרים הופכים לאזורים לחיצים */
+const LK = [['', 'בלי קישור'], ['wa', 'וואטסאפ'], ['tel', 'שיחת טלפון'], ['web', 'אתר אינטרנט'], ['ig', 'אינסטגרם'], ['fb', 'פייסבוק'], ['mail', 'מייל'], ['waze', 'ניווט ב-Waze'], ['maps', 'מפות Google']];
+const LK_F = { wa: ['מספר הטלפון לוואטסאפ', '050-1234567', 'הודעה שתופיע מוכנה (לא חובה)'], tel: ['מספר טלפון', '050-1234567'], web: ['כתובת האתר', 'el-habriut.co.il'], ig: ['שם המשתמש באינסטגרם', '@username'], fb: ['קישור לדף או שם הדף', 'facebook.com/...'], mail: ['כתובת מייל', 'name@example.com', 'נושא המייל (לא חובה)'], waze: ['כתובת', 'רחוב הרצל 1, תל אביב'], maps: ['כתובת או שם המקום', 'רחוב הרצל 1, תל אביב'] };
+const lkName = (k) => (LK.find((x) => x[0] === k) || ['', 'קישור'])[1];
+function lkHref(lk) {
+  if (!lk || !lk.k) return ''; const v = String(lk.v || '').trim(), m = String(lk.m || '').trim(), E = encodeURIComponent; if (!v) return '';
+  const url = (u) => (/^[a-z][a-z0-9+.-]*:/i.test(u) ? u : 'https://' + u.replace(/^\/+/, ''));
+  const phone = (p) => { let d = p.replace(/[^\d+]/g, ''); if (d.startsWith('+')) d = d.slice(1); else if (d.startsWith('00')) d = d.slice(2); else if (d.startsWith('0')) d = '972' + d.slice(1); return d; };
+  switch (lk.k) {
+    case 'wa': return 'https://wa.me/' + phone(v) + (m ? '?text=' + E(m) : '');
+    case 'tel': return 'tel:' + v.replace(/[^\d+]/g, '');
+    case 'mail': return 'mailto:' + v + (m ? '?subject=' + E(m) : '');
+    case 'web': return url(v);
+    case 'ig': return /instagram\.com|^https?:/i.test(v) ? url(v) : 'https://instagram.com/' + v.replace(/^@/, '');
+    case 'fb': return /facebook\.com|fb\.com|^https?:/i.test(v) ? url(v) : 'https://facebook.com/' + v.replace(/^@/, '');
+    case 'waze': return 'https://waze.com/ul?q=' + E(v) + '&navigate=yes';
+    case 'maps': return 'https://www.google.com/maps/search/?api=1&query=' + E(v);
+  }
+  return '';
+}
+function linkProps(e) {
+  const L = e.lk || { k: '' }, F = LK_F[L.k], href = lkHref(L), ltr = ['wa', 'tel', 'web', 'mail', 'ig', 'fb'].includes(L.k);
+  return `<h3>קישור</h3><label class="sr" for="plk">סוג הקישור</label><select id="plk" class="field" data-chg="lkK">${LK.map(([k, l]) => `<option value="${k}"${L.k === k ? ' selected' : ''}>${l}</option>`).join('')}</select>
+    ${F ? `<label class="lbl" for="plv">${F[0]}</label><input id="plv" class="field" ${ltr ? 'dir="ltr" ' : ''}value="${esc(L.v || '')}" placeholder="${esc(F[1])}" data-in="lkV">
+    ${F[2] ? `<label class="lbl" for="plm">${F[2]}</label><input id="plm" class="field" value="${esc(L.m || '')}" data-in="lkM">` : ''}
+    <div class="row" style="margin-top:8px;align-items:center"><small class="note" id="plh" dir="ltr" style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:0">${esc(href || 'עוד לא מולא')}</small><button class="btn sm" style="flex:0 0 auto" data-act="lkTest">בדיקה</button></div>
+    <p class="note">הקישור עובד ב<b>דף אינטרנט (HTML)</b> וב-<b>PDF</b>. בהורדה: <b>שיתוף והורדה</b> ← <b>דף אינטרנט</b>.</p>` : '<p class="note" style="margin-top:6px">מחברים קישור לכפתור, לטקסט או לתמונה, ומורידים את העיצוב כדף אינטרנט לחיץ, למשל ל"לינק בביו".</p>'}`;
+}
+const boxIn = (a, b) => { const x = a.x + a.w / 2, y = a.y + a.h / 2; return x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h; };
+function lkSet(patch, key) {
+  const e = selEl(); if (!e) return; const old = JSON.stringify(e.lk || null), lk = { ...(e.lk || {}), ...patch }, nv = lk.k ? lk : undefined, bx = elBox(e);
+  /* כפתור וטקסט שעליו עם אותו קישור מתעדכנים יחד */
+  const tw = e.lk ? page().els.filter((x) => x.id !== e.id && JSON.stringify(x.lk || null) === old && (boxIn(elBox(x), bx) || boxIn(bx, elBox(x)))).map((x) => x.id) : [];
+  commit((pg) => { pg.els = pg.els.map((x) => (x.id === e.id || tw.includes(x.id) ? { ...x, lk: nv } : x)); }, key ? key + e.id : null); const h = $('#plh'); if (h) h.textContent = lkHref(lk) || 'עוד לא מולא'; }
+IN.lkK = (v) => { const e = selEl(); if (!e) return; lkSet({ k: v, v: (e.lk && e.lk.k === v) ? e.lk.v : (lkGuess(v) || ''), m: v === 'wa' ? 'היי, הגעתי מהקישור באינסטגרם' : '' }); setTimeout(() => { const i = $('#plv'); if (i) i.focus(); }, 50); };
+IN.lkV = (v) => lkSet({ v }, 'lkv');
+IN.lkM = (v) => lkSet({ m: v }, 'lkm');
+A.lkTest = () => { const e = selEl(), h = e && lkHref(e.lk); if (!h) { toast('קודם ממלאים את פרטי הקישור.'); return; } window.open(h, '_blank', 'noopener'); };
+/* ניחוש פרטים מערכת המותג */
+function lkGuess(k) {
+  const f = (re) => (BR.info.find((i) => re.test(i.l)) || {}).v || '';
+  return { wa: f(/וואטסאפ|נייד|טלפון|פלאפון/), tel: f(/טלפון|נייד|פלאפון/), web: f(/אתר/), ig: f(/אינסטגרם|instagram/i), fb: f(/פייסבוק|facebook/i), mail: f(/מייל|דוא/), waze: f(/כתובת/), maps: f(/כתובת/) }[k] || '';
+}
+/* דף קישורים מוכן, לפי ערכת המותג */
+function lpStarter() {
+  const W = S.doc.w, H = S.doc.h, c1 = BR.colors[0] || '#2E7D63', fh = BR.fh || 'Rubik', fb = BR.fb || 'Heebo', els = [];
+  const name = (BR.info.find((i) => /שם/.test(i.l)) || BR.info[0] || { v: 'שם העסק' }).v;
+  const T = (o) => mk({ t: 'text', x: 90, w: W - 180, align: 'center', color: '#1F2933', font: fb, weight: 400, ...o });
+  const cy = 330, R = 150;
+  els.push(mk({ t: 'circle', x: W / 2 - R - 8, y: cy - R - 8, w: 2 * R + 16, h: 2 * R + 16, fill: c1, nm: 'מסגרת לוגו' }));
+  els.push(mk({ t: 'circle', x: W / 2 - R, y: cy - R, w: 2 * R, h: 2 * R, fill: '#FFFFFF', nm: 'רקע לוגו' }));
+  const L = BR.logos[0];
+  if (L) { const ir = L.ir || 1, s = R * 1.35, w = ir > 1 ? s / ir : s, h = w * ir; els.push(mk({ t: 'image', src: L.src, x: r1(W / 2 - w / 2), y: r1(cy - h / 2), w: r1(w), h: r1(h), nm: 'לוגו' })); }
+  else els.push(T({ text: String(name).trim().charAt(0) || 'C', y: cy - 80, size: 140, weight: 800, font: fh, color: c1, nm: 'אות ראשונה' }));
+  els.push(T({ text: name, y: 530, size: 66, weight: 800, font: fh, nm: 'שם העסק' }));
+  els.push(T({ text: 'משפט קצר על מה שאתם עושים ולמי זה מתאים', y: 635, size: 36, color: '#52606D', nm: 'תיאור' }));
+  const btns = [['wa', 'שלחו הודעה בוואטסאפ', '#1F9D55'], ['web', 'לאתר שלנו', c1], ['ig', 'אינסטגרם', c1], ['tel', 'התקשרו אלינו', c1], ['waze', 'ניווט אלינו', c1]];
+  btns.forEach(([k, l, col], i) => {
+    const y = 790 + i * 172, lk = { k, v: lkGuess(k), m: k === 'wa' ? 'היי, הגעתי מהקישור באינסטגרם' : '' };
+    els.push(mk({ t: 'rect', x: 120, y, w: W - 240, h: 128, r: 64, fill: col, lk, nm: 'כפתור ' + l }));
+    els.push(T({ text: l, y: y + 37, size: 42, weight: 700, color: '#FFFFFF', font: fh, lk, nm: 'טקסט ' + l }));
+  });
+  const site = lkGuess('web'); if (site) els.push(T({ text: site, y: H - 150, size: 30, color: '#52606D', nm: 'אתר' }));
+  return { id: uid(), bg: { c: '#FBF6EE' }, els };
+}
+/* הורדה כדף אינטרנט: קובץ HTML אחד שמכיל הכול */
+function elBox(e) {
+  const h = elH(e), cx = e.x + e.w / 2, cy = e.y + h / 2, a = (e.rot || 0) * Math.PI / 180, c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a));
+  const W = e.w * c + h * s, H = e.w * s + h * c; return { x: cx - W / 2, y: cy - H / 2, w: W, h: H };
+}
+async function exportHtml(pages, prog) {
+  const sc = Math.min(2, 1080 / S.doc.w), P = (v, t) => Math.round(v / t * 10000) / 100 + '%';
+  let body = '', desc = '', miss = 0;
+  for (let i = 0; i < pages.length; i++) {
+    prog('מכין דף ' + (i + 1) + '…'); const pg = pages[i], c = await renderCanvas(pg, sc);
+    let img = c.toDataURL('image/webp', 0.9); if (!img.startsWith('data:image/webp')) img = c.toDataURL('image/jpeg', 0.9);
+    const texts = pg.els.filter((e) => e.t === 'text' && !e.hidden && String(e.text || '').trim()).sort((a, b) => a.y - b.y);
+    const links = [], missB = []; let n = 0;
+    for (const e of pg.els) {
+      if (e.hidden || !e.lk || !e.lk.k) continue; const href = lkHref(e.lk), b = elBox(e);
+      if (!href) { if (!missB.some((m) => boxIn(b, m) || boxIn(m, b))) { miss++; missB.push(b); } continue; } const inside = texts.filter((t) => { const tb = elBox(t), x = tb.x + tb.w / 2, y = tb.y + tb.h / 2; return x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h; });
+      const label = (e.t === 'text' ? e.text : inside.map((t) => t.text).join(' ')) || lkName(e.lk.k); n++;
+      const web = /^https?:/.test(href);
+      if (links.some((L) => L.href === href && boxIn(b, L.b))) continue;
+      for (let j = links.length - 1; j >= 0; j--) if (links[j].href === href && boxIn(links[j].b, b)) links.splice(j, 1);
+      links.push({ href, b, h: `<a href="${esc(href)}"${web ? ' target="_blank" rel="noopener"' : ''} aria-label="${esc(String(label).replace(/\s+/g, ' ').trim())}" style="left:${P(Math.max(0, b.x), S.doc.w)};top:${P(Math.max(0, b.y), S.doc.h)};width:${P(Math.min(b.w, S.doc.w), S.doc.w)};height:${P(Math.min(b.h, S.doc.h), S.doc.h)};border-radius:${e.t === 'circle' ? '50%' : P(Math.min(e.r || 0, b.w / 2), b.w) + '/' + P(Math.min(e.r || 0, b.h / 2), b.h)}"></a>` });
+    }
+    const alt = texts.map((t) => String(t.text).replace(/\s+/g, ' ').trim()).join(' · ');
+    if (!desc) desc = alt.slice(0, 160);
+    body += `<section class="pg"><img src="${img}" alt="${esc(alt)}" width="${c.width}" height="${c.height}"${i ? ' loading="lazy"' : ''}>${links.map((L) => L.h).join('')}</section>\n`;
+    void n;
+  }
+  const bg0 = pages[0].bg || {}, bodyBg = bg0.g ? bg0.g.stops[0][0] : (bg0.c || '#ffffff');
+  const html = `<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(S.doc.name || 'דף קישורים')}</title>
+<meta name="description" content="${esc(desc)}">
+<meta property="og:title" content="${esc(S.doc.name || 'דף קישורים')}">
+<meta property="og:description" content="${esc(desc)}">
+<meta name="theme-color" content="${esc(bodyBg)}">
+<style>
+html,body{margin:0;padding:0;background:${esc(bodyBg)}}
+main{max-width:520px;margin:0 auto;box-shadow:0 0 40px rgba(0,0,0,.08)}
+.pg{position:relative;line-height:0}
+.pg img{width:100%;height:auto;display:block}
+.pg a{position:absolute;display:block;-webkit-tap-highlight-color:transparent;transition:background .15s}
+.pg a:hover{background:rgba(255,255,255,.12)}
+.pg a:active{background:rgba(0,0,0,.12)}
+.pg a:focus-visible{outline:3px solid #2563EB;outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+${body}</main>
+</body>
+</html>
+`;
+  return { blob: new Blob([html], { type: 'text/html' }), miss };
+}
+async function exportHtmlFile(pages, b) {
+  let fh = null; if (window.showSaveFilePicker) fh = await window.showSaveFilePicker({ suggestedName: 'index.html', types: [{ description: 'דף אינטרנט', accept: { 'text/html': ['.html'] } }] });
+  const { blob, miss } = await exportHtml(pages, (t) => { b.textContent = t; });
+  if (fh) { const w = await fh.createWritable(); await w.write(blob); await w.close(); } else download(blob, 'index.html');
+  $('#dlgExport').close(); b.disabled = false; b.textContent = 'ייצוא';
+  $('#webMiss').textContent = miss ? `שימו לב: ${miss} אלמנטים מסומנים כקישור אבל בלי פרטים (למשל מספר טלפון ריק), ולכן הם לא לחיצים. אפשר למלא ולהוריד שוב.` : '';
+  $('#dlgWeb').showModal();
+}
+A.webQr = () => { $('#dlgWeb').close(); S.tab = 'qr'; if (MOB.matches) S.mSheet = 'side'; render(); toast('הדביקו כאן את הקישור שקיבלתם לדף.'); };
+A.lpNew = () => { const i = SIZES.findIndex((z) => z.lp); if (i >= 0) A.hCreate(i); };
 /* ---------- לוח תכנון תוכן ---------- */
 /* לוח שנה לתכנון פוסטים: כל פריט הוא תאריך, כותרת, ערוץ, מצב ועיצוב משויך. נשמר רק במחשב הזה. לא מפרסם בשום מקום */
 const PL_CH = [['ig', 'אינסטגרם'], ['fb', 'פייסבוק'], ['wa', 'וואטסאפ'], ['nl', 'ניוזלטר'], ['web', 'אתר'], ['yt', 'יוטיוב'], ['etc', 'אחר']];
@@ -7342,7 +7502,7 @@ async function plHome() {
 }
 
 /* ---------- גרסה ועדכונים ---------- */
-const APP_VERSION = '1.40.3';
+const APP_VERSION = '1.41.0';
 const verNum = (v) => String(v).split('.').map((x) => +x || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 const UPD = { ver: null, files: null, dismissed: null, last: 0 };
