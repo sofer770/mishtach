@@ -1,4 +1,4 @@
-/* Canvas - עובד AI לשכבות קסם. רץ בתהליך נפרד כדי שהממשק והמחשב לא ייתקעו, ונסגר בסוף העבודה כדי לשחרר זיכרון.
+/* עלה סטודיו - עובד AI לשכבות קסם. רץ בתהליך נפרד כדי שהממשק והמחשב לא ייתקעו, ונסגר בסוף העבודה כדי לשחרר זיכרון.
    מודלים: איתור טקסט PP-OCRv4 (Apache 2.0), SlimSAM (Apache 2.0), LaMa (Apache 2.0). הכול רץ במחשב. */
 const VENDOR = new URL('vendor/', self.location.href).href;
 let LAMA_URL = 'https://huggingface.co/HiggityPiggity/lama-onnx-fp16/resolve/main/lama_fp16w.onnx';

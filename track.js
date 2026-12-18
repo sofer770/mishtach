@@ -1,4 +1,4 @@
-/* Canvas: כניסה עם Google, ספירת שימוש אנונימית ומכשיר מנהל. משותף לעורך, לדף הכניסה ולדף המנהל. */
+/* עלה סטודיו: כניסה עם Google, ספירת שימוש אנונימית ומכשיר מנהל. משותף לעורך, לדף הכניסה ולדף המנהל. */
 (function () {
   const CFG = Object.assign({ GOOGLE_CLIENT_ID: '', STATS_URL: '' }, window.CANVAS_CONFIG || {});
   const P = 'canvas:';

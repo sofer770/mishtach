@@ -1,5 +1,5 @@
-/* Canvas: עובד גם בלי השרת המקומי, מהעותק השמור */
-const V = 'mishtach-v74';
+/* עלה סטודיו: עובד גם בלי השרת המקומי, מהעותק השמור */
+const V = 'mishtach-v75';
 const VEND = 'mishtach-vendor-1';
 const FONTS = 'mishtach-fonts';
 const CORE = ['./', './index.html', './ai-worker.js', './canvas.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/logo-mark.png', './icons/favicon-64.png', './icons/apple-touch-icon.png', './icons/tabler.json', './config.js', './track.js'];
@@ -43,7 +43,7 @@ self.addEventListener('fetch', (e) => {
       const hit = await caches.match(key, { ignoreSearch: true });
       if (hit) return iso(hit);
       const r = await net;
-      return r ? iso(r.clone()) : new Response('Canvas לא זמין כרגע', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+      return r ? iso(r.clone()) : new Response('עלה סטודיו לא זמין כרגע', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
     })());
   } else if (/^fonts\.(googleapis|gstatic)\.com$/.test(u.hostname)) {
     e.respondWith((async () => {
