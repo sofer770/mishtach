@@ -915,7 +915,7 @@ const isRtlChar = /[֐-ࣿיִ-﷿ﹰ-﻿]/;
 const isLtrChar = /[A-Za-zÀ-ɏͰ-ϿЀ-ӿ]/;
 function paraDir(s) { for (const ch of s) { if (isRtlChar.test(ch)) return 'rtl'; if (isLtrChar.test(ch)) return 'ltr'; } return 'rtl'; }
 
-const PLAT = { ig: ['Instagram', '#C13584'], fb: ['Facebook', '#1877F2'], wa: ['WhatsApp', '#128C4A'], tt: ['TikTok', '#111111'], yt: ['YouTube', '#D40000'], x: ['X', '#000000'], li: ['LinkedIn', '#0A66C2'], pin: ['Pinterest', '#BD081C'], web: ['אתר ובלוג', '#2E7D63'], mail: ['ניוזלטר', '#7C5CBF'], pres: ['מצגת', '#1F2933'], print: ['דפוס', '#B4651E'], photo: ['תמונה', '#E8467C'], video: ['וידאו', '#B24BF3'], doc: ['מסמך', '#13A3B8'], board: ['לוח', '#1DA851'], sheet: ['גיליון', '#2A8BF2'] };
+const PLAT = { ig: ['Instagram', '#C13584'], fb: ['Facebook', '#1877F2'], wa: ['WhatsApp', '#128C4A'], tt: ['TikTok', '#111111'], yt: ['YouTube', '#D40000'], x: ['X', '#000000'], li: ['LinkedIn', '#0A66C2'], pin: ['Pinterest', '#BD081C'], web: ['אתר ובלוג', '#2E7D63'], mail: ['ניוזלטר', '#7C5CBF'], pres: ['מצגת', '#1F2933'], print: ['דפוס', '#B4651E'], photo: ['תמונה', '#E8467C'], video: ['וידאו', '#B24BF3'], doc: ['מסמך', '#13A3B8'], board: ['לוח', '#1DA851'], sheet: ['גיליון', '#2A8BF2'], brand: ['מיתוג', '#C2410C'] };
 const SIZES = [
   { cat: 'רשתות חברתיות', p: 'ig', name: 'פוסט לאינסטגרם (ריבועי)', w: 1080, h: 1080 },
   { cat: 'רשתות חברתיות', p: 'ig', name: 'פוסט לאינסטגרם (לאורך)', w: 1080, h: 1350 },
@@ -974,7 +974,15 @@ const SIZES = [
   { cat: 'הדפסה', p: 'print', name: 'פוסטר A3', w: 3508, h: 4961, mm: [297, 420] },
   { cat: 'הדפסה', p: 'print', name: 'הזמנה 15×21 ס"מ', w: 1772, h: 2480, mm: [150, 210] },
   { cat: 'הדפסה', p: 'print', name: 'גלויה 10×15 ס"מ', w: 1181, h: 1772, mm: [100, 150] },
-  { cat: 'הדפסה', p: 'print', name: 'כרטיס ביקור 9×5 ס"מ', w: 1063, h: 591, mm: [90, 50] }
+  { cat: 'הדפסה', p: 'print', name: 'כרטיס ביקור 9×5 ס"מ', w: 1063, h: 591, mm: [90, 50] },
+  { cat: 'מיתוג', p: 'brand', name: 'לוגו', w: 1000, h: 1000 },
+  { cat: 'הדפסה', p: 'print', name: 'תפריט A4', w: 2480, h: 3508, mm: [210, 297] },
+  { cat: 'הדפסה', p: 'print', name: 'ברושור מתקפל (3 חלקים)', w: 3508, h: 2480, mm: [297, 210], np: 2 },
+  { cat: 'מסמכים', p: 'doc', name: 'חשבונית / הצעת מחיר A4', w: 2480, h: 3508, mm: [210, 297] },
+  { cat: 'טפטים', p: 'photo', name: 'טפט לטלפון', w: 1080, h: 2340 },
+  { cat: 'טפטים', p: 'photo', name: 'טפט לשולחן העבודה', w: 1920, h: 1080 },
+  { cat: 'הודעות דוא"ל', p: 'mail', name: 'ניוזלטר מלא במייל', w: 600, h: 1800 },
+  { cat: 'אתרי אינטרנט', p: 'web', name: 'אתר אינטרנט (דף גלילה)', w: 1440, h: 3600 }
 ];
 
 /* תבניות ותמונה לדוגמה, מוגדרות ביחידות של 440 ומוגדלות למידת העיצוב */
@@ -2676,6 +2684,7 @@ async function createDoc(w, h, mm, kind, z) {
   if (isPres()) S.doc.pages = [layoutPage(0)];
   S.tplCat = z && z.tc ? z.tc : ''; S.tplLim = 24; S.tplAll = false; S.tplFmt = 'auto';
   if (z && z.wb) { S.doc.name = 'לוח לבן'; S.doc.pages = [wbStarter()]; }
+  if (z && z.np > 1) { for (let i = S.doc.pages.length; i < z.np; i++) S.doc.pages.push({ id: uid(), bg: { c: '#FFFFFF' }, els: [] }); }
   if (z && z.lp) { S.doc.name = 'דף קישורים'; S.doc.pages = [lpStarter()]; setTimeout(() => toast('דף קישורים מוכן. בחרו כפתור כדי לערוך את הקישור שלו, ובסוף: שיתוף והורדה ← דף אינטרנט.'), 600); }
   if (z && z.tbl) { const m = Math.round(Math.min(w, h) * 0.06), fs = Math.round(Math.min(h * 0.74 / (z.tbl.length * 2.75), w / 34)), t = mk({ t: 'table', ts: 1, rows: JSON.parse(JSON.stringify(z.tbl)), x: m, y: Math.round(m * 2.7), w: w - 2 * m, h: 100, fs, nm: 'טבלה' }); t.h = r1(tableH(t)); const ti = mk({ t: 'text', x: m, y: m * 0.7, w: w - 2 * m, text: z.name, size: Math.round(fs * 2), weight: 800, color: '#1F2933', align: 'right', nm: 'כותרת' }); S.doc.pages[0].els.push(ti, t); }
   S.cur = 0; S.sel = null; S.past = []; S.future = []; S.fileHandle = null; S.fit = true; S.grid = false; S.tab = 'templates';
@@ -2785,6 +2794,14 @@ const QUICK = [
   ['כותרת לניוזלטר במייל', 'ניוזלטר', '1200×400', 'linear-gradient(135deg,#7C5CBF,#A78BDA)', 'M3 6h18v12H3zM3 7l9 6 9-6'],
   ['סטטוס לוואטסאפ', 'סטטוס וואטסאפ', '1080×1920', '#128C4A', 'M4 20l1.5-4.5A8 8 0 1 1 8.5 19z'],
   ['כרטיס ביקור 9×5 ס"מ', 'כרטיס ביקור', '90×50 מ"מ', 'linear-gradient(135deg,#B4651E,#E09A4F)', 'M3 6h18v12H3zM7 10h5M7 14h8'],
+  ['לוגו', 'לוגו', 'מיתוג לעסק', 'linear-gradient(135deg,#C2410C,#F59E0B)', 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M8 15l4-7 4 7z'],
+  ['תפריט A4', 'תפריט', 'ומחירון', 'linear-gradient(135deg,#7A4B2A,#C08552)', 'M7 3v18M4 3v5a3 3 0 0 0 6 0V3M17 3c-2 0-3 2-3 5s1 4 3 4v9'],
+  ['ברושור מתקפל (3 חלקים)', 'ברושור', '3 קיפולים', 'linear-gradient(135deg,#0E7490,#22B8CF)', 'M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16M15 5v16'],
+  ['חשבונית / הצעת מחיר A4', 'חשבונית', 'והצעת מחיר', 'linear-gradient(135deg,#334E68,#627D98)', 'M6 2h12v20l-3-2-3 2-3-2-3 2zM9 7h6M9 11h6M9 15h4'],
+  ['ניוזלטר מלא במייל', 'ניוזלטר מלא', 'מייל לרשימת תפוצה', 'linear-gradient(135deg,#6D28D9,#A78BFA)', 'M3 5h18v14H3zM3 6l9 7 9-7M7 15h4'],
+  ['אתר אינטרנט (דף גלילה)', 'אתר אינטרנט', 'דף גלילה', 'linear-gradient(135deg,#047857,#34D399)', 'M3 4h18v16H3zM3 8h18M6 6h.01M9 6h.01M7 12h10M7 16h6'],
+  ['טפט לטלפון', 'טפט לטלפון', '1080×2340', 'linear-gradient(135deg,#DB2777,#F9A8D4)', 'M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM6 15l4-4 3 3 2-2 3 3'],
+  ['טפט לשולחן העבודה', 'טפט למחשב', '1920×1080', 'linear-gradient(135deg,#1D4ED8,#60A5FA)', 'M3 4h18v12H3zM8 20h8M12 16v4M3 13l5-4 4 3 3-2 6 4'],
   ['custom', 'מידה מותאמת', '', '#52606D', 'M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6']
 ];
 const HCATS = [
@@ -6468,6 +6485,172 @@ Object.assign(TSK, TKSK);
   add('מכתבים רשמיים', 'a', ['ltTop', 'ltSide', 'ltMin'], LT_TOP, ['כחול לבן', 'יער ירוק', 'יוקרה', 'מינימלי', 'טורקיז'], (c) => 'מכתב רשמי: ' + c.n, 3);
   add('תעודות', 'c', ['ctFrame', 'ctRibbon', 'ctModern', 'ctKids'], CT_TOP, ['יוקרה', 'כחול לבן', 'יער ירוק', 'חגיגי', 'ילדים', 'לבנדר'], (c) => c.t, 3);
 }
+/* ---------- סוגי עיצוב נוספים: לוגו, תפריט, טפטים, ברושור, חשבונית, ניוזלטר במייל ואתר ---------- */
+Object.assign(TFMT, { g: { n: 'לוגו', w: 440, h: 440, k: 1 }, p: { n: 'טפט לטלפון', w: 440, h: 953, k: 1 }, e: { n: 'ניוזלטר במייל', w: 440, h: 1320, k: 1 }, t: { n: 'אתר', w: 440, h: 1100, k: 1 } });
+Object.assign(KIND_TPL, {
+  'לוגו': { f: 'g', cats: ['לוגואים'], n: 'לוגו' },
+  'תפריט A4': { f: 'a', cats: ['תפריטים ומחירונים'], n: 'תפריט' },
+  'טפט לטלפון': { f: 'p', cats: ['טפטים לטלפון'], n: 'טפט לטלפון' },
+  'טפט לשולחן העבודה': { f: 'w', cats: ['טפטים למחשב'], n: 'טפט למחשב' },
+  'ברושור מתקפל (3 חלקים)': { f: 'c', cats: ['ברושורים'], n: 'ברושור' },
+  'חשבונית / הצעת מחיר A4': { f: 'a', cats: ['חשבוניות והצעות מחיר'], n: 'חשבונית והצעת מחיר' },
+  'ניוזלטר מלא במייל': { f: 'e', cats: ['ניוזלטרים במייל'], n: 'ניוזלטר' },
+  'אתר אינטרנט (דף גלילה)': { f: 't', cats: ['אתרים'], n: 'אתר' }
+});
+const tIc = (ic, x, y, d, col, sw = 2) => ({ t: 'icon', ic, x, y, w: d, h: d, stroke: col, isw: sw, nm: 'סמל' });
+/* לוגו (440×440) */
+const LG_TOP = [{ n: 'עלה ירוק', s: 'בריאות טבעית', ic: 'leaf' }, { n: 'קפה בוקר', s: 'בית קפה שכונתי', ic: 'cup' }, { n: 'סטודיו אור', s: 'צילום ועיצוב', ic: 'camera' }, { n: 'בית השמש', s: 'יוגה ומדיטציה', ic: 'sun' },
+  { n: 'מאפיית הכפר', s: 'לחם ומאפים', ic: 'home' }, { n: 'טיפה', s: 'טיפוח וקוסמטיקה', ic: 'drop' }, { n: 'הר וים', s: 'טיולים ונופש', ic: 'mount' }, { n: 'נבט', s: 'תזונה צמחית', ic: 'sprout' }];
+Object.assign(TKSK, {
+  lgCircle(c, P, F) { return [tC(135, 60, 170, P[2]), tIc(c.ic, 175, 100, 90, onC(P[2], P), 2.2), kTxt(20, 250, 400, c.n, 40, P[1], { wt: 800, f: F[0] }), kTxt(20, 312, 400, c.s, 15, P[2], { wt: 700, ls: 5, f: F[1] })]; },
+  lgSide(c, P, F) { return [tR(300, 160, 110, 110, P[2], 28), tIc(c.ic, 325, 185, 60, onC(P[2], P), 2.2), kTxt(20, 168, 266, c.n, 40, P[1], { wt: 800, f: F[0], al: 'right' }), kTxt(20, 226, 266, c.s, 15, P[2], { wt: 700, ls: 2, f: F[1], al: 'right' })]; },
+  lgRing(c, P, F) { return [tC(150, 50, 140, P[2]), tC(156, 56, 128, P[0]), tIc(c.ic, 180, 80, 80, P[2], 2), kTxt(20, 216, 400, c.n, 42, P[1], { wt: 700, f: 'Frank Ruhl Libre' }), tL(150, 282, 40, P[2], 1.5), tL(250, 282, 40, P[2], 1.5), kTxt(150, 272, 140, c.s, 12, P[1], { f: F[1], op: 0.8 })]; },
+  lgSeal(c, P, F) { return [tD('scallop', 80, 80, 280, 280, P[2]), tC(110, 110, 220, P[0]), tIc(c.ic, 190, 140, 60, P[2], 2), kTxt(120, 210, 200, c.n, 28, P[1], { wt: 800, f: F[0] }), kTxt(120, 256, 200, c.s, 12, P[2], { wt: 700, ls: 2, f: F[1] })]; },
+  lgLetter(c, P, F) { return [tIc(c.ic, 196, 50, 48, P[4], 2), kTxt(20, 90, 400, ini(c.n), 150, P[2], { wt: 700, f: 'Frank Ruhl Libre', lh: 1 }), kTxt(20, 270, 400, c.n, 32, P[1], { wt: 700, f: F[0] }), kTxt(20, 318, 400, c.s, 13, P[1], { ls: 4, f: F[1], op: 0.75 })]; },
+  lgMono(c, P, F) { return [kTxt(20, 140, 400, c.n, 58, P[1], { wt: 800, f: 'Rubik', lh: 1 }), tL(120, 230, 200, P[2], 4), kTxt(20, 250, 400, c.s, 16, P[1], { wt: 500, f: F[1], op: 0.8 })]; }
+});
+Object.assign(KBG, { lgCircle: () => ({ c: '#FFFFFF' }), lgSide: () => ({ c: '#FFFFFF' }), lgRing: (P) => ({ c: P[0] }), lgSeal: () => ({ c: '#FFFFFF' }), lgLetter: (P) => ({ c: P[0] }), lgMono: () => ({ c: '#FFFFFF' }) });
+/* תפריטים ומחירונים (440×622) */
+const MN_TOP = [
+  { n: 'קפה בוקר', s: 'בית קפה שכונתי · פתוח כל יום מ-7:00', ph: 'coffee cup cafe', secs: [['קפה וחליטות', [['אספרסו', '10'], ['הפוך', '14'], ['קפה קר', '16'], ['תה צמחים', '12']]], ['מאפים', [['קרואסון חמאה', '14'], ['מאפה גבינה', '16'], ['עוגת שמרים', '18']]], ['ארוחות בוקר', [['בוקר ישראלי', '58'], ['שקשוקה', '48'], ['טוסט גבינות', '36']]]] },
+  { n: 'מסעדת הגפן', s: 'מטבח ים תיכוני', ph: 'mediterranean food table', secs: [['ראשונות', [['סלט ירוק עם עשבי תיבול', '38'], ['חציל קלוי בטחינה', '34'], ['מגש פוקאצ\'ה ומטבלים', '32']]], ['עיקריות', [['פילה דג עם ירקות', '96'], ['ריזוטו פטריות', '74'], ['פסטה עגבניות ובזיליקום', '62']]], ['קינוחים', [['עוגת שוקולד חמה', '38'], ['פירות העונה', '32']]]] },
+  { n: 'מחירון טיפולים', s: 'קליניקה לבריאות טבעית', ph: 'massage therapy stones', secs: [['ייעוץ', [['פגישת ייעוץ ראשונה (90 דק\')', '350'], ['פגישת המשך', '250'], ['ליווי חודשי', '900']]], ['טיפולים', [['דיקור (60 דק\')', '280'], ['רפלקסולוגיה', '240'], ['עיסוי רפואי', '260']]], ['סדנאות', [['סדנת תזונה קבוצתית', '180'], ['סדנת בישול בריא', '220']]]] },
+  { n: 'בר מיצים', s: 'סחוט טרי במקום', ph: 'fresh juice fruits', secs: [['מיצים טבעיים', [['תפוזים', '16'], ['גזר תפוח ג\'ינג\'ר', '18'], ['ירוק (סלרי, מלפפון, תפוח)', '20']]], ['שייקים', [['בננה תמרים', '22'], ['פירות יער', '24'], ['מנגו ויוגורט', '24']]], ['קערות', [['קערת אסאי', '38'], ['קערת יוגורט וגרנולה', '32']]]] }
+];
+function mnSecs(c, P, F, x, w, y0, y1, col, acc, al = 'center') {
+  const n = c.secs.reduce((s, [, it]) => s + it.length, 0), u = (y1 - y0) / (n + c.secs.length * 2), z = Math.min(13, u * 0.56), out = []; let y = y0;
+  c.secs.forEach(([h, items]) => {
+    out.push(kTxt(x, y, w, h, z * 1.45, acc, { wt: 800, f: F[0], al })); y += u * 2;
+    items.forEach(([a, p]) => { out.push(kTxt(x + 54, y, w - 54, a, z, col, { wt: 500, f: F[1], al: 'right' }), kTxt(x, y, 50, p + ' ₪', z, col, { wt: 800, f: F[1], al: 'left' }), tL(x, y + z * 1.45, w, col, 0.6, { op: 0.25 })); y += u; });
+  });
+  return out;
+}
+Object.assign(TKSK, {
+  mnClassic(c, P, F) { return [tR(16, 16, 408, 590, P[2], 4, { op: 0.9 }), tR(20, 20, 400, 582, P[0], 2), kTxt(40, 46, 360, c.n, 38, P[1], { wt: 700, f: 'Frank Ruhl Libre' }), kTxt(40, 98, 360, c.s, 12, P[2], { wt: 700, ls: 2, f: F[1] }), tD('divider', 170, 120, 100, 14, P[2]), ...mnSecs(c, P, F, 56, 328, 150, 580, P[1], P[2])]; },
+  mnPhoto(c, P, F) { return [tPH(0, 0, 440, 190, P[3], c.ph), tR(30, 150, 380, 452, '#FFFFFF', 16), kTxt(50, 168, 340, c.n, 32, P[1], { wt: 800, f: F[0] }), kTxt(50, 212, 340, c.s, 12, P[2], { wt: 700, f: F[1] }), ...mnSecs(c, P, F, 56, 328, 248, 586, P[1], P[2])]; },
+  mnDark(c, P, F) { return [tD('corner', 18, 18, 60, 60, P[2]), tD('corner', 362, 544, 60, 60, P[2], { rot: 180 }), kTxt(40, 40, 360, c.n, 40, '#FFFFFF', { wt: 800, f: F[0] }), kTxt(40, 96, 360, c.s, 12, P[2], { wt: 700, ls: 2, f: F[1] }), ...mnSecs(c, P, F, 50, 340, 140, 590, '#FFFFFF', P[2])]; },
+  mnSide(c, P, F) { return [tPH(300, 0, 140, 622, P[3], c.ph), kTxt(24, 36, 260, c.n, 32, P[1], { wt: 800, f: F[0], al: 'right' }), kTxt(24, 80, 260, c.s, 11.5, P[2], { wt: 700, f: F[1], al: 'right' }), tL(204, 104, 80, P[2], 3), ...mnSecs(c, P, F, 24, 260, 130, 596, P[1], P[2], 'right')]; }
+});
+Object.assign(KBG, { mnClassic: (P) => ({ c: P[0] }), mnPhoto: (P) => ({ c: P[3] }), mnDark: (P) => ({ c: mix(P[1], '#000000', 0.25) }), mnSide: () => ({ c: '#FFFFFF' }) });
+/* טפטים (טלפון 440×953, מחשב 782×440) */
+const WP_TOP = [{ t: 'נשימה עמוקה. הכול בסדר.', ph: 'misty forest morning' }, { t: 'פשוט להתחיל', ph: 'ocean waves beach' }, { t: 'כל יום הוא הזדמנות חדשה', ph: 'mountain sunrise' }, { t: 'לאט ובטוח', ph: 'desert sand dunes' }, { t: 'תודה על היום הזה', ph: 'wildflowers field' }, { t: 'לחיות ברגע הזה', ph: 'starry night sky' }];
+Object.assign(TKSK, {
+  wpPhoto(c, P, F) { return [tPH(0, 0, 440, 953, P[3], c.ph), tR(0, 620, 440, 333, '#000000', 0, { op: 0.25 }), kTxt(40, 700, 360, c.t, 28, '#FFFFFF', { wt: 700, f: F[0], lh: 1.2 })]; },
+  wpGrad(c, P, F) { return [tC(-120, 120, 380, P[2], { op: 0.35 }), tC(220, 520, 340, P[4], { op: 0.3 }), tC(60, 760, 200, P[3], { op: 0.4 }), kTxt(50, 560, 340, c.t, 32, P[1], { wt: 800, f: F[0], lh: 1.2 })]; },
+  wpArch(c, P, F) { return [tPH(80, 330, 280, 400, P[3], c.ph, 'arch'), kTxt(40, 760, 360, c.t, 24, P[1], { wt: 700, f: 'Frank Ruhl Libre', lh: 1.2 })]; },
+  wpSun(c, P, F) { return [tC(120, 420, 200, P[2]), tR(0, 560, 440, 393, P[1], 0, { op: 0.9 }), tR(0, 600, 440, 6, P[0], 0, { op: 0.15 }), tR(0, 640, 440, 4, P[0], 0, { op: 0.1 }), kTxt(40, 720, 360, c.t, 24, P[0], { wt: 700, f: F[0], lh: 1.2 })]; },
+  wdPhoto(c, P, F) { return [tPH(0, 0, 782, 440, P[3], c.ph), kTxt(420, 360, 330, c.t, 24, '#FFFFFF', { wt: 700, f: F[0], al: 'right' })]; },
+  wdGrad(c, P, F) { return [tC(-80, -120, 340, P[2], { op: 0.35 }), tC(560, 220, 300, P[4], { op: 0.3 }), tC(300, 330, 160, P[3], { op: 0.45 }), kTxt(141, 186, 500, c.t, 36, P[1], { wt: 800, f: F[0] })]; },
+  wdSplit(c, P, F) { return [tPH(0, 0, 430, 440, P[3], c.ph), kTxt(460, 170, 290, c.t, 30, P[1], { wt: 700, f: 'Frank Ruhl Libre', al: 'right', lh: 1.2 }), tL(690, 150, 60, P[2], 3)]; }
+});
+Object.assign(KBG, { wpPhoto: (P) => ({ c: P[1] }), wpGrad: (P) => ({ g: { a: 170, stops: [[P[3], 0], [P[0], 100]] } }), wpArch: (P) => ({ c: P[0] }), wpSun: (P) => ({ g: { a: 180, stops: [[mix(P[3], '#FFFFFF', 0.3), 0], [P[0], 60]] } }),
+  wdPhoto: (P) => ({ c: P[1] }), wdGrad: (P) => ({ g: { a: 135, stops: [[P[3], 0], [P[0], 100]] } }), wdSplit: (P) => ({ c: P[0] }) });
+/* ברושור מתקפל לשלושה (622×440, שני עמודים: חוץ ופנים). העטיפה בחלק השמאלי, כמו בחוברת בעברית */
+const BR_TOP = [
+  { t: 'בריאות טבעית', s: 'ליווי אישי לאיזון הגוף והנפש', k: 'המרכז לבריאות טבעית', ph: 'herbal medicine natural', ph2: 'healthy vegetables', a: 'אנחנו מלווים אנשים בדרך לבריאות טובה יותר, בעזרת תזונה מותאמת, טיפולים טבעיים והדרכה אישית.', i: [['leaf', 'ייעוץ תזונה', 'תפריט אישי ומעקב צמוד'], ['heart', 'טיפולים טבעיים', 'דיקור, רפלקסולוגיה ועיסוי'], ['sun', 'סדנאות', 'בישול בריא ואורח חיים']] },
+  { t: 'יוגה לכל אחד', s: 'שיעורים קטנים באווירה שקטה', k: 'סטודיו נשימה', ph: 'yoga class', ph2: 'meditation calm', a: 'הסטודיו שלנו פתוח לכל הרמות. מתחילים לאט, לומדים לנשום ומרגישים את השינוי כבר מהשבוע הראשון.', i: [['sun', 'יוגה למתחילים', 'בסיס נכון ובטוח'], ['moon', 'יוגה רכה', 'שחרור ורוגע בערב'], ['heart', 'מדיטציה', 'קשב ונשימה']] },
+  { t: 'בית חלומות', s: 'נדל"ן באזור המרכז', k: 'גיל אדרי נכסים', ph: 'modern house exterior', ph2: 'living room interior', a: 'כבר 15 שנה אנחנו עוזרים למשפחות למצוא בית. ליווי מלא מהחיפוש ועד מסירת המפתח.', i: [['home', 'מכירת נכסים', 'הערכת שווי ושיווק'], ['pin', 'השכרה', 'דירות לטווח ארוך'], ['check', 'ליווי משפטי', 'עם עורכי דין מומחים']] }
+];
+const BRC = { tel: '050-1234567', mail: 'info@example.co.il', web: 'www.example.co.il', ad: 'רחוב הרצל 1, תל אביב' };
+function brContact(P, F, x, y, w, col) { return [['tel', BRC.tel], ['mail', BRC.mail], ['web', BRC.web], ['waze', BRC.ad]].flatMap(([k, v], i) => [tI(k, x + w - 16, y + i * 30, 16, col, { lk: k, sw: 1.8 }), { ...kTxt(x, y + i * 30, w - 24, v, 11.5, col, { f: F[1], al: 'right' }), lk: KLK(k) }]); }
+Object.assign(TKSK, {
+  brAo(c, P, F) { return [tPH(0, 0, 207, 280, P[3], c.ph), tR(0, 280, 207, 160, P[2]), kTxt(16, 296, 175, c.t, 26, onC(P[2], P), { wt: 800, f: F[0] }), kTxt(16, 336, 175, c.s, 12, onC(P[2], P), { f: F[1] }), kTxt(16, 404, 175, c.k, 11, onC(P[2], P), { wt: 700, ls: 2, f: F[1] }),
+    kTxt(225, 60, 172, 'צרו קשר', 20, P[1], { wt: 800, f: F[0] }), ...brContact(P, F, 230, 110, 162, P[1]), tC(271, 270, 80, P[3]), kTxt(271, 296, 80, 'QR', 18, P[1], { wt: 800, f: F[0] }),
+    kTxt(430, 60, 176, 'מי אנחנו', 20, P[2], { wt: 800, f: F[0], al: 'right' }), kTxt(430, 96, 176, c.a, 12, P[1], { f: F[1], al: 'right', lh: 1.6 }), tPH(430, 270, 176, 150, P[3], c.ph2, 'round')]; },
+  brAi(c, P, F) { return [tR(415, 0, 207, 440, P[3], 0, { op: 0.5 }), kTxt(430, 50, 176, c.t, 24, P[1], { wt: 800, f: F[0], al: 'right' }), kTxt(430, 92, 176, c.a, 12, P[1], { f: F[1], al: 'right', lh: 1.6 }), tPH(430, 250, 176, 170, P[3], c.ph, 'round'),
+    kTxt(222, 40, 178, 'מה אנחנו מציעים', 18, P[2], { wt: 800, f: F[0], al: 'right' }), ...c.i.flatMap(([ic, a, b], i) => [tC(360, 90 + i * 110, 40, P[2]), tIc(ic, 369, 99 + i * 110, 22, onC(P[2], P)), kTxt(222, 92 + i * 110, 130, a, 14, P[1], { wt: 800, f: F[0], al: 'right' }), kTxt(222, 114 + i * 110, 130, b, 11.5, P[1], { f: F[1], al: 'right', op: 0.8 })]),
+    tPH(16, 20, 175, 230, P[3], c.ph2, 'round'), tR(16, 270, 175, 150, P[2], 12), kTxt(26, 290, 155, 'פגישת היכרות ראשונה', 15, onC(P[2], P), { wt: 800, f: F[0] }), kTxt(26, 334, 155, 'מתאמים בטלפון או בוואטסאפ', 11.5, onC(P[2], P), { f: F[1] }), ...kBtn(36, 370, 135, 32, 'שלחו הודעה', 'wa', 'fill', P, F, { bg: '#FFFFFF', tc: P[1], fs: 12 })]; },
+  brBo(c, P, F) { return [tR(0, 0, 207, 440, P[1]), tC(-60, 300, 220, P[2], { op: 0.5 }), kTxt(16, 70, 175, c.k, 12, P[2], { wt: 700, ls: 3, f: F[1] }), kTxt(16, 100, 175, c.t, 32, '#FFFFFF', { wt: 800, f: F[0], lh: 1.1 }), kTxt(16, 190, 175, c.s, 13, '#FFFFFF', { f: F[1], op: 0.85 }), tPH(40, 250, 127, 127, P[3], c.ph, 'circle'),
+    tPH(207, 0, 208, 200, P[3], c.ph2), kTxt(225, 220, 172, 'צרו קשר', 18, P[1], { wt: 800, f: F[0] }), ...brContact(P, F, 230, 262, 162, P[1]),
+    kTxt(430, 40, 176, 'כמה מילים עלינו', 18, P[2], { wt: 800, f: F[0], al: 'right' }), kTxt(430, 76, 176, c.a, 12, P[1], { f: F[1], al: 'right', lh: 1.6 }), tR(430, 260, 176, 150, P[3], 14, { op: 0.6 }), kTxt(440, 280, 156, '"השירות האישי עשה את כל ההבדל. ממליצה בחום!"', 13, P[1], { f: 'Frank Ruhl Libre', lh: 1.4 }), kTxt(440, 370, 156, 'לקוחה מרוצה', 11, P[2], { wt: 700, f: F[1] })]; },
+  brBi(c, P, F) { return [...c.i.flatMap(([ic, a, b], i) => { const x = 415 - i * 207 + 16; return [tPH(x, 20, 175, 180, P[3], i === 1 ? c.ph : c.ph2, 'round'), tC(x + 66, 176, 44, P[2]), tIc(ic, x + 77, 187, 22, onC(P[2], P)), kTxt(x, 236, 175, a, 18, P[1], { wt: 800, f: F[0] }), kTxt(x, 266, 175, b + '. ' + c.s + '.', 12, P[1], { f: F[1], lh: 1.5, op: 0.85 })]; }),
+    tL(207, 30, 0.8, mix(P[1], '#FFFFFF', 0.7), 380), tL(415, 30, 0.8, mix(P[1], '#FFFFFF', 0.7), 380), ...kBtn(431, 380, 175, 36, 'לקביעת פגישה', 'wa', 'fill', P, F, { fs: 13 })]; }
+});
+Object.assign(KBG, { brAo: () => ({ c: '#FFFFFF' }), brAi: () => ({ c: '#FFFFFF' }), brBo: (P) => ({ c: P[0] }), brBi: (P) => ({ c: P[0] }) });
+/* חשבוניות והצעות מחיר (440×622) */
+const IV_TOP = [
+  { d: 'הצעת מחיר', no: 'מס\' 1024', b: 'סטודיו שירה לעיצוב', bd: 'עוסק מורשה 123456789 · 053-9988776 · shira@example.co.il', rows: [['תיאור', 'כמות', 'מחיר', 'סה"כ'], ['עיצוב לוגו', '1', '1,800', '1,800'], ['שפה עיצובית', '1', '2,400', '2,400'], ['כרטיס ביקור', '1', '450', '450'], ['דף נחיתה', '1', '3,200', '3,200']], tot: [['סכום ביניים', '7,850 ₪'], ['מע"מ 18%', '1,413 ₪'], ['סה"כ לתשלום', '9,263 ₪']] },
+  { d: 'חשבונית מס / קבלה', no: 'מס\' 2051', b: 'המרכז לבריאות טבעית', bd: 'עוסק מורשה 987654321 · 050-1234567 · info@example.co.il', rows: [['תיאור', 'כמות', 'מחיר', 'סה"כ'], ['פגישת ייעוץ ראשונה', '1', '350', '350'], ['פגישות המשך', '3', '250', '750'], ['תוכנית תזונה אישית', '1', '400', '400']], tot: [['סכום ביניים', '1,500 ₪'], ['מע"מ 18%', '270 ₪'], ['סה"כ ששולם', '1,770 ₪']] },
+  { d: 'הצעת מחיר', no: 'מס\' 318', b: 'דהן שיפוצים', bd: 'עוסק מורשה 555666777 · 052-3334445 · yossi@example.co.il', rows: [['תיאור', 'כמות', 'מחיר', 'סה"כ'], ['צביעת דירה (מ"ר)', '90', '35', '3,150'], ['החלפת ריצוף (מ"ר)', '20', '180', '3,600'], ['פירוק ופינוי', '1', '1,200', '1,200'], ['חומרים', '1', '2,000', '2,000']], tot: [['סכום ביניים', '9,950 ₪'], ['מע"מ 18%', '1,791 ₪'], ['סה"כ', '11,741 ₪']] }
+];
+function ivBody(c, P, F, y) {
+  const tb = { t: 'table', ts: 1, rows: c.rows, x: 30, y: y + 70, w: 380, h: 30 * c.rows.length, fs: 11, hbc: P[2], nm: 'טבלה' };
+  let th = 26 * c.rows.length; try { th = tableH(mk(tb)); } catch (er) { /* הערכה */ } const ty = y + 70 + th + 14;
+  return [kTxt(30, y, 180, 'לכבוד:\nשם הלקוח\nכתובת או ח.פ.', 11, P[1], { f: F[1], al: 'right', lh: 1.5 }), kTxt(230, y, 180, 'תאריך: 01.01.2027\nבתוקף עד: 31.01.2027', 11, P[1], { f: F[1], al: 'left', lh: 1.5 }), tb,
+    ...c.tot.flatMap(([a, b], i) => [kTxt(250, ty + i * 22, 160, a, i === 2 ? 13 : 11.5, P[1], { wt: i === 2 ? 800 : 400, f: F[1], al: 'right' }), kTxt(30, ty + i * 22, 200, b, i === 2 ? 13 : 11.5, P[1], { wt: i === 2 ? 800 : 400, f: F[1], al: 'left' })]),
+    tL(30, ty + 44, 380, P[2], 1.5), kTxt(30, ty + 80, 380, 'הערות: התשלום בהעברה בנקאית או באשראי. ההצעה כוללת שני סבבי תיקונים.', 10.5, P[1], { f: F[1], al: 'right', op: 0.75 }),
+    tL(30, 560, 140, P[1], 0.8), kTxt(30, 566, 140, 'חתימה', 10, P[1], { f: F[1], op: 0.7 })];
+}
+Object.assign(TKSK, {
+  ivTop(c, P, F) { return [tR(0, 0, 440, 110, P[2]), kTxt(30, 26, 380, c.b, 22, onC(P[2], P), { wt: 800, f: F[0], al: 'right' }), kTxt(30, 60, 380, c.bd, 9.5, onC(P[2], P), { f: F[1], al: 'right', op: 0.9 }), kTxt(30, 132, 380, c.d, 24, P[1], { wt: 800, f: F[0], al: 'right' }), kTxt(30, 140, 200, c.no, 12, P[2], { wt: 700, f: F[1], al: 'left' }), ...ivBody(c, P, F, 180)]; },
+  ivMin(c, P, F) { return [kTxt(30, 30, 170, c.d, c.d.length > 10 ? 20 : 30, P[1], { wt: 700, f: 'Frank Ruhl Libre', al: 'left' }), kTxt(30, 80, 170, c.no, 12, P[2], { wt: 700, f: F[1], al: 'left' }), kTxt(210, 34, 200, c.b, 15, P[1], { wt: 800, f: F[0], al: 'right' }), kTxt(210, 56, 200, c.bd.replace(/ · /g, '\n'), 9.5, P[1], { f: F[1], al: 'right', lh: 1.4, op: 0.8 }), tL(30, 120, 380, P[1], 1), ...ivBody(c, P, F, 140)]; },
+  ivSide(c, P, F) { return [tR(424, 0, 16, 622, P[2]), tC(360, 30, 50, P[2]), kTxt(360, 42, 50, ini(c.b), 22, onC(P[2], P), { wt: 800, f: F[0] }), kTxt(30, 32, 320, c.b, 18, P[1], { wt: 800, f: F[0], al: 'right' }), kTxt(30, 58, 320, c.bd, 9, P[1], { f: F[1], al: 'right', op: 0.8 }),
+    tR(30, 100, 380, 44, P[3], 10, { op: 0.6 }), kTxt(40, 110, 360, c.d, 18, P[1], { wt: 800, f: F[0], al: 'right' }), kTxt(40, 114, 200, c.no, 11, P[1], { wt: 700, f: F[1], al: 'left' }), ...ivBody(c, P, F, 166)]; }
+});
+Object.assign(KBG, { ivTop: () => ({ c: '#FFFFFF' }), ivMin: () => ({ c: '#FFFFFF' }), ivSide: () => ({ c: '#FFFFFF' }) });
+/* ניוזלטר מלא במייל (440×1320) */
+const EM_TOP = [
+  { k: 'המרכז לבריאות טבעית', t: 'חמישה הרגלים קטנים לחורף בריא', s: 'הניוזלטר החודשי · ינואר', ph: 'herbal tea winter', p1: 'healthy soup bowl', p2: 'morning walk nature', a1: 'מרק ירקות שמחמם את הגוף', a2: 'הליכת בוקר: 20 דקות שמשנות הכול', c: 'לכל הטיפים באתר' },
+  { k: 'בוטיק נעמה', t: 'הקולקציה החדשה כבר כאן', s: '20% הנחה לנרשמות הניוזלטר', ph: 'fashion boutique clothes', p1: 'summer dress fashion', p2: 'handbag accessories', a1: 'שמלות קיץ קלילות', a2: 'אקססוריז שמשלימים את המראה', c: 'לקנייה באתר' },
+  { k: 'אקדמיה לבישול בריא', t: 'קורס חדש נפתח בחודש הבא', s: 'מספר המקומות מוגבל', ph: 'cooking class kitchen', p1: 'fresh salad', p2: 'baking bread hands', a1: 'מה לומדים בקורס?', a2: 'הכירו את צוות המדריכים', c: 'להרשמה לקורס' }
+];
+function emCard(c, P, F, x, y, w, ph, t, i) { return [tPH(x, y, w, 120, P[3], ph, 'round'), kTxt(x, y + 132, w, t, 14, P[1], { wt: 800, f: F[0], al: 'right' }), kTxt(x, y + 172, w, 'כמה מילים על הנושא, משפט או שניים שמזמינים להמשיך לקרוא.', 11, P[1], { f: F[1], al: 'right', op: 0.8, lh: 1.4 }), { ...kTxt(x, y + 214, w, 'להמשך קריאה ←', 11.5, P[2], { wt: 800, f: F[1], al: 'right' }), lk: KLK('web'), nm: 'קישור ' + (i + 1) }]; }
+const emFoot = (c, P, F, y, col) => [kTxt(30, y, 380, c.k, 13, col, { wt: 800, f: F[0] }), ...kSoc(220, y + 34, 18, col, ['ig', 'fb', 'wa', 'web'], { gap: 24 }), kTxt(30, y + 72, 380, 'קיבלתם את המייל כי נרשמתם לרשימת התפוצה. להסרה לחצו כאן.', 9.5, col, { f: F[1], op: 0.7 })];
+Object.assign(TKSK, {
+  emA(c, P, F) { return [tR(0, 0, 440, 60, P[1]), kTxt(20, 20, 400, c.k, 15, '#FFFFFF', { wt: 800, f: F[0] }), tPH(0, 60, 440, 300, P[3], c.ph), kTxt(30, 382, 380, c.s, 12, P[2], { wt: 700, ls: 2, f: F[1] }), kTxt(30, 406, 380, c.t, 28, P[1], { wt: 800, f: F[0], lh: 1.2 }),
+    kTxt(40, 486, 360, 'שלום לכולם! החודש ריכזנו בשבילכם כמה רעיונות פשוטים, חדשות מהסטודיו ושני מאמרים שכדאי לקרוא.', 12.5, P[1], { f: F[1], lh: 1.6, op: 0.85 }), ...kBtn(120, 570, 200, 44, c.c, 'web', 'fill', P, F, { r: 8 }),
+    tL(30, 650, 380, mix(P[1], '#FFFFFF', 0.8)), ...emCard(c, P, F, 230, 676, 180, c.p1, c.a1, 0), ...emCard(c, P, F, 30, 676, 180, c.p2, c.a2, 1),
+    tR(0, 960, 440, 200, P[3], 0, { op: 0.6 }), kTxt(40, 990, 360, '"ציטוט קצר או המלצה של לקוח, שמוסיף חום ואמון."', 16, P[1], { f: 'Frank Ruhl Libre', lh: 1.4 }), kTxt(40, 1076, 360, 'שם הלקוח', 11, P[2], { wt: 700, f: F[1] }),
+    tR(0, 1160, 440, 160, P[1]), ...emFoot(c, P, F, 1180, '#FFFFFF')]; },
+  emB(c, P, F) { return [tR(0, 0, 440, 420, P[2]), kTxt(30, 30, 380, c.k, 13, onC(P[2], P), { wt: 700, ls: 3, f: F[1] }), kTxt(30, 70, 380, c.t, 34, onC(P[2], P), { wt: 800, f: F[0], lh: 1.1 }), kTxt(30, 170, 380, c.s, 14, onC(P[2], P), { f: F[1], op: 0.9 }), tPH(50, 220, 340, 260, P[3], c.ph, 'round'),
+    kTxt(40, 506, 360, 'כאן כותבים את הפסקה הראשית של הניוזלטר: מה חדש, למה זה חשוב ומה הקוראים יכולים לעשות עכשיו.', 12.5, P[1], { f: F[1], lh: 1.6 }), ...kBtn(110, 590, 220, 46, c.c, 'web', 'fill', P, F, { bg: P[1], tc: P[0] }),
+    ...[[c.p1, c.a1], [c.p2, c.a2]].flatMap(([ph, t], i) => [tPH(i ? 30 : 230, 680, 180, 180, P[3], ph, 'circle'), kTxt(i ? 30 : 230, 874, 180, t, 14, P[1], { wt: 800, f: F[0] }), { ...kTxt(i ? 30 : 230, 914, 180, 'לקריאה ←', 11.5, P[2], { wt: 800, f: F[1] }), lk: KLK('web') }]),
+    tD('wave', 0, 990, 440, 40, P[2], { op: 0.5 }), ...emFoot(c, P, F, 1080, P[1])]; },
+  emC(c, P, F) { return [kTxt(30, 30, 380, c.k, 18, P[1], { wt: 700, f: 'Frank Ruhl Libre' }), tL(170, 66, 100, P[2], 1.5), kTxt(30, 90, 380, c.t, 26, P[1], { wt: 700, f: F[0], lh: 1.2 }), kTxt(30, 160, 380, c.s, 12, P[2], { wt: 700, f: F[1] }), tPH(30, 200, 380, 260, P[3], c.ph),
+    kTxt(40, 486, 360, 'פסקת פתיחה קצרה ואישית. מספרים מה מחכה בגיליון הזה ומזמינים לקרוא עד הסוף.', 12.5, P[1], { f: F[1], lh: 1.6, op: 0.85 }), ...kBtn(130, 566, 180, 40, c.c, 'web', 'line', P, F, { r: 0, fs: 13 }),
+    ...[[c.p1, c.a1], [c.p2, c.a2]].flatMap(([ph, t], i) => { const y = 650 + i * 170; return [tPH(260, y, 150, 140, P[3], ph), kTxt(30, y + 20, 214, t, 15, P[1], { wt: 800, f: F[0], al: 'right' }), kTxt(30, y + 50, 214, 'תקציר קצר של המאמר, שתי שורות לכל היותר.', 11, P[1], { f: F[1], al: 'right', op: 0.8 }), { ...kTxt(30, y + 96, 214, 'להמשך ←', 11.5, P[2], { wt: 800, f: F[1], al: 'right' }), lk: KLK('web') }]; }),
+    tL(30, 1010, 380, P[1], 0.8), ...emFoot(c, P, F, 1040, P[1])]; }
+});
+Object.assign(KBG, { emA: () => ({ c: '#FFFFFF' }), emB: (P) => ({ c: P[0] }), emC: (P) => ({ c: mix(P[0], '#FFFFFF', 0.4) }) });
+/* אתר אינטרנט: דף גלילה למחשב (440×1100, ביחס 1440×3600) */
+const WS_TOP = [
+  { n: 'מאיה לוי', r: 'נטורופתית', t: 'בריאות טבעית, בקצב שלך', s: 'ליווי אישי בתזונה, טיפולים טבעיים ואורח חיים מאוזן', ph: 'woman natural light portrait', p2: 'herbal tea leaves', i: [['leaf', 'ייעוץ תזונה'], ['heart', 'טיפולים טבעיים'], ['sun', 'סדנאות']] },
+  { n: 'סטודיו אור', r: 'צילום', t: 'צילום שמספר את הסיפור שלכם', s: 'חתונות, משפחות ועסקים', ph: 'wedding photography couple', p2: 'photographer camera', i: [['camera', 'צילום אירועים'], ['user', 'צילומי תדמית'], ['heart', 'צילומי משפחה']] },
+  { n: 'דהן שיפוצים', r: 'בנייה ושיפוצים', t: 'משפצים בלי כאב ראש', s: 'מהתכנון ועד המפתח, בזמן ובמחיר שסיכמנו', ph: 'modern kitchen renovation', p2: 'construction worker', i: [['home', 'שיפוץ דירות'], ['check', 'מטבחים ואמבטיות'], ['star', 'גמר ועיצוב']] }
+];
+function wsServ(c, P, F, y, bg) { return c.i.flatMap(([ic, t], i) => { const x = 300 - i * 135; return [tR(x, y, 120, 150, bg, 12), tC(x + 40, y + 18, 40, P[2]), tIc(ic, x + 49, y + 27, 22, onC(P[2], P)), kTxt(x + 8, y + 70, 104, t, 11.5, P[1], { wt: 800, f: F[0] }), kTxt(x + 8, y + 92, 104, 'תיאור קצר של השירות והיתרון שלו ללקוח.', 8.5, P[1], { f: F[1], op: 0.8, lh: 1.4 })]; }); }
+function wsContact(c, P, F, y, col, st) { return [kTxt(30, y, 380, 'בואו נדבר', 20, col, { wt: 800, f: F[0] }), ...[['wa', 'וואטסאפ'], ['tel', 'טלפון'], ['mail', 'מייל'], ['waze', 'ניווט']].flatMap(([k, l], i) => kBtn(320 - i * 95, y + 44, 85, 28, l, k, st, P, F, { fs: 10.5, bg: st === 'fill' ? P[2] : undefined }))]; }
+const wsNav = (c, P, F, col) => [kTxt(300, 18, 120, c.n, 13, col, { wt: 800, f: F[0], al: 'right' }), kTxt(30, 20, 250, 'בית     אודות     שירותים     צרו קשר', 9, col, { f: F[1], al: 'left' })];
+Object.assign(TKSK, {
+  wsA(c, P, F) { return [tPH(0, 0, 440, 300, P[3], c.ph), tR(0, 0, 440, 300, '#000000', 0, { op: 0.4 }), ...wsNav(c, P, F, '#FFFFFF'), kTxt(40, 100, 360, c.t, 28, '#FFFFFF', { wt: 800, f: F[0], lh: 1.15 }), kTxt(60, 180, 320, c.s, 11.5, '#FFFFFF', { f: F[1], op: 0.9 }), ...kBtn(160, 222, 120, 30, 'לקביעת פגישה', 'wa', 'fill', P, F, { fs: 11 }),
+    tPH(240, 340, 170, 200, P[3], c.p2, 'round'), kTxt(30, 350, 190, 'קצת עליי', 18, P[2], { wt: 800, f: F[0], al: 'right' }), kTxt(30, 384, 190, 'כאן מספרים מי אתם, מה הניסיון שלכם ולמה כדאי לבחור דווקא בכם. שתיים או שלוש שורות שמרגישות אישיות ואמינות.', 10.5, P[1], { f: F[1], al: 'right', lh: 1.6 }),
+    kTxt(30, 580, 380, 'השירותים שלנו', 18, P[1], { wt: 800, f: F[0] }), ...wsServ(c, P, F, 620, mix(P[3], '#FFFFFF', 0.5)), tR(0, 810, 440, 120, P[3], 0, { op: 0.5 }), kTxt(50, 830, 340, '"שירות מקצועי, אישי וחם. ממליצה לכולם!"', 15, P[1], { f: 'Frank Ruhl Libre' }), kTxt(50, 880, 340, 'לקוחה מרוצה', 10, P[2], { wt: 700, f: F[1] }),
+    ...wsContact(c, P, F, 960, P[1], 'line'), kTxt(30, 1070, 380, '© ' + c.n + ' · כל הזכויות שמורות', 8.5, P[1], { f: F[1], op: 0.6 })]; },
+  wsB(c, P, F) { return [tR(0, 0, 440, 330, P[2]), ...wsNav(c, P, F, onC(P[2], P)), kTxt(200, 90, 220, c.t, 24, onC(P[2], P), { wt: 800, f: F[0], al: 'right', lh: 1.15 }), kTxt(200, 170, 220, c.s, 11, onC(P[2], P), { f: F[1], al: 'right', op: 0.9 }), ...kBtn(300, 230, 120, 30, 'דברו איתנו', 'wa', 'fill', P, F, { bg: '#FFFFFF', tc: P[1], fs: 11 }),
+    tPH(20, 70, 160, 220, P[3], c.ph, 'arch'), kTxt(30, 370, 380, 'מה אנחנו עושים', 18, P[1], { wt: 800, f: F[0] }), ...wsServ(c, P, F, 410, '#FFFFFF'),
+    tPH(0, 600, 220, 220, P[3], c.p2), kTxt(240, 640, 170, 'למה לבחור בנו?', 17, P[2], { wt: 800, f: F[0], al: 'right' }), ...['ניסיון של שנים', 'יחס אישי', 'מחירים הוגנים'].flatMap((t, i) => [tI('arrow', 392, 684 + i * 28, 12, P[2]), kTxt(240, 680 + i * 28, 146, t, 11, P[1], { f: F[1], al: 'right' })]),
+    tR(0, 860, 440, 240, P[1]), ...wsContact(c, P, F, 900, '#FFFFFF', 'fill'), kTxt(30, 1060, 380, '© ' + c.n, 8.5, '#FFFFFF', { f: F[1], op: 0.6 })]; },
+  wsC(c, P, F) { return [...wsNav(c, P, F, P[1]), tL(30, 46, 380, P[1], 0.6), kTxt(30, 80, 380, c.r, 11, P[2], { wt: 700, ls: 4, f: F[1] }), kTxt(30, 104, 380, c.t, 30, P[1], { wt: 700, f: 'Frank Ruhl Libre', lh: 1.15 }), kTxt(60, 186, 320, c.s, 11.5, P[1], { f: F[1], op: 0.8 }),
+    tPH(30, 230, 380, 250, P[3], c.ph), ...kBtn(150, 500, 140, 32, 'לפרטים ותיאום', 'wa', 'line', P, F, { r: 0, fs: 11 }),
+    ...c.i.flatMap(([ic, t], i) => { const y = 580 + i * 80; return [kTxt(330, y, 80, '0' + (i + 1), 26, P[2], { wt: 700, f: 'Frank Ruhl Libre', al: 'right' }), kTxt(30, y + 4, 290, t, 15, P[1], { wt: 800, f: F[0], al: 'right' }), kTxt(30, y + 30, 290, 'תיאור קצר של השירות, מה מקבלים ולמי זה מתאים.', 10.5, P[1], { f: F[1], al: 'right', op: 0.8 }), tL(30, y + 64, 380, P[1], 0.5, { op: 0.4 })]; }),
+    ...wsContact(c, P, F, 860, P[1], 'line'), tL(30, 1040, 380, P[1], 0.6), kTxt(30, 1056, 380, '© ' + c.n, 8.5, P[1], { f: F[1], op: 0.6 })]; }
+});
+Object.assign(KBG, { wsA: () => ({ c: '#FFFFFF' }), wsB: (P) => ({ c: P[0] }), wsC: (P) => ({ c: P[0] }) });
+Object.assign(TSK, TKSK);
+{
+  const add = (cat, f, sks, tops, pals, nmf, per, x = {}) => {
+    sks.forEach((sk, si) => { for (let j = 0; j < per; j++) { const c = tops[(si * per + j * 3 + si) % tops.length], pal = pals[(si * 2 + j * 5) % pals.length];
+      TPL_ALL.push({ id: 'k' + f + sk + j, ti: -1, v: 0, cat, name: nmf(c), sk, pal, fnt: (si + j) % TFONT.length, f, c, bgf: KBG[sk], ...(x[sk] ? { sk2: x[sk] } : {}) }); } });
+  };
+  add('לוגואים', 'g', ['lgCircle', 'lgSide', 'lgRing', 'lgSeal', 'lgLetter', 'lgMono'], LG_TOP, ['יער ירוק', 'קרם קפה', 'כחול לבן', 'שקיעה', 'יוקרה', 'ורוד', 'טורקיז', 'לבנדר', 'תפוז'], (c) => 'לוגו: ' + c.n, 4);
+  add('תפריטים ומחירונים', 'a', ['mnClassic', 'mnPhoto', 'mnDark', 'mnSide'], MN_TOP, ['קרם קפה', 'יער ירוק', 'יוקרה', 'תפוז', 'ספא', 'אדמה', 'ים תיכון'], (c) => 'תפריט: ' + c.n, 4);
+  add('טפטים לטלפון', 'p', ['wpPhoto', 'wpGrad', 'wpArch', 'wpSun'], WP_TOP, ['לבנדר', 'שקיעה', 'חוף', 'ספא', 'פסטל', 'פירות יער', 'תה ירוק', 'אבן וחול'], (c) => 'טפט לטלפון: ' + c.t, 4);
+  add('טפטים למחשב', 'w', ['wdPhoto', 'wdGrad', 'wdSplit'], WP_TOP, ['לבנדר', 'שקיעה', 'חוף', 'ספא', 'פסטל', 'אבן וחול'], (c) => 'טפט למחשב: ' + c.t, 4);
+  add('ברושורים', 'c', ['brAo', 'brBo'], BR_TOP, ['יער ירוק', 'לבנדר', 'כחול לבן', 'ספא', 'טורקיז', 'קרם קפה'], (c) => 'ברושור (חוץ ופנים): ' + c.t, 3, { brAo: 'brAi', brBo: 'brBi' });
+  add('חשבוניות והצעות מחיר', 'a', ['ivTop', 'ivMin', 'ivSide'], IV_TOP, ['כחול לבן', 'יער ירוק', 'טורקיז', 'יוקרה', 'לבנדר'], (c) => c.d + ': ' + c.b, 3);
+  add('ניוזלטרים במייל', 'e', ['emA', 'emB', 'emC'], EM_TOP, ['יער ירוק', 'ורוד', 'תפוז', 'כחול לבן', 'קרם קפה', 'לבנדר'], (c) => 'ניוזלטר: ' + c.t, 3);
+  add('אתרים', 't', ['wsA', 'wsB', 'wsC'], WS_TOP, ['יער ירוק', 'כחול לבן', 'קרם קפה', 'טורקיז', 'יוקרה', 'אבן וחול'], (c) => 'אתר: ' + c.n, 3);
+}
 const TPL_CATS = [...new Set(TPL_ALL.map((x) => x.cat))];
 function tplBuild(T) {
   const U = TFMT[T.f], P = TPAL[T.pal] || PRESET_PALS[0][1], F = TFONT[T.fnt] || TFONT[0];
@@ -6511,7 +6694,7 @@ function tplTW() { const sd = $('#side'), cw = sd ? sd.clientWidth : 300; return
 function tplPreview(T, tw) {
   const B = tplBuild(T), els = tplWithPhotos(B, T), key = tw + ':' + T.id + els.map((e) => e.src || '').join('|');
   let h = tplPrevCache.get(key);
-  if (!h) { const k = tw / B.U.w; h = `<div class="tpv" style="width:${tw}px;height:${Math.round(B.U.h * k)}px"><div style="width:${B.U.w}px;height:${B.U.h}px;transform:scale(${k});background:${esc(bgCss(B.bg))}">${els.map((e) => { const n = elNode(mk(e), true); n.style.pointerEvents = 'none'; return n.outerHTML; }).join('')}</div></div>`; tplPrevCache.set(key, h); }
+  if (!h) { const k = tw / B.U.w; h = `<div class="tpv" style="width:${tw}px;height:${Math.round(B.U.h * k)}px"><div style="width:${B.U.w}px;height:${B.U.h}px;transform:scale(${k});background:${esc(bgCss(B.bg))}">${els.map((e) => { const n = elNode(mk(e), true); n.style.pointerEvents = 'none'; n.querySelectorAll('canvas').forEach((c) => { const i = document.createElement('img'); i.src = c.toDataURL(); i.style.cssText = c.style.cssText; c.replaceWith(i); }); return n.outerHTML; }).join('')}</div></div>`; tplPrevCache.set(key, h); }
   return h;
 }
 const docFmt = () => { const kd = tplKind(); if (kd) return kd.f; const a = S.doc.w / S.doc.h, ds = Object.entries(TFMT).filter(([, v]) => !v.k).map(([k, v]) => [k, Math.abs(Math.log(a / (v.w / v.h)))]).sort((x, y) => x[1] - y[1]); return ds[0][0]; };
@@ -6541,7 +6724,7 @@ let tplRT = null;
 function tplRefresh() { clearTimeout(tplRT); tplRT = setTimeout(() => { const w = $('#tplwrap'); if (w && S.tab === 'templates') w.innerHTML = tplGridHtml(); }, 150); }
 async function tplToDataUrl(src) { const r = await fetch(src); const b = await r.blob(); return await new Promise((res) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(b); }); }
 async function tplUse(id, asNew) {
-  const T = TPL_ALL.find((x) => x.id === id); if (!T || S.tplBusy) return;
+  const T = typeof id === 'object' ? id : TPL_ALL.find((x) => x.id === id); if (!T || S.tplBusy) return;
   S.tplBusy = true; toast('טוען את התבנית…'); window.CV && CV.act('tplUse');
   try {
     const B = tplBuild(T), W = S.doc.w, H = S.doc.h, k = Math.min(W / B.U.w, H / B.U.h), dx = (W - B.U.w * k) / 2, dy = (H - B.U.h * k) / 2;
@@ -6553,11 +6736,13 @@ async function tplUse(id, asNew) {
       if (e.lk && !e.lk.v) e.lk = { ...e.lk, v: lkGuess(e.lk.k) };
       delete e.pq; return scaleEl(e, k, dx, dy);
     }));
-    els.forEach((e) => { if (e.t === 'text') e.size = r1(e.size); });
+    els.forEach((e) => { if (e.t === 'text') e.size = r1(e.size); if (e.t === 'table') e.h = r1(tableH(e)); });
     const pg = { id: uid(), bg: { ...B.bg }, els };
     if (asNew || false) { pushHist(snap()); S.doc.pages = [...S.doc.pages.slice(0, S.cur + 1), pg, ...S.doc.pages.slice(S.cur + 1)]; S.cur++; setSel([]); changed(); toast('התבנית "' + T.name + '" נוספה כדף חדש.'); }
     else { commit((p) => { p.bg = pg.bg; p.els = pg.els; }); setSel([]); render(); toast('התבנית "' + T.name + '" נטענה. Ctrl+Z מבטל.'); }
   } finally { S.tplBusy = false; }
+  /* תבנית של שני עמודים (ברושור: חוץ ופנים) */
+  if (T.sk2) { const T2 = { ...T, sk: T.sk2, sk2: null, id: T.id + 'b' }; if (!asNew && S.doc.pages[S.cur + 1]) { S.cur++; await tplUse(T2, false); } else await tplUse(T2, true); S.cur = Math.max(0, S.cur - 1); render(); }
 }
 Object.assign(A, {
   tplUse: (id) => tplUse(id, false), tplNew: (id) => tplUse(id, true),
@@ -7819,7 +8004,7 @@ async function plHome() {
 }
 
 /* ---------- גרסה ועדכונים ---------- */
-const APP_VERSION = '1.43.0';
+const APP_VERSION = '1.44.0';
 const verNum = (v) => String(v).split('.').map((x) => +x || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 const UPD = { ver: null, files: null, dismissed: null, last: 0 };
