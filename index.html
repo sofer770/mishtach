@@ -6660,6 +6660,28 @@ async function ieRetouch(e) {
   if (!R.img) { toast('לא זוהה עור בתמונה.'); return; }
   const im = await loadImg(await blobUrl(R.img)), out = cnv(base.width, base.height); out.getContext('2d').drawImage(im, 0, 0); ieSave(e, out); toast('הריטוש הוחל. Ctrl+Z מחזיר.');
 }
+/* הגדלה וחידוד: מודל Real-ESRGAN שרץ במחשב. התוצאה עד 4096 פיקסלים בצד הארוך */
+const UP_MAX = 4096;
+function upPlan(nw, nh, f) { const side = Math.max(nw, nh), inMax = Math.floor(UP_MAX / f), k = Math.min(1, inMax / side); return { iw: Math.round(nw * k), ih: Math.round(nh * k), ow: Math.round(nw * k) * f, oh: Math.round(nh * k) * f, shrunk: k < 1 }; }
+function upHtml(e) {
+  let nw = 0, nh = 0; if (IE.upNat && IE.upNat.src === e.src) { nw = IE.upNat.w; nh = IE.upNat.h; } else { loadImg(e.src).then((i) => { IE.upNat = { src: e.src, w: i.naturalWidth, h: i.naturalHeight }; ieBump(); }); }
+  const f = +IE.upF || 2, dis = IE.busy ? 'disabled' : '';
+  const pl = nw ? upPlan(nw, nh, f) : null, big = nw && Math.max(nw, nh) * f > UP_MAX && Math.max(nw, nh) >= UP_MAX / 2;
+  return `<h3>הגדלה וחידוד</h3><p class="note">ה-AI מגדיל תמונה קטנה או מטושטשת ומחדד אותה, כך שתיראה טוב גם בהדפסה או במסך גדול. מתאים במיוחד לתמונות קטנות מוואטסאפ או מהאינטרנט.</p>
+    <div class="segs" style="margin-bottom:10px"><button class="btn sm" data-act="ieSet" data-arg="upF:2" aria-pressed="${f === 2}">פי 2</button><button class="btn sm" data-act="ieSet" data-arg="upF:4" aria-pressed="${f === 4}">פי 4</button></div>
+    ${nw ? `<p class="note" style="margin:0 0 10px">עכשיו: <b dir="ltr">${nw}×${nh}</b> ← אחרי: <b dir="ltr">${pl.ow}×${pl.oh}</b>${pl.shrunk ? '<br>התוצאה מוגבלת ל-4096 פיקסלים בצד הארוך.' : ''}</p>` : ''}
+    ${big ? '<p class="note" style="color:#B45309">התמונה כבר גדולה, וההגדלה לא תוסיף הרבה. הכלי מתאים יותר לתמונות קטנות.</p>' : ''}
+    <button class="btn primary wide" data-act="ieDo" data-arg="upscale" ${dis}>הגדלה וחידוד</button>
+    <p class="note" style="margin-top:8px">בפעם הראשונה יורד מודל קטן (5MB). ההגדלה יכולה לקחת עד דקה או שתיים, תלוי במחשב. הגודל של התמונה בעיצוב לא משתנה, רק החדות שלה.</p>`;
+}
+async function ieUpscale(e) {
+  const img = await loadImg(e.src), f = +IE.upF || 2, pl = upPlan(img.naturalWidth, img.naturalHeight, f);
+  const base = cnv(pl.iw, pl.ih), bx = base.getContext('2d'); bx.imageSmoothingQuality = 'high'; bx.drawImage(img, 0, 0, pl.iw, pl.ih);
+  const t0 = performance.now(), bmp = await createImageBitmap(base), R = await runAiWorker('upscale', { bmp, factor: f }, [bmp]);
+  const src = await blobUrl(R.img); patchEl(e.id, { src, orig: e.orig || e.src, adj: undefined, adjBase: undefined });
+  IE.upNat = { src, w: R.w, h: R.h };
+  toast('התמונה הוגדלה ל-' + R.w + '×' + R.h + ' (' + Math.round((performance.now() - t0) / 1000) + ' שניות). Ctrl+Z מחזיר.');
+}
 /* התאמות צבע ותאורה */
 function adjCanvas(base, p) {
   const W = base.width, H = base.height, o = cnv(W, H), x = o.getContext('2d'); x.drawImage(base, 0, 0);
@@ -6701,7 +6723,7 @@ async function adjCommit() {
 }
 /* ממשק */
 const IE_TOOLS = [
-  ['שיפור', [['adjust', 'התאם', null, '#fff'], ['bg', 'מסיר רקע', 'scissors', 'linear-gradient(135deg,#7FB5FF,#C8E0FF)'], ['blur', 'טשטוש', 'fog', 'linear-gradient(135deg,#6F4BD8,#A78BFA)'], ['focus', 'פוקוס אוטומטי', 'camera_with_flash', 'linear-gradient(135deg,#F7C95C,#FCE7A8)'], ['retouch', 'ריטוש פנים', 'sparkles', 'linear-gradient(135deg,#F28CA8,#FBD3DE)']]],
+  ['שיפור', [['adjust', 'התאם', null, '#fff'], ['bg', 'מסיר רקע', 'scissors', 'linear-gradient(135deg,#7FB5FF,#C8E0FF)'], ['blur', 'טשטוש', 'fog', 'linear-gradient(135deg,#6F4BD8,#A78BFA)'], ['upscale', 'הגדלה וחידוד', 'magnifying_glass_tilted_left', 'linear-gradient(135deg,#5EC9C2,#C9F1EE)'], ['focus', 'פוקוס אוטומטי', 'camera_with_flash', 'linear-gradient(135deg,#F7C95C,#FCE7A8)'], ['retouch', 'ריטוש פנים', 'sparkles', 'linear-gradient(135deg,#F28CA8,#FBD3DE)']]],
   ['אפקטים', [['duo', 'דואוטון', null, 'linear-gradient(135deg,#2E3192 0 50%,#F2A541 50% 100%)']]],
   ['לדמיין מחדש', [['layers', 'שכבות קסם', 'card_index_dividers', 'linear-gradient(135deg,#B9A6E3,#E9E1FB)']]]];
 function ieToolBtn([k, l, emo, bg]) { return `<button class="ietool" data-act="ieTool" data-arg="${k}"><span class="iec" style="background:${bg}">${emo ? `<img src="emoji/3d/${emo}.webp" alt="" draggable="false">` : svg('M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M14 4v4M8 10v4M16 16v4')}</span><span>${l}</span></button>`; }
@@ -6730,6 +6752,7 @@ function imgEditHtml() {
   else if (IE.tool === 'retouch') body = `<h3>ריטוש פנים</h3><p class="note">החלקת עור עדינה ששומרת על פרטים (עיניים, שיער, שפתיים).</p>
       <label class="lbl" for="ieret">עוצמה: <span id="ieretv">${IE.ret}</span></label><input id="ieret" type="range" min="5" max="100" value="${IE.ret}" data-in="ieNum" data-arg="ret">
       <button class="btn primary wide" style="margin-top:10px" data-act="ieDo" data-arg="retouch" ${dis}>החלת ריטוש</button>`;
+  else if (IE.tool === 'upscale') body = upHtml(e);
   else if (IE.tool === 'duo') body = duoHtml(e);
   else if (IE.tool === 'layers') body = `<h3>שכבות קסם</h3><p class="note">ה-AI מפרק את התמונה לשכבות נפרדות, כדי שאפשר יהיה לעבוד על כל חלק לבד:</p>
       <ul class="note" style="margin:0 0 12px;padding-inline-start:18px;line-height:1.6"><li>כל אובייקט, דמות או גרפיקה הופכים לשכבה משלהם, שאפשר להזיז, להגדיל או למחוק.</li><li>הרקע שמאחוריהם משוחזר.</li><li>אם יש בתמונה טקסט, כל משפט נשמר כשכבה שלמה, בדיוק כמו במקור. אפשר להמיר אותו לטקסט לעריכה אחרי שתבדקו ותאשרו.</li></ul>
@@ -6747,7 +6770,7 @@ Object.assign(A, {
   openImgEdit: () => { IE.tool = ''; IE.adj = null; S.tab = 'imgedit'; render(); },
   ieTool: (k) => { IE.tool = k || ''; IE.adj = null; ADJ.base = null; ieBump(); },
   ieSet: (v) => { const [k, x] = v.split(':'); IE[k] = x; ieBump(); },
-  ieDo: (k) => ({ bg: () => ieRun('מסיר רקע', ieRemoveBg), blur: () => ieRun('מטשטש', ieBlur), focus: () => ieRun('פוקוס אוטומטי', ieFocus), retouch: () => ieRun('ריטוש', ieRetouch), layers: () => ieRun('שכבות קסם', magicLayers) })[k](),
+  ieDo: (k) => ({ bg: () => ieRun('מסיר רקע', ieRemoveBg), blur: () => ieRun('מטשטש', ieBlur), focus: () => ieRun('פוקוס אוטומטי', ieFocus), upscale: () => ieRun('הגדלה וחידוד', ieUpscale), retouch: () => ieRun('ריטוש', ieRetouch), layers: () => ieRun('שכבות קסם', magicLayers) })[k](),
   ieRestore: () => { const e = selEl(); if (!e || !e.orig) return; patchEl(e.id, { src: e.orig, orig: undefined, adj: undefined, adjBase: undefined, nobg: undefined }); IE.adj = null; ADJ.base = null; toast('התמונה המקורית הוחזרה. Ctrl+Z מבטל.'); },
   adjAuto: async () => { IE.adj = { ...(IE.adj || ADJ0), auto: IE.adj && IE.adj.auto ? 0 : 1 }; await adjCommit(); ieBump(); },
   adjReset: async () => { IE.adj = { ...ADJ0 }; await adjCommit(); ieBump(); }
@@ -6936,6 +6959,9 @@ const GUIDES = [
   { id: 'linkpage', c: 'out', t: 'דף קישורים (לינק בביו)', k: 'דף קישורים לינק בביו אינסטגרם אתר מיני אתר html קישור כפתור וואטסאפ טלפון ווייז', d: 'הופכים עיצוב לדף אינטרנט פשוט עם כפתורים לחיצים: וואטסאפ, טלפון, אתר, ניווט ועוד.',
     s: ['בדף הבית: <b>דף קישורים</b>. נוצר דף מוכן עם כפתורים, לפי הפרטים בערכת המותג.', 'בוחרים כפתור, ובחלונית ההגדרות ← <b>קישור</b> בוחרים סוג (וואטסאפ, טלפון, אתר, אינסטגרם, Waze...) וממלאים את הפרטים. <b>בדיקה</b> פותח את הקישור.', 'אפשר לחבר קישור לכל אלמנט בכל עיצוב. נקודה כחולה בפינה מסמנת אלמנט עם קישור, ונקודה אדומה מסמנת קישור שחסרים בו פרטים.', 'בסוף: <b>שיתוף והורדה</b> ← <b>דף אינטרנט (HTML)</b>. מקבלים קובץ אחד, index.html.', 'מעלים אותו לאינטרנט בחינם (ההסבר מופיע אחרי ההורדה), ומדביקים את הקישור בפרופיל באינסטגרם.'],
     tip: 'הקישורים עובדים גם בהורדה כ-PDF.', show: { act: 'lpNew' } },
+  { id: 'upscale', c: 'ai', t: 'הגדלה וחידוד תמונה', k: 'הגדלה חידוד upscale רזולוציה תמונה קטנה מטושטשת איכות הדפסה', d: 'ה-AI מגדיל תמונה קטנה פי 2 או פי 4 ומחדד אותה, במחשב שלכם ובחינם.',
+    s: ['בוחרים תמונה בעיצוב ולוחצים <b>עריכה</b> בסרגל שמעליה.', 'בכלים בוחרים <b>הגדלה וחידוד</b>.', 'בוחרים <b>פי 2</b> או <b>פי 4</b>, ורואים מה יהיה הגודל אחרי.', 'לוחצים <b>הגדלה וחידוד</b> ומחכים. התמונה בעיצוב נשארת באותו גודל, רק חדה יותר.'],
+    tip: 'Ctrl+Z או "החזרת התמונה המקורית" מבטלים. התוצאה מוגבלת ל-4096 פיקסלים בצד הארוך.', show: { tab: 'ai' } },
   { id: 'video', c: 'out', t: 'סרטון עם מוזיקה', k: 'סרטון וידאו mp4 gif מוזיקה שמע רילס', d: 'הופכים את הדפים וההנפשות לסרטון, עם מוזיקת רקע משלכם.',
     s: ['<b>שיתוף והורדה</b> ← <b>הורדה</b>.', 'בוחרים <b>MP4</b> (או GIF מונפש).', 'אפשר להוסיף <b>מוזיקת רקע</b> מקובץ במחשב (MP3).', 'לוחצים <b>ייצוא</b> ומחכים לסיום.'], show: { act: 'openExport' } },
   { id: 'present', c: 'out', t: 'הצגה במסך מלא', k: 'הצגה מצגת מסך מלא הערות לדובר טיימר', d: 'מציגים את הדפים כמצגת, עם הערות לדובר וטיימר.',
@@ -7502,7 +7528,7 @@ async function plHome() {
 }
 
 /* ---------- גרסה ועדכונים ---------- */
-const APP_VERSION = '1.41.0';
+const APP_VERSION = '1.42.0';
 const verNum = (v) => String(v).split('.').map((x) => +x || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 const UPD = { ver: null, files: null, dismissed: null, last: 0 };

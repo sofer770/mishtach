@@ -356,12 +356,43 @@ async function layers(bmp) {
   return res;
 }
 
+/* ---------- הגדלה וחידוד (Real-ESRGAN General x4v3, BSD-3) ---------- */
+async function srSession() {
+  if (SES.sr) return SES.sr; const o = await ortLib(), buf = new Uint8Array(await (await fetch(VENDOR + 'sr/realesr-general-x4v3.onnx')).arrayBuffer());
+  if (self.navigator && navigator.gpu) { try { SES.sr = await o.InferenceSession.create(buf, { executionProviders: ['webgpu'] }); SES.srGpu = true; return SES.sr; } catch (e) { /* אין GPU מתאים: ממשיכים במעבד */ } }
+  SES.sr = await o.InferenceSession.create(buf, { executionProviders: ['wasm'], graphOptimizationLevel: 'all' }); SES.srGpu = false; return SES.sr;
+}
+async function upscale(base, factor) {
+  prog('מכין את מודל ההגדלה…');
+  let ses = await srSession(); const o = await ortLib();
+  const W = base.width, H = base.height, d = ctx2(base).getImageData(0, 0, W, H).data;
+  let alpha = false; for (let i = 3; i < d.length; i += 4) if (d[i] < 250) { alpha = true; break; }
+  const T = SES.srGpu ? 256 : 160, P = 12, out = cnv(W * 4, H * 4), ox = out.getContext('2d');
+  const tiles = []; for (let y = 0; y < H; y += T) for (let x = 0; x < W; x += T) tiles.push([x, y]);
+  for (let t = 0; t < tiles.length; t++) {
+    const [x, y] = tiles[t], tw = Math.min(T, W - x), th = Math.min(T, H - y);
+    const x0 = Math.max(0, x - P), y0 = Math.max(0, y - P), x1 = Math.min(W, x + tw + P), y1 = Math.min(H, y + th + P), w = x1 - x0, h = y1 - y0, n = w * h, f = new Float32Array(3 * n);
+    for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++) { const s = ((y0 + yy) * W + x0 + xx) * 4, q = yy * w + xx; f[q] = d[s] / 255; f[n + q] = d[s + 1] / 255; f[2 * n + q] = d[s + 2] / 255; }
+    let r; try { r = await ses.run({ input: new o.Tensor('float32', f, [1, 3, h, w]) }); }
+    catch (e) { if (!SES.srGpu) throw e; await drop('sr'); SES.srGpu = false; SES.sr = await o.InferenceSession.create(new Uint8Array(await (await fetch(VENDOR + 'sr/realesr-general-x4v3.onnx')).arrayBuffer()), { executionProviders: ['wasm'], graphOptimizationLevel: 'all' }); ses = SES.sr; r = await ses.run({ input: new o.Tensor('float32', f, [1, 3, h, w]) }); }
+    const R = r.output.data, W4 = w * 4, N4 = W4 * h * 4, cx = (x - x0) * 4, cy = (y - y0) * 4, cw = tw * 4, ch = th * 4, img = new ImageData(cw, ch), D = img.data;
+    for (let yy = 0; yy < ch; yy++) for (let xx = 0; xx < cw; xx++) { const q = (cy + yy) * W4 + cx + xx, k = (yy * cw + xx) * 4; D[k] = Math.max(0, Math.min(255, R[q] * 255 + 0.5)); D[k + 1] = Math.max(0, Math.min(255, R[N4 + q] * 255 + 0.5)); D[k + 2] = Math.max(0, Math.min(255, R[2 * N4 + q] * 255 + 0.5)); D[k + 3] = 255; }
+    ox.putImageData(img, x * 4, y * 4);
+    prog('מגדיל ומחדד: ' + Math.round((t + 1) / tiles.length * 100) + '%');
+  }
+  let res = out;
+  if (alpha) { const a = cnv(W * 4, H * 4), ax = a.getContext('2d'); ax.imageSmoothingQuality = 'high'; ax.drawImage(base, 0, 0, W * 4, H * 4); ox.globalCompositeOperation = 'destination-in'; ox.drawImage(a, 0, 0); ox.globalCompositeOperation = 'source-over'; }
+  if (factor !== 4) { const r2 = cnv(W * factor, H * factor), rx = r2.getContext('2d'); rx.imageSmoothingQuality = 'high'; rx.drawImage(out, 0, 0, r2.width, r2.height); res = r2; }
+  await drop('sr');
+  return { img: await res.convertToBlob(alpha ? { type: 'image/png' } : { type: 'image/jpeg', quality: 0.93 }), w: res.width, h: res.height, gpu: SES.srGpu };
+}
 self.onmessage = async (ev) => {
   const m = ev.data; if (m.lamaUrl) LAMA_URL = m.lamaUrl;
   try {
     if (m.cmd === 'layers') self.postMessage({ type: 'done', res: await layers(m.bmp) });
     else if (m.cmd === 'subject') self.postMessage({ type: 'done', res: { mask: await (await subject(toBase(m.bmp))).convertToBlob({ type: 'image/png' }) } });
     else if (m.cmd === 'focus') self.postMessage({ type: 'done', res: { img: await (await focus(toBase(m.bmp), m.strength)).convertToBlob({ type: 'image/png' }) } });
+    else if (m.cmd === 'upscale') self.postMessage({ type: 'done', res: await upscale(toBase(m.bmp), m.factor) });
     else if (m.cmd === 'retouch') { const r = retouch(toBase(m.bmp), m.s); self.postMessage({ type: 'done', res: { img: r ? await r.convertToBlob({ type: 'image/png' }) : null } }); }
   } catch (er) { console.error(er); self.postMessage({ type: 'error', msg: er && er.message ? er.message : String(er) }); }
 };
