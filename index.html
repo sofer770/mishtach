@@ -42,6 +42,12 @@ button{cursor:pointer}
 .app{display:flex;flex-direction:column;height:100vh;height:100dvh;box-sizing:border-box;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
 #home{box-sizing:border-box;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
 body.ios :is(input,textarea,select){font-size:16px}
+#dlgVer{width:min(560px,94vw)}#verBody{max-height:60vh;overflow:auto;display:flex;flex-direction:column;gap:8px}
+.verrow{display:flex;align-items:center;gap:10px;padding:8px;border:1px solid var(--line);border-radius:12px}
+.verrow img{width:64px;height:64px;object-fit:contain;background:var(--soft);border-radius:8px;flex:0 0 auto}
+.verrow .vt{flex:1;min-width:0}.verrow .vt b{display:block;font-size:14px}.verrow .vt small{color:var(--muted);font-size:12px}
+.verrow .btn{flex:0 0 auto}
+body.brushing #page,body.brushing #page *{cursor:copy!important}
 #dlgIos ol{padding-inline-start:22px;line-height:1.9;margin:10px 0}#dlgIos .shr{display:inline-flex;vertical-align:-4px;width:22px;height:22px;color:#1A5FD0}
 header{display:flex;flex-wrap:nowrap;align-items:center;gap:8px;padding:8px 14px;min-width:0;background:#fff;border-bottom:1px solid var(--line)}
 .logo{display:flex;align-items:center;gap:8px;font-family:Rubik,"Segoe UI",sans-serif;font-weight:800;font-size:21px;margin-inline-end:6px}
@@ -702,6 +708,13 @@ body.a-cursor,body.a-cursor *{cursor:url("data:image/svg+xml,%3Csvg xmlns='http:
   </div>
 </dialog>
 
+<dialog id="dlgVer" aria-labelledby="hVerT">
+  <h2 id="hVerT">היסטוריית גרסאות</h2>
+  <p class="note">עותק של העיצוב נשמר אוטומטית כל 10 דקות של עבודה (עד 40 גרסאות), רק במחשב הזה. שחזור אפשר לבטל עם Ctrl+Z.</p>
+  <div id="verBody"></div>
+  <div class="row" style="margin-top:14px"><button class="btn" data-act="verNow">שמירת גרסה עכשיו</button><button class="btn outline" style="flex:0 0 auto" data-act="closeDlg" data-arg="dlgVer">סגירה</button></div>
+</dialog>
+
 <dialog id="dlgIos" aria-labelledby="hIos">
   <h2 id="hIos">התקנת Canvas באייפון</h2>
   <ol>
@@ -988,7 +1001,7 @@ function changed() { render(); saveSoon(); }
 /* ---------- שמירה במחשב (IndexedDB) ---------- */
 const DB = {
   db: null,
-  open() { return new Promise((res, rej) => { const r = indexedDB.open('mishtach', 2); r.onupgradeneeded = () => { const db = r.result; if (!db.objectStoreNames.contains('designs')) db.createObjectStore('designs', { keyPath: 'id' }); if (!db.objectStoreNames.contains('settings')) db.createObjectStore('settings'); }; r.onsuccess = () => { this.db = r.result; res(); }; r.onerror = () => rej(r.error); }); },
+  open() { return new Promise((res, rej) => { const r = indexedDB.open('mishtach', 3); r.onupgradeneeded = () => { const db = r.result; if (!db.objectStoreNames.contains('versions')) db.createObjectStore('versions', { keyPath: 'vid' }).createIndex('doc', 'doc'); if (!db.objectStoreNames.contains('designs')) db.createObjectStore('designs', { keyPath: 'id' }); if (!db.objectStoreNames.contains('settings')) db.createObjectStore('settings'); }; r.onsuccess = () => { this.db = r.result; this.db.onversionchange = () => this.db.close(); res(); }; r.onerror = () => rej(r.error); }); },
   getSetting(k) { return this.req(this.db.transaction('settings', 'readonly').objectStore('settings').get(k)); },
   setSetting(k, v) { const st = this.db.transaction('settings', 'readwrite').objectStore('settings'); return this.req(v == null ? st.delete(k) : st.put(v, k)); },
   st(mode) { return this.db.transaction('designs', mode).objectStore('designs'); },
@@ -996,8 +1009,25 @@ const DB = {
   put(o) { return this.req(this.st('readwrite').put(o)); },
   get(id) { return this.req(this.st('readonly').get(id)); },
   all() { return this.req(this.st('readonly').getAll()); },
-  del(id) { return this.req(this.st('readwrite').delete(id)); }
+  del(id) { return this.req(this.st('readwrite').delete(id)); },
+  vst(mode) { return this.db.transaction('versions', mode).objectStore('versions'); },
+  verList(doc) { return this.req(this.vst('readonly').index('doc').getAll(doc)); },
+  verPut(v) { return this.req(this.vst('readwrite').put(v)); },
+  verDel(vid) { return this.req(this.vst('readwrite').delete(vid)); }
 };
+/* היסטוריית גרסאות: עותק של העיצוב נשמר אוטומטית כל 10 דקות של עבודה, עד 40 גרסאות לכל עיצוב */
+const VER_GAP = 10 * 60 * 1000, VER_MAX = 40;
+async function verSnap(thumb, label, force) {
+  if (!dbOk || !S.doc) return; const id = S.doc.id, k = 'canvas:ver:' + id, now = Date.now();
+  if (!force && now - (+localStorage.getItem(k) || 0) < VER_GAP) return;
+  try {
+    const d = { ...S.doc }; delete d.thumb;
+    await DB.verPut({ vid: id + ':' + now, doc: id, at: now, label: label || '', name: S.doc.name, pages: S.doc.pages.length, thumb, data: JSON.stringify(d) });
+    localStorage.setItem(k, String(now));
+    const all = (await DB.verList(id)).sort((a, b) => b.at - a.at);
+    for (const v of all.slice(VER_MAX)) await DB.verDel(v.vid);
+  } catch (e) { /* אין מקום או אין תמיכה: ממשיכים בלי גרסה */ }
+}
 let dbOk = false, saveTimer = null, savePending = false;
 function setStatus(t) { $('#status').textContent = t; }
 function saveSoon() { setStatus('שומר…'); savePending = true; clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, FS.ok ? 1500 : 700); }
@@ -1010,6 +1040,7 @@ async function saveNow() {
   try { const c = await renderCanvas(S.doc.pages[0], 240 / Math.max(S.doc.w, S.doc.h)); thumb = c.toDataURL('image/jpeg', 0.7); } catch (e) { /* תמונה ממוזערת אינה הכרחית */ }
   let local = false;
   if (dbOk) { try { await DB.put({ ...S.doc, thumb }); localStorage.setItem('mishtach:last', S.doc.id); local = true; } catch (e) { local = false; } }
+  if (local) verSnap(thumb);
   if (FS.ok) {
     try { await writeFolder(thumb); setStatus('נשמר בתיקייה "' + FS.name + '" · ' + hhmm()); }
     catch (e) { setStatus((local ? 'נשמר בדפדפן בלבד' : 'לא נשמר') + '. הכתיבה לתיקייה נכשלה'); if (e.name === 'NotAllowedError' || e.name === 'SecurityError') { FS.ok = false; updFolderUi(); } }
@@ -1277,6 +1308,8 @@ function ftoolHtml(e) {
     ${e.t === 'text' ? '<button data-act="editText">עריכת טקסט</button>' : ''}
     ${hasCol ? `<button class="dot" style="background:${esc(col)}" data-act="openColor" title="צבע" aria-label="צבע"></button>` : ''}
     ${e.t === 'conn' ? `<button data-act="connDash" aria-pressed="${!!e.dash}">קו מקווקו</button><button data-act="connFlip" title="היפוך כיוון החץ">היפוך כיוון</button>` : ''}
+    <button data-act="styleBrush" aria-pressed="${!!S.brush}" title="העתקת סגנון (Ctrl+Alt+C): לחצו ואז על אלמנט אחר" aria-label="העתקת סגנון">${svg('M4 4h13v5H4zM17 6h3v6h-8v3M10 15h4v6h-4z')}</button>
+    ${isPic(e) && e.src ? `<button data-act="palFromSel" title="פלטת צבעים מהתמונה" aria-label="פלטת צבעים מהתמונה">${svg('M12 3a9 9 0 1 0 0 18c1.5 0 2-1 2-2s-1-1.5-1-2.5 1-1.5 2-1.5h2a4 4 0 0 0 4-4c0-4.4-4-8-9-8z')}</button>` : ''}
     <button data-act="cmOpen" title="הערה לעצמך על האלמנט" aria-label="הערה">${svg('M4 5h16v11H9l-5 4z')}${e.cm && e.cm.t ? '•' : ''}</button>
     <button data-act="animOpen" title="הנפשה">${svg('M5 12a7 7 0 0 1 12-5M19 12a7 7 0 0 1-12 5M17 3v4h-4M7 21v-4h4')}הנפשה</button>
     <span class="sep"></span>
@@ -1284,13 +1317,40 @@ function ftoolHtml(e) {
     <button data-act="dup" aria-label="שכפול" title="שכפול (Ctrl+D)">${svg('M8 8h12v12H8zM4 16V4h12')}</button>
     <button data-act="del" aria-label="מחיקה" title="מחיקה (Delete)">${svg('M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13')}</button>`;
 }
+/* העתקת סגנון: מה שמגדיר את המראה של אלמנט, בלי מיקום, גודל ותוכן */
+const STYLE_KEYS = {
+  text: ['font', 'gfont', 'size', 'weight', 'italic', 'ul', 'color', 'align', 'lh', 'ls', 'fx', 'op', 'imgFill', 'ltr'],
+  shape: ['fill', 'stroke', 'sw', 'dash', 'op', 'rad', 'fd'],
+  image: ['adj', 'adjBase', 'duo', 'duoBase', 'op', 'rad', 'fd', 'stroke', 'sw'],
+  frame: ['adj', 'adjBase', 'duo', 'duoBase', 'op', 'stroke', 'sw'],
+  icon: ['stroke', 'isw', 'fill', 'op'],
+  conn: ['stroke', 'sw', 'dash', 'op']
+};
+function styleOf(e) { const ks = STYLE_KEYS[e.t] || ['fill', 'stroke', 'sw', 'op', 'color']; const st = {}; ks.forEach((k) => { st[k] = e[k]; }); return { t: e.t, st, col: e[colorKey(e)] }; }
+function applyStyle(id) {
+  const e = elById(id), B = S.brush; if (!e || !B || e.locked) return;
+  let patch = {};
+  if (e.t === B.t) patch = { ...B.st };
+  else { if ('op' in B.st) patch.op = B.st.op; if (B.col && !['image', 'flat', 'group'].includes(e.t)) patch[colorKey(e)] = B.col; }
+  patchEl(id, patch);
+}
+function brushUi() { document.body.classList.toggle('brushing', !!S.brush); }
+async function verOpen() {
+  const b = $('#verBody'); const dlg = $('#dlgVer'); if (!dlg.open) dlg.showModal();
+  if (!dbOk) { b.innerHTML = '<p class="note">היסטוריית הגרסאות זמינה רק כשהשמירה האוטומטית במחשב פועלת.</p>'; return; }
+  const vs = (await DB.verList(S.doc.id)).sort((a, z) => z.at - a.at);
+  const fmt = (t) => new Date(t).toLocaleString('he-IL', { day: 'numeric', month: 'numeric', year: '2-digit', hour: '2-digit', minute: '2-digit' });
+  b.innerHTML = vs.length ? vs.map((v) => `<div class="verrow">${v.thumb ? `<img src="${esc(v.thumb)}" alt="">` : '<img alt="">'}<div class="vt"><b>${esc(fmt(v.at))}</b><small>${esc(v.name || '')}${v.pages > 1 ? ' · ' + v.pages + ' דפים' : ''}${v.label ? ' · ' + esc(v.label) : ''}</small></div>
+    <button class="btn sm" data-act="verRestore" data-arg="${esc(v.vid)}">שחזור</button><button class="btn sm outline" data-act="verCopy" data-arg="${esc(v.vid)}" title="פתיחת הגרסה כעיצוב חדש, בלי לשנות את הנוכחי">כעותק</button></div>`).join('')
+    : '<p class="note">עדיין אין גרסאות שמורות לעיצוב הזה. הגרסה הראשונה תישמר אוטומטית בשמירה הבאה, או בלחיצה על "שמירת גרסה עכשיו".</p>';
+}
 /* טלפון: סרגל עליון שמשתנה לפי האלמנט שנבחר */
 function mctxHtml() {
   const ids = selIds(); if (ids.length > 1) return ftoolMulti();
   const e = selEl(); if (!e) return '';
   const B = (act, label, o = {}) => `<button data-act="${act}"${o.arg != null ? ` data-arg="${esc(o.arg)}"` : ''}${o.pr != null ? ` aria-pressed="${!!o.pr}"` : ''}${o.al ? ` aria-label="${esc(o.al)}" title="${esc(o.al)}"` : ''}${o.cls ? ` class="${o.cls}"` : ''}${o.st ? ` style="${o.st}"` : ''}>${label}</button>`;
   const sep = '<span class="sep"></span>', col = e[colorKey(e)], hasCol = !['image', 'flat', 'group'].includes(e.t);
-  const tail = sep + B('openProps', svg('M4 6h16M4 12h16M4 18h16') + 'עוד', { al: 'כל ההגדרות של האלמנט' }) + B('animOpen', svg('M5 12a7 7 0 0 1 12-5M19 12a7 7 0 0 1-12 5M17 3v4h-4M7 21v-4h4') + 'הנפשה')
+  const tail = sep + B('styleBrush', svg('M4 4h13v5H4zM17 6h3v6h-8v3M10 15h4v6h-4z'), { pr: !!S.brush, al: 'העתקת סגנון' }) + (isPic(e) && e.src ? B('palFromSel', 'פלטה', { al: 'פלטת צבעים מהתמונה' }) : '') + B('openProps', svg('M4 6h16M4 12h16M4 18h16') + 'עוד', { al: 'כל ההגדרות של האלמנט' }) + B('animOpen', svg('M5 12a7 7 0 0 1 12-5M19 12a7 7 0 0 1-12 5M17 3v4h-4M7 21v-4h4') + 'הנפשה')
     + sep + `<button data-act="menu" data-arg="pos" aria-haspopup="menu" aria-expanded="false">מיקום${svg('M6 9l6 6 6-6')}</button>`
     + B('dup', svg('M8 8h12v12H8zM4 16V4h12'), { al: 'שכפול' }) + B('del', svg('M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13'), { al: 'מחיקה' });
   if (e.locked) return B('toggleLock', 'ביטול נעילה', { arg: e.id }) + tail;
@@ -1618,6 +1678,16 @@ const A = {
   toggleSnap: () => { S.snap = !S.snap; localStorage.setItem('mishtach:snap', S.snap ? '1' : '0'); toast(S.snap ? 'הצמדה חכמה פועלת (Alt בזמן גרירה מבטל זמנית).' : 'ההצמדה כובתה.'); },
   clearGuides: () => { S.doc.guides = { v: [], h: [] }; saveSoon(); renderOverlay(); },
   centerGuides: () => { const g = guidesOf(); if (!g.v.includes(S.doc.w / 2)) g.v.push(S.doc.w / 2); if (!g.h.includes(S.doc.h / 2)) g.h.push(S.doc.h / 2); saveSoon(); renderOverlay(); },
+  styleBrush: () => { const e = selEl(); if (S.brush) { S.brush = null; brushUi(); render(); return; } if (!e) return; S.brush = styleOf(e); brushUi(); toast('הסגנון הועתק. לחצו על אלמנט אחר כדי להחיל עליו (Esc לביטול).'); render(); },
+  stylePaste: () => { if (!S.brush) return; selIds().forEach((id) => applyStyle(id)); },
+  verOpen: () => verOpen(),
+  verNow: async () => { await saveNow(); let t = ''; try { t = (await renderCanvas(S.doc.pages[0], 240 / Math.max(S.doc.w, S.doc.h))).toDataURL('image/jpeg', 0.7); } catch (e) { /* בלי תמונה */ } await verSnap(t, 'נשמרה ידנית', true); verOpen(); },
+  verRestore: async (vid) => { const v = (await DB.verList(S.doc.id)).find((x) => x.vid === vid); if (!v) return; const d = JSON.parse(v.data);
+    await verSnap(S.doc.thumb || '', 'לפני שחזור', true);
+    S.past.push(snap()); S.future = []; restore({ pages: d.pages, cur: 0, w: d.w, h: d.h, mm: d.mm, kind: d.kind }); changed(); $('#dlgVer').close(); toast('הגרסה שוחזרה. לביטול: Ctrl+Z.'); },
+  verCopy: async (vid) => { const v = (await DB.verList(S.doc.id)).find((x) => x.vid === vid); if (!v) return; const d = JSON.parse(v.data);
+    await saveNow(); $('#dlgVer').close(); loadDoc({ ...d, id: uid(), name: (d.name || 'עיצוב') + ' (גרסה ' + new Date(v.at).toLocaleDateString('he-IL') + ')', created: Date.now(), updated: Date.now() }); saveSoon(); toast('נפתח עותק של הגרסה כעיצוב חדש.'); },
+  palFromSel: async () => { const e = selEl(); const i = e ? docImages().indexOf(e.src) : -1; S.colorFor = null; S.tab = 'colors'; render(); if (i >= 0) A.palImgDoc(i); },
   copySel: () => { const els = selEls(); if (!els.length) return; S.clip = els.length > 1 ? els.map((e) => ({ ...e })) : { ...els[0] }; toast(els.length > 1 ? els.length + ' אלמנטים הועתקו.' : 'האלמנט הועתק.'); },
   pasteClip: () => pasteClip(),
   closeProps: () => { if (MOB.matches) { S.mSheet = ''; render(); return; } S.propsOpen = false; localStorage.setItem('mishtach:props', '0'); S.fit && (S.fit = true); render(); $('#viewport').focus({ preventScroll: true }); },
@@ -1794,7 +1864,7 @@ function mi(act, label, arg, kbd, extra) { return `<button role="menuitem" data-
 function menuHtml(k) {
   const L = (t) => `<div class="mlabel">${t}</div>`;
   const e = selEl(), dis = e ? '' : 'disabled';
-  if (k === 'file') return mi('showHome', 'דף הבית') + ((installEvt || (IS_IOS && IS_HTTP)) && !IS_APP ? mi('installApp', IS_IOS ? 'התקנה במסך הבית' : 'התקנה כאפליקציה במחשב') : '') + mi('newDesign', 'עיצוב חדש…') + mi('openFile', 'פתיחת קובץ עיצוב…') + mi('importPptx', 'ייבוא מצגת PowerPoint…') + mi('designs', 'העיצובים שלי') + '<hr>' + L('תיקיית עבודה') + (FS.dir ? (FS.ok ? `<p class="note" style="padding:0 10px;margin:2px 0 4px">שומר אוטומטית ל: <b>${esc(FS.name)}</b></p>` : mi('connectFolder', 'חיבור לתיקייה "' + esc(FS.name) + '"')) + mi('pickFolder', 'החלפת תיקיית העבודה…') + mi('disconnectFolder', 'ניתוק תיקיית העבודה') : mi('pickFolder', 'בחירת תיקיית עבודה…')) + '<hr>' + mi('saveFile', 'שמירה לקובץ', null, 'Ctrl+S') + mi('saveAs', 'שמירה בשם…') + '<hr>' + mi('openExport', 'הורדה (PNG, JPEG, PDF)…') + mi('printAll', 'הדפסה…') + '<hr>' + mi('openResize', 'שינוי גודל…') + mi('bkOpen', 'יצירה מרובה מטבלה…') + mi('mkOpen', 'הדמיות…') + '<hr>' + (window.CV && CV.user() ? `<p class="note" style="padding:0 10px;margin:2px 0 4px">מחובר כ: <b dir="ltr">${esc(CV.user().email)}</b></p>` + mi('signOut', 'התנתקות') : '') + mi('adminOpen', 'כניסת מנהל') + `<hr><div class="ver">Canvas · גרסה ${APP_VERSION}</div>`;
+  if (k === 'file') return mi('showHome', 'דף הבית') + ((installEvt || (IS_IOS && IS_HTTP)) && !IS_APP ? mi('installApp', IS_IOS ? 'התקנה במסך הבית' : 'התקנה כאפליקציה במחשב') : '') + mi('newDesign', 'עיצוב חדש…') + mi('openFile', 'פתיחת קובץ עיצוב…') + mi('importPptx', 'ייבוא מצגת PowerPoint…') + mi('designs', 'העיצובים שלי') + '<hr>' + L('תיקיית עבודה') + (FS.dir ? (FS.ok ? `<p class="note" style="padding:0 10px;margin:2px 0 4px">שומר אוטומטית ל: <b>${esc(FS.name)}</b></p>` : mi('connectFolder', 'חיבור לתיקייה "' + esc(FS.name) + '"')) + mi('pickFolder', 'החלפת תיקיית העבודה…') + mi('disconnectFolder', 'ניתוק תיקיית העבודה') : mi('pickFolder', 'בחירת תיקיית עבודה…')) + '<hr>' + mi('saveFile', 'שמירה לקובץ', null, 'Ctrl+S') + mi('verOpen', 'היסטוריית גרסאות…') + mi('saveAs', 'שמירה בשם…') + '<hr>' + mi('openExport', 'הורדה (PNG, JPEG, PDF)…') + mi('printAll', 'הדפסה…') + '<hr>' + mi('openResize', 'שינוי גודל…') + mi('bkOpen', 'יצירה מרובה מטבלה…') + mi('mkOpen', 'הדמיות…') + '<hr>' + (window.CV && CV.user() ? `<p class="note" style="padding:0 10px;margin:2px 0 4px">מחובר כ: <b dir="ltr">${esc(CV.user().email)}</b></p>` + mi('signOut', 'התנתקות') : '') + mi('adminOpen', 'כניסת מנהל') + `<hr><div class="ver">Canvas · גרסה ${APP_VERSION}</div>`;
   if (k === 'edit') return mi('spellOpen', 'בדיקת איות…') + mi('cmOpen', 'הערות על העיצוב…') + '<hr>' + mi('undo', 'ביטול', null, 'Ctrl+Z', S.past.length ? '' : 'disabled') + mi('redo', 'חידוש', null, 'Ctrl+Shift+Z', S.future.length ? '' : 'disabled') + '<hr>' + mi('copySel', 'העתקה', null, 'Ctrl+C', dis) + mi('pasteClip', 'הדבקה', null, 'Ctrl+V', S.clip ? '' : 'disabled') + mi('dup', 'שכפול', null, 'Ctrl+D', selIds().length ? '' : 'disabled') + mi('del', 'מחיקה', null, 'Delete', selIds().length ? '' : 'disabled') + '<hr>' + mi('selectAll', 'בחירת הכול', null, 'Ctrl+A') + (isPic(e) ? '<hr>' + mi('openImgEdit', 'עריכת תמונה…') + mi('openMagic', 'שכבות קסם…') : '') + mi('groupSel', 'קיבוץ', null, 'Ctrl+G', S.ms.length > 1 ? '' : 'disabled') + mi('ungroup', 'פירוק קבוצה', null, 'Ctrl+Shift+G', e && e.t === 'group' ? '' : 'disabled') + '<hr>' + viewMenuHtml(L) + '<hr>' + mi(S.propsOpen ? 'closeProps' : 'openProps', S.propsOpen ? 'הסתרת חלונית המאפיינים' : 'הצגת חלונית המאפיינים') + mi('help', 'קיצורי מקלדת');
   if (k === 'present') return L('הצגה במסך מלא') + mi('present', 'מהדף הנוכחי', 'cur') + mi('present', 'מההתחלה', 'start') + mi('present', 'עם הערות לדובר', 'notes') + mi('present', 'הצגה אוטומטית', 'auto') + `<p class="note" style="padding:0 10px;margin:4px 0">את זמן ההצגה של כל דף קובעים ב"משך זמן" שבתחתית.</p>`;
   if (k === 'share') return L('הכול נשאר במחשב שלך') + mi('openExport', 'הורדה (PNG, JPEG, PDF)…') + mi('saveFile', 'שמירה לקובץ עיצוב', null, 'Ctrl+S') + mi('printAll', 'הדפסה…') + '<hr>' + mi('present', 'הצגה במסך מלא', 'start');
@@ -2011,6 +2081,7 @@ $('#pagewrap').addEventListener('pointerdown', (ev) => {
   const n = ev.target.closest('.el[data-id]');
   if (n && n.isContentEditable) { ev.stopPropagation(); return; }
   if (!n) return;
+  if (S.brush) { ev.preventDefault(); ev.stopPropagation(); const id = n.dataset.id; setSel([id]); applyStyle(id); S.brush = null; brushUi(); render(); return; }
   ev.stopPropagation();
   const el = elById(n.dataset.id); if (!el) return;
   $('#viewport').focus({ preventScroll: true });
@@ -2277,6 +2348,9 @@ document.addEventListener('keydown', (ev) => {
   if (mod && ev.code === 'KeyA') { ev.preventDefault(); selectAll(); return; }
   if (ev.shiftKey && !mod && !ev.altKey && ev.code === 'KeyR') { ev.preventDefault(); A.toggleRulers(); return; }
   if (mod && ev.code === 'KeyG') { ev.preventDefault(); if (ev.shiftKey) { if (e && e.t === 'group') ungroup(); } else groupSel(); return; }
+  if (mod && ev.altKey && ev.code === 'KeyC' && e) { ev.preventDefault(); A.styleBrush(); return; }
+  if (mod && ev.altKey && ev.code === 'KeyV' && S.brush && ids.length) { ev.preventDefault(); A.stylePaste(); S.brush = null; brushUi(); render(); return; }
+  if (ev.key === 'Escape' && S.brush) { S.brush = null; brushUi(); render(); return; }
   if (mod && ev.code === 'KeyC' && ids.length) { A.copySel(); return; }
   if (mod && ev.code === 'KeyD' && ids.length) { ev.preventDefault(); dup(); return; }
   if (ev.key === 'PageDown' || ev.key === 'PageUp') { ev.preventDefault(); const i = clamp(S.cur + (ev.key === 'PageDown' ? 1 : -1), 0, S.doc.pages.length - 1); if (i !== S.cur) { S.cur = i; setSel([]); render(); } return; }
@@ -6613,7 +6687,7 @@ A.installApp = async () => {
 };
 
 /* ---------- גרסה ועדכונים ---------- */
-const APP_VERSION = '1.34.0';
+const APP_VERSION = '1.35.0';
 const verNum = (v) => String(v).split('.').map((x) => +x || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 const UPD = { ver: null, files: null, dismissed: null, last: 0 };
