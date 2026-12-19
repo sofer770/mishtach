@@ -2910,12 +2910,17 @@ function renderPane() {
   document.querySelectorAll('#hrail [data-act=hGo]').forEach((x) => x.setAttribute('aria-current', String(x.dataset.arg === H.sel)));
   $('#hpTitle').textContent = t; $('#hpBody').innerHTML = b;
 }
+/* חיפוש באנגלית בדף הבית: מילה באנגלית מחפשת גם את המילה בעברית */
+const EN_ALIAS = { mockup: 'הדמי', mockups: 'הדמי', logo: 'לוגו', resume: 'קורות חיים', cv: 'קורות חיים', invitation: 'הזמנ', invite: 'הזמנ', 'business card': 'כרטיס ביקור', card: 'כרטיס', flyer: 'פלאייר', poster: 'פוסטר', presentation: 'מצגת', slides: 'מצגת', story: 'סטורי', reels: 'סטורי', post: 'פוסט', banner: 'באנר', cover: 'כריכה', menu: 'תפריט', certificate: 'תעודה', invoice: 'חשבונית', brochure: 'ברושור', newsletter: 'ניוזלטר', email: 'מייל', website: 'אתר', wallpaper: 'טפט', 'link in bio': 'קישורים', link: 'קישור', video: 'וידאו', collage: 'קולאז', 'remove background': 'הסרת רקע', background: 'רקע', remove: 'הסרת', upscale: 'הגדלה', qr: 'qr', infographic: 'אינפוגרפיקה', whiteboard: 'לוח לבן', planner: 'תכנון', calendar: 'לוח', template: 'תבני', photo: 'תמונ', text: 'טקסט', font: 'גופן', layers: 'שכב', animation: 'אנימצי', print: 'הדפס', pdf: 'pdf', instagram: 'אינסטגרם', facebook: 'פייסבוק', whatsapp: 'וואטסאפ', youtube: 'יוטיוב', tiktok: 'טיקטוק', linkedin: 'לינקדאין' };
 function renderSearch() {
   const q = H.q.trim().toLowerCase(); const r = $('#hres');
   if (!q) { r.classList.remove('on'); r.innerHTML = ''; return; }
-  const sz = SIZES.map((z, i) => [z, i]).filter(([z]) => (z.name + ' ' + PLAT[z.p][0] + ' ' + z.cat + ' ' + z.w + 'x' + z.h).toLowerCase().includes(q)).slice(0, 10);
-  const ds = H.items.filter((d) => (d.name + ' ' + (d.kind || '')).toLowerCase().includes(q)).slice(0, 8);
+  const T = [q, ...Object.entries(EN_ALIAS).filter(([k]) => q.length >= 2 && (k.startsWith(q) || q.startsWith(k))).map(([, v]) => v)], has = (txt) => { txt = txt.toLowerCase(); return T.some((t) => txt.includes(t)); };
+  const sz = SIZES.map((z, i) => [z, i]).filter(([z]) => has(z.name + ' ' + PLAT[z.p][0] + ' ' + z.cat + ' ' + z.w + 'x' + z.h)).slice(0, 10);
+  const ds = H.items.filter((d) => has(d.name + ' ' + (d.kind || ''))).slice(0, 8);
+  const gs = GUIDES.filter((g) => has(g.t + ' ' + (g.k || ''))).slice(0, 8);
   r.innerHTML = (sz.length ? `<h4>יצירה במידה</h4><div class="chips">${sz.map(([z, i]) => `<button class="chip" data-act="hCreate" data-arg="${i}">${esc(z.name)}</button>`).join('')}</div>` : '')
+    + (gs.length ? `<h4 style="margin-top:10px">כלים ומדריכים</h4><div class="chips">${gs.map((g) => `<button class="chip" data-act="hTool" data-arg="${g.id}">${esc(g.t)}</button>`).join('')}</div>` : '')
     + (ds.length ? `<h4 style="margin-top:10px">העיצובים שלי</h4><div class="chips">${ds.map((d) => `<button class="chip" data-act="hOpen" data-arg="${d.src + ':' + (d.src === 'f' ? d.idx : d.id)}">${esc(d.name)}</button>`).join('')}</div>` : '')
     || '<p class="note" style="margin:4px 6px">לא נמצאו תוצאות.</p>';
   r.classList.add('on');
@@ -2936,6 +2941,7 @@ async function homeRef(ref) {
 }
 Object.assign(A, {
   showHome: () => showHome(), hideHome: () => hideHome(),
+  hTool: (id) => { const g = GUIDES.find((x) => x.id === id); if (!g) return; H.q = ''; $('#hq').value = ''; renderSearch(); if (g.show) A.guideShow(id); else guideOpen(id); },
   hBrand: () => { hideHome(); S.tab = 'brand'; render(); },
   hRail: () => { const on = !$('#home').classList.contains('rx'); hRailSet(on); try { localStorage.setItem('canvas:hrail', on ? '1' : '0'); } catch (e) {} },
   hPane: () => { H.pane = !H.pane; try { localStorage.setItem('hPane', H.pane ? '1' : '0'); } catch (e) { /* לא חובה */ } renderPane(); },
@@ -8021,7 +8027,7 @@ async function plHome() {
 }
 
 /* ---------- גרסה ועדכונים ---------- */
-const APP_VERSION = '1.50.2';
+const APP_VERSION = '1.50.3';
 const verNum = (v) => String(v).split('.').map((x) => +x || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 const UPD = { ver: null, files: null, dismissed: null, last: 0 };
