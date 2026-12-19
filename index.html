@@ -325,7 +325,7 @@ dialog h2{margin:0 0 6px;font-family:Rubik,"Segoe UI",sans-serif;font-size:20px}
 .split{display:inline-flex}
 .split .btn:first-child{border-start-end-radius:0;border-end-end-radius:0}
 .split .btn:last-child{border-start-start-radius:0;border-end-start-radius:0;margin-inline-start:-1px;width:34px;padding:0}
-#menu{position:fixed;z-index:60;background:#fff;border-radius:12px;box-shadow:0 10px 30px rgba(31,41,51,.2),0 0 0 1px var(--line);padding:6px;min-width:230px;display:none}
+#menu{position:fixed;z-index:60;background:#fff;border-radius:12px;box-shadow:0 10px 30px rgba(31,41,51,.2),0 0 0 1px var(--line);padding:6px;min-width:230px;display:none;overflow-y:auto;overscroll-behavior:contain}
 #menu.open{display:block}
 #menu button{display:flex;width:100%;align-items:center;gap:10px;justify-content:flex-start;border:0;background:transparent;padding:9px 10px;border-radius:8px;text-align:right}
 #menu button:hover:not(:disabled),#menu button:focus-visible{background:var(--soft)}
@@ -2019,9 +2019,11 @@ function openMenu(kind, a) {
   const m = $('#menu'); S.menuKind = kind; m.innerHTML = menuHtml(kind); m.classList.add('open');
   document.querySelectorAll('[aria-expanded=true]').forEach((x) => x.setAttribute('aria-expanded', 'false'));
   if (a && a.hasAttribute('aria-expanded')) a.setAttribute('aria-expanded', 'true');
+  m.style.maxHeight = ''; m.scrollTop = 0;
   const r = a.getBoundingClientRect(), mw = m.offsetWidth, mh = m.offsetHeight;
-  const left = clamp(r.right - mw, 8, innerWidth - mw - 8); let top = r.bottom + 6; if (top + mh > innerHeight - 8) top = Math.max(8, r.top - mh - 6);
-  m.style.left = left + 'px'; m.style.top = top + 'px';
+  const left = clamp(r.right - mw, 8, innerWidth - mw - 8); let top = r.bottom + 6;
+  if (top + mh > innerHeight - 8) top = r.top - mh - 6 >= 8 ? r.top - mh - 6 : Math.max(8, Math.min(top, innerHeight - 8 - Math.min(mh, innerHeight * 0.6)));
+  m.style.left = left + 'px'; m.style.top = top + 'px'; m.style.maxHeight = (innerHeight - top - 8) + 'px'; /* תפריט ארוך נגלל ולא נחתך */
   const f = m.querySelector('input,button:not(:disabled)'); if (f) f.focus();
 }
 function closeMenu() { const m = $('#menu'); if (!m.classList.contains('open')) return; m.classList.remove('open'); document.querySelectorAll('[aria-expanded=true]').forEach((x) => x.setAttribute('aria-expanded', 'false')); }
@@ -8019,7 +8021,7 @@ async function plHome() {
 }
 
 /* ---------- גרסה ועדכונים ---------- */
-const APP_VERSION = '1.50.1';
+const APP_VERSION = '1.50.2';
 const verNum = (v) => String(v).split('.').map((x) => +x || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 const UPD = { ver: null, files: null, dismissed: null, last: 0 };
