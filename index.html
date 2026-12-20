@@ -7500,6 +7500,7 @@ function ieToolBtn([k, l, emo, bg]) { return `<button class="ietool" data-act="i
 function imgEditHtml() {
   const e = selEl(), ok = isPic(e);
   const head = `<div class="iehead"><h2>ערוך תמונה</h2><button class="xclose" data-act="tab" data-arg="ai" aria-label="סגירה" title="סגירה">${svg('M6 6l12 12M18 6L6 18')}</button></div>`;
+  if (IE.tool === 'textall') return head + textAllHtml();
   if (!ok) return head + '<p class="note">בחרו תמונה בעמוד כדי לערוך אותה. אפשר גם ללחוץ על "עריכה" בסרגל שמעל התמונה.</p>';
   const busy = IE.busy ? `<div class="iebusy"><span class="spin"></span><div><b>${esc(IE.busy)}…</b><small id="ieprog">${esc(IE.prog)}</small></div></div>` : '';
   const foot = e.orig ? `<button class="btn wide" style="margin-top:14px" data-act="ieRestore" ${IE.busy ? 'disabled' : ''}>החזרת התמונה המקורית</button>` : '';
@@ -7529,7 +7530,7 @@ function imgEditHtml() {
       <button class="btn primary wide" data-act="ieDo" data-arg="layers" ${dis}>פירוק לשכבות</button>
       <h3 style="margin-top:18px">ללוגואים ואיורים</h3><p class="note">פירוק לפי אזורי צבע: כל צבע הופך לשכבה.</p>
       <label class="lbl" for="aik">מספר שכבות: ${S.ai.k}</label><input id="aik" type="range" min="2" max="8" value="${S.ai.k}" data-in="aiK">
-      <button class="btn wide" style="margin-top:8px" data-act="colorLayers" ${dis}>פירוק לפי צבע</button>`;
+      <button class="btn wide" style="margin-top:8px" data-act="colorLayers" ${dis}>פירוק לפי צבע</button>` + (tlEls().length ? `<h3 style="margin-top:18px">טקסט לעריכה</h3><p class="note">בעמוד יש ${tlEls().length} שכבות טקסט מפירוק קודם.</p><button class="btn wide" data-act="ieTool" data-arg="textall">המרת כל הטקסטים לעריכה</button>` : '');
   else if (IE.tool === 'totext') body = IE.tt && IE.tt.text != null ? `<h3>המרה לטקסט לעריכה</h3><p class="note">זה הטקסט שזוהה בשכבה. בדקו ותקנו אותו כך שיהיה זהה למקור, ורק אז אשרו. עד האישור שום דבר לא משתנה.</p>
       <textarea id="ietxt" dir="auto" rows="${Math.max(3, IE.tt.text.split('\n').length + 1)}" style="width:100%;font-size:16px;padding:8px;border:1px solid var(--line);border-radius:8px;resize:vertical" data-in="ieTxt">${esc(IE.tt.text)}</textarea>
       <div class="row" style="margin-top:10px;gap:8px"><button class="btn primary" data-act="toTextOk">אישור והמרה</button><button class="btn" data-act="ieTool" data-arg="">ביטול</button></div>` : `<h3>המרה לטקסט לעריכה</h3>`;
@@ -7576,7 +7577,8 @@ async function magicLayers(e) {
   commit((pg) => { const k = pg.els.findIndex((x) => x.id === e.id); pg.els.splice(k, 1, ...els); });
   S.sel = null; S.ms = [];
   const no = els.length - 1 - wn;
-  toast('התמונה פורקה ל-' + els.length + ' שכבות: רקע משוחזר' + (no ? ', ' + no + ' אובייקטים' : '') + (wn ? ' ו-' + wn + ' שכבות טקסט (בדיוק כמו במקור; לעריכה: בחרו שכבה ולחצו "המרה לטקסט לעריכה")' : '') + '. Ctrl+Z מבטל.');
+  if (wn) { IE.tool = 'textall'; IE.tta = null; S.tab = 'imgedit'; render(); }
+  toast('התמונה פורקה ל-' + els.length + ' שכבות: רקע משוחזר' + (no ? ', ' + no + ' אובייקטים' : '') + (wn ? ' ו-' + wn + ' שכבות טקסט. כדי לערוך את הטקסט לחצו "המרת כל הטקסטים לעריכה"' : '') + '. Ctrl+Z מבטל.');
 }
 /* המרת שכבת טקסט לטקסט לעריכה: הטקסט שזוהה מוצג לבדיקה ולתיקון, ורק אחרי אישור הוא מחליף את השכבה */
 const TESS = {};
@@ -7612,6 +7614,41 @@ Object.assign(A, {
   }
 });
 Object.assign(IN, { ieTxt: (v) => { if (IE.tt) IE.tt.text = v; } });
+/* המרת כל שכבות הטקסט בעמוד בבת אחת: קוראים את כולן, מציגים לבדיקה ותיקון, ורק אחרי אישור מחליפים */
+const tlEls = () => page().els.filter((x) => x.t === 'image' && x.tl);
+function textAllHtml() {
+  const L = tlEls(), busy = IE.busy ? `<div class="iebusy"><span class="spin"></span><div><b>${esc(IE.busy)}…</b><small id="ieprog">${esc(IE.prog)}</small></div></div>` : '';
+  const back = `<button class="ieback" data-act="ieTool" data-arg="">${svg('M9 6l6 6-6 6')}כלים</button>`;
+  if (!IE.tta) return back + busy + `<h3>המרת כל הטקסטים לעריכה</h3>` + (L.length
+    ? `<p class="note">בעמוד יש <b>${L.length}</b> שכבות טקסט שהופרדו מהתמונה. כרגע הן עדיין תמונות של טקסט. הכלי יקרא את כולן, יציג לכם את מה שזוהה לבדיקה, ורק אחרי האישור יהפוך אותן לטקסט שאפשר לערוך.</p><button class="btn primary wide" data-act="toTextAll" ${IE.busy ? 'disabled' : ''}>המרת כל הטקסטים לעריכה</button><p class="note" style="margin-top:8px">בפעם הראשונה יורד רכיב זיהוי טקסט (כמה MB). הכול רץ במחשב שלכם.</p>`
+    : `<p class="note">אין בעמוד שכבות טקסט שהופרדו מתמונה. קודם בוחרים תמונה ומפרקים אותה ב<b>שכבות קסם</b>.</p>`);
+  const ids = new Set(L.map((x) => x.id)), rows = IE.tta.filter((t) => ids.has(t.id));
+  return back + `<h3>בדיקת הטקסטים</h3><p class="note">זה מה שזוהה בכל שכבה. השוו לתמונה הקטנה ותקנו לפי הצורך. תיבה שתשאירו ריקה תישאר תמונה. עד האישור שום דבר לא משתנה.</p>`
+    + rows.map((t, i) => { const e = L.find((x) => x.id === t.id); return `<div style="margin:0 0 12px"><label class="lbl" for="tta${i}">טקסט ${i + 1}</label><div style="background:repeating-conic-gradient(#eee 0 25%,#fff 0 50%) 0 0/12px 12px;border-radius:6px;padding:4px;margin-bottom:4px;text-align:center"><img src="${e.src}" alt="" style="max-width:100%;max-height:48px"></div><textarea id="tta${i}" dir="auto" rows="${Math.max(2, t.text.split('\n').length + 1)}" style="width:100%;font-size:16px;padding:8px;border:1px solid var(--line);border-radius:8px;resize:vertical" data-in="ttaIn" data-arg="${esc(t.id)}">${esc(t.text)}</textarea></div>`; }).join('')
+    + `<div class="row" style="gap:8px"><button class="btn primary" data-act="toTextAllOk">אישור והמרה</button><button class="btn" data-act="toTextAllNo">ביטול</button></div>`;
+}
+Object.assign(A, {
+  toTextAll: async () => {
+    if (IE.busy) return; const L = tlEls(); if (!L.length) { toast('אין בעמוד שכבות טקסט.'); return; }
+    const out = [];
+    for (let i = 0; i < L.length; i++) {
+      IE.busy = 'קורא טקסט ' + (i + 1) + ' מתוך ' + L.length; IE.prog = ''; ieBump();
+      let text = ''; try { text = await ocrTextLayer(L[i]); } catch (er) { console.error(er); }
+      out.push({ id: L[i].id, text });
+    }
+    IE.busy = ''; IE.prog = ''; IE.tta = out; ieBump();
+    if (!out.some((t) => t.text)) toast('לא זוהה טקסט. אפשר להקליד אותו בתיבות.');
+  },
+  toTextAllOk: () => {
+    const T = (IE.tta || []).filter((t) => t.text.trim()); if (!T.length) { toast('כל התיבות ריקות. הקלידו את הטקסט או לחצו ביטול.'); return; }
+    let n = 0;
+    commit((pg) => { T.forEach((t) => { const i = pg.els.findIndex((x) => x.id === t.id); if (i < 0) return; pg.els.splice(i, 1, textLayerToText(pg.els[i], t.text.trim())); n++; }); });
+    IE.tta = null; IE.tool = ''; S.sel = null; S.ms = []; S.tab = 'text'; render();
+    toast(n + ' שכבות הומרו לטקסט שאפשר לערוך. לחיצה כפולה על טקסט עורכת אותו. Ctrl+Z מחזיר.');
+  },
+  toTextAllNo: () => { IE.tta = null; IE.tool = ''; ieBump(); }
+});
+Object.assign(IN, { ttaIn: (v, n) => { const t = (IE.tta || []).find((x) => x.id === n.dataset.arg); if (t) t.text = v; } });
 
 /* ---------- אפליקציה מותקנת (PWA) ---------- */
 const IS_HTTP = /^https?:$/.test(location.protocol);
@@ -7718,8 +7755,10 @@ const GUIDES = [
 
   { id: 'bgremove', c: 'ai', t: 'הסרת רקע מתמונה', k: 'הסרת רקע מסיר רקע רקע שקוף גזירה', d: 'מוריד את הרקע ומשאיר רק את האדם או המוצר. הכול קורה במחשב שלכם.',
     s: ['בוחרים תמונה ← <b>עריכה</b> (בטלפון: <b>עריכה ופילטרים</b>).', 'לוחצים <b>מסיר רקע</b> ← <b>הסרת הרקע</b>.', 'בפעם הראשונה נטען מודל ה-AI, וזה לוקח קצת זמן. אחר כך זה מהיר.'], tip: '<b>החזרת התמונה המקורית</b> מחזירה את הרקע.', show: { tab: 'ai' } },
-  { id: 'magic', c: 'ai', t: 'שכבות קסם: פירוק תמונה לשכבות', k: 'שכבות קסם פירוק תמונה שטוחה עריכה טקסט בתמונה צילום מסך', d: 'הופך תמונה שטוחה (למשל עיצוב מוכן או צילום מסך) לשכבות: טקסט שאפשר לערוך, אובייקטים ורקע.',
-    s: ['מוסיפים את התמונה לעיצוב ובוחרים אותה.', 'לשונית <b>AI</b> ← <b>שכבות קסם</b>.', 'מחכים לסיום, ואז כל חלק הוא שכבה נפרדת: מזיזים, מוחקים ועורכים טקסט.'], tip: 'בתמונות מורכבות התוצאה לא תמיד מושלמת. Ctrl+Z מחזיר.', show: { tab: 'ai' } },
+  { id: 'magic', c: 'ai', t: 'שכבות קסם: פירוק תמונה לשכבות', k: 'שכבות קסם פירוק לשכבות פירוק תמונה שטוחה עריכה טקסט בתמונה צילום מסך הפרדת שכבות המרה לטקסט', d: 'הופך תמונה שטוחה (עיצוב שהורד כתמונה, צילום מסך, פלייר) לשכבות נפרדות: רקע משוחזר, אובייקטים, וטקסט שאפשר לערוך.',
+    s: ['מוסיפים את התמונה לעיצוב (לשונית <b>העלאות</b>) ובוחרים אותה.', 'לשונית <b>AI</b> ← <b>פירוק לאובייקטים (שכבות קסם)</b> ← <b>פירוק לשכבות</b>. בפעם הראשונה יורדים מודלים, וזה לוקח כמה דקות.', 'בסיום התמונה מתחלקת לשכבות: רקע שבו הטקסט והאובייקטים נמחקו והרקע הושלם, כל אובייקט כשכבה, וכל שורת טקסט כשכבה.', 'אם נמצא טקסט, נפתח החלון <b>המרת כל הטקסטים לעריכה</b>. לוחצים עליו, והכלי קורא את כל הטקסטים.', 'בודקים כל טקסט מול התמונה הקטנה שמעליו, מתקנים טעויות, ולוחצים <b>אישור והמרה</b>.', 'עכשיו כל טקסט הוא טקסט רגיל: לחיצה כפולה לעריכה, ובלשונית <b>טקסט</b> מחליפים גופן, גודל וצבע.'], tip: 'התוצאה הכי טובה מתקבלת בתמונה חדה וגדולה עם רקע חלק. הגופן המקורי מוחלף בגופן עברי דומה. Ctrl+Z מחזיר כל שלב.', show: { tab: 'ai' } },
+  { id: 'flatedit', c: 'ai', t: 'עיצוב שהורדתם כתמונה: איך עורכים אותו', k: 'הורדתי עיצוב תמונה png jpg עריכת עיצוב קיים עבודות שלי מאתר אחר ייבוא עיצוב פירוק לשכבות עריכת טקסט בתמונה pdf', d: 'עבודות שהורדתם כקובץ PNG או JPG הן תמונה שטוחה. כך הופכים אותן חזרה לעיצוב שאפשר לערוך.',
+    s: ['אם אפשר, הורידו את העבודה שוב כקובץ <b>PowerPoint</b> (pptx) ופתחו דרך <b>קובץ</b> ← <b>ייבוא מצגת PowerPoint…</b>. זו הדרך המדויקת ביותר.', 'אם יש רק תמונה: יוצרים עיצוב חדש בגודל של התמונה, ומעלים אותה בלשונית <b>העלאות</b>.', 'מגדילים את התמונה כך שתמלא את הדף, ובוחרים אותה.', 'לשונית <b>AI</b> ← <b>פירוק לאובייקטים (שכבות קסם)</b> ← <b>פירוק לשכבות</b>.', 'בסיום לוחצים <b>המרת כל הטקסטים לעריכה</b>, בודקים ומתקנים, ומאשרים.', 'מעכשיו העיצוב נשמר בפרויקטים שלכם (ובתיקיית העבודה, אם בחרתם אחת) כמו כל עיצוב אחר.'], tip: 'קובצי PDF עדיין לא נפתחים באפליקציה. הורידו את העבודה כ-PNG או כ-PowerPoint. תיקיית העבודה מציגה רק עיצובים שנשמרו באפליקציה, ולכן קבצים שהורדתם ממקום אחר פותחים בדרכים שבמדריך הזה.', show: { tab: 'uploads' } },
   { id: 'colorlayers', c: 'ai', t: 'פירוק לוגו ואיור לפי צבע', k: 'פירוק צבע לוגו איור שכבות צבע', d: 'מתאים ללוגואים ולאיורים: כל צבע הופך לשכבה נפרדת שאפשר לצבוע מחדש.',
     s: ['בוחרים את התמונה ← לשונית <b>AI</b>.', 'בוחרים <b>מספר שכבות</b> ולוחצים <b>פירוק לשכבות לפי צבע</b>.'], show: { tab: 'ai' } },
   { id: 'imgedit', c: 'ai', t: 'התאמות, טשטוש, ריטוש ודואוטון', k: 'בהירות ניגודיות רוויה פילטר טשטוש פוקוס ריטוש פנים דואוטון התאמות', d: 'שיפור תמונות בלי תוכנה נוספת.',
@@ -8327,7 +8366,7 @@ async function plHome() {
 }
 
 /* ---------- גרסה ועדכונים ---------- */
-const APP_VERSION = '1.60.0';
+const APP_VERSION = '1.61.0';
 const verNum = (v) => String(v).split('.').map((x) => +x || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 const UPD = { ver: null, files: null, dismissed: null, last: 0 };
