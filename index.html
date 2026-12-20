@@ -7376,7 +7376,7 @@ A.importPptx = () => $('#filePptx').click();
 $('#filePptx').addEventListener('change', (ev) => { const f = ev.target.files[0]; ev.target.value = ''; if (f) importPptx(f); });
 
 /* ---------- עריכת תמונה: כלים מבוססי AI שרצים במחשב ---------- */
-const IE = { tool: '', ver: 0, busy: '', prog: '', blur: 14, blurMode: 'bg', focus: 60, ret: 55, adj: null };
+const IE = { tool: '', ver: 0, busy: '', prog: '', blur: 14, blurMode: 'bg', focus: 60, ret: 55, adj: null, hb: 30 };
 const ADJ0 = { br: 0, ct: 0, sat: 0, warm: 0, tint: 0, hl: 0, sh: 0, vig: 0, sharp: 0, auto: 0 };
 const ADJ_UI = [['br', 'בהירות', -100, 100], ['ct', 'ניגודיות', -100, 100], ['sat', 'רוויה', -100, 100], ['warm', 'חום', -100, 100], ['tint', 'גוון', -100, 100], ['hl', 'אזורים בהירים', -100, 100], ['sh', 'צללים', -100, 100], ['sharp', 'חדות', 0, 100], ['vig', 'הצללת שוליים', 0, 100]];
 const AIM = { masks: new Map() };
@@ -7493,7 +7493,7 @@ async function adjCommit() {
 }
 /* ממשק */
 const IE_TOOLS = [
-  ['שיפור', [['adjust', 'התאם', null, '#fff'], ['bg', 'מסיר רקע', 'scissors', 'linear-gradient(135deg,#7FB5FF,#C8E0FF)'], ['blur', 'טשטוש', 'fog', 'linear-gradient(135deg,#6F4BD8,#A78BFA)'], ['upscale', 'הגדלה וחידוד', 'magnifying_glass_tilted_left', 'linear-gradient(135deg,#5EC9C2,#C9F1EE)'], ['focus', 'פוקוס אוטומטי', 'camera_with_flash', 'linear-gradient(135deg,#F7C95C,#FCE7A8)'], ['retouch', 'ריטוש פנים', 'sparkles', 'linear-gradient(135deg,#F28CA8,#FBD3DE)']]],
+  ['שיפור', [['adjust', 'התאם', null, '#fff'], ['bg', 'מסיר רקע', 'scissors', 'linear-gradient(135deg,#7FB5FF,#C8E0FF)'], ['blur', 'טשטוש', 'fog', 'linear-gradient(135deg,#6F4BD8,#A78BFA)'], ['upscale', 'הגדלה וחידוד', 'magnifying_glass_tilted_left', 'linear-gradient(135deg,#5EC9C2,#C9F1EE)'], ['focus', 'פוקוס אוטומטי', 'camera_with_flash', 'linear-gradient(135deg,#F7C95C,#FCE7A8)'], ['retouch', 'ריטוש פנים', 'sparkles', 'linear-gradient(135deg,#F28CA8,#FBD3DE)'], ['heal', 'תיקון נקודתי', 'adhesive_bandage', 'linear-gradient(135deg,#F5B97A,#FDE3C4)']]],
   ['אפקטים', [['duo', 'דואוטון', null, 'linear-gradient(135deg,#2E3192 0 50%,#F2A541 50% 100%)']]],
   ['לדמיין מחדש', [['layers', 'שכבות קסם', 'card_index_dividers', 'linear-gradient(135deg,#B9A6E3,#E9E1FB)']]]];
 function ieToolBtn([k, l, emo, bg]) { return `<button class="ietool" data-act="ieTool" data-arg="${k}"><span class="iec" style="background:${bg}">${emo ? `<img src="emoji/3d/${emo}.webp" alt="" draggable="false">` : svg('M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M14 4v4M8 10v4M16 16v4')}</span><span>${l}</span></button>`; }
@@ -7523,6 +7523,11 @@ function imgEditHtml() {
   else if (IE.tool === 'retouch') body = `<h3>ריטוש פנים</h3><p class="note">החלקת עור עדינה ששומרת על פרטים (עיניים, שיער, שפתיים).</p>
       <label class="lbl" for="ieret">עוצמה: <span id="ieretv">${IE.ret}</span></label><input id="ieret" type="range" min="5" max="100" value="${IE.ret}" data-in="ieNum" data-arg="ret">
       <button class="btn primary wide" style="margin-top:10px" data-act="ieDo" data-arg="retouch" ${dis}>החלת ריטוש</button>`;
+  else if (IE.tool === 'heal') { body = `<h3>תיקון נקודתי</h3><p class="note">מסמנים במברשת על התמונה כתם, שארית של טקסט או פרט מיותר, וה-AI ממלא את המקום לפי מה שמסביב.</p>
+      ${e.t !== 'image' || e.rot ? '<p class="note" style="color:#B45309">הכלי עובד על תמונה רגילה בלי סיבוב. החזירו את הסיבוב ל-0 (או הוציאו את התמונה מהמסגרת) ונסו שוב.</p>' : ''}
+      <label class="lbl" for="iehb">גודל המברשת: <span id="iehbv">${IE.hb}</span></label><input id="iehb" type="range" min="6" max="120" value="${IE.hb}" data-in="ieNum" data-arg="hb">
+      <div class="row" style="margin-top:10px;gap:8px"><button class="btn primary" data-act="healApply" ${dis}>תיקון האזור המסומן</button><button class="btn" data-act="healClear" ${dis}>ניקוי הסימון</button></div>
+      <p class="note" style="margin-top:8px">סמנו קצת מעבר לכתם, כולל צל או הילה שסביבו. אפשר לתקן שוב ושוב עד שהתוצאה נקייה. Ctrl+Z מחזיר.</p>`; requestAnimationFrame(healLoop); }
   else if (IE.tool === 'upscale') body = upHtml(e);
   else if (IE.tool === 'duo') body = duoHtml(e);
   else if (IE.tool === 'layers') body = `<h3>שכבות קסם</h3><p class="note">ה-AI מפרק את התמונה לשכבות נפרדות, כדי שאפשר יהיה לעבוד על כל חלק לבד:</p>
@@ -7550,6 +7555,55 @@ Object.assign(IN, {
   adjIn: (v, n) => { const k = n.dataset.arg; IE.adj = { ...(IE.adj || ADJ0), [k]: +v }; const s = document.getElementById('adjv_' + k); if (s) s.textContent = v; adjPreview(); },
   adjChg: (v, n) => { const k = n.dataset.arg; IE.adj = { ...(IE.adj || ADJ0), [k]: +v }; adjCommit(); },
   ieNum: (v, n) => { const k = n.dataset.arg; IE[k] = +v; const s = document.getElementById('ie' + k + 'v'); if (s) s.textContent = v; }
+});
+
+/* ---------- תיקון נקודתי: מסמנים במברשת, ו-LaMa ממלא לפי הסביבה ---------- */
+const HEAL = { box: null, cv: null, id: null, src: null, down: false, last: null, init: false, raf: 0 };
+function healOff() { if (HEAL.box) HEAL.box.remove(); Object.assign(HEAL, { box: null, cv: null, id: null, src: null, down: false, last: null, init: false }); cancelAnimationFrame(HEAL.raf); HEAL.raf = 0; }
+function healPt(ev) { const r = HEAL.cv.getBoundingClientRect(); return [(ev.clientX - r.left) / r.width * HEAL.cv.width, (ev.clientY - r.top) / r.height * HEAL.cv.height, HEAL.cv.width / r.width]; }
+function healDot(a, b) {
+  const x = HEAL.cv.getContext('2d'), w = IE.hb * b[2]; x.strokeStyle = x.fillStyle = '#FF2D55'; x.lineCap = x.lineJoin = 'round'; x.lineWidth = w;
+  x.beginPath(); if (a) { x.moveTo(a[0], a[1]); x.lineTo(b[0], b[1]); x.stroke(); } else { x.arc(b[0], b[1], w / 2, 0, Math.PI * 2); x.fill(); }
+}
+async function healSetup(e) {
+  HEAL.init = true; const img = await loadImg(e.src), k = Math.min(1, 2400 / Math.max(img.naturalWidth, img.naturalHeight));
+  if (selEl() !== e && (!selEl() || selEl().id !== e.id)) { HEAL.init = false; return; }
+  if (HEAL.box) HEAL.box.remove();
+  const box = document.createElement('div'); box.id = 'healbox'; box.style.cssText = 'position:fixed;z-index:60;overflow:hidden;cursor:crosshair;touch-action:none';
+  const cv = document.createElement('canvas'); cv.width = Math.round(img.naturalWidth * k); cv.height = Math.round(img.naturalHeight * k); cv.style.cssText = 'position:absolute;opacity:.5;pointer-events:none';
+  box.appendChild(cv); document.body.appendChild(box);
+  box.addEventListener('pointerdown', (ev) => { if (IE.busy) return; ev.preventDefault(); ev.stopPropagation(); box.setPointerCapture(ev.pointerId); HEAL.down = true; const q = healPt(ev); healDot(null, q); HEAL.last = q; });
+  box.addEventListener('pointermove', (ev) => { if (!HEAL.down) return; ev.preventDefault(); const q = healPt(ev); healDot(HEAL.last, q); HEAL.last = q; });
+  const up = () => { HEAL.down = false; HEAL.last = null; }; box.addEventListener('pointerup', up); box.addEventListener('pointercancel', up);
+  box.addEventListener('wheel', (ev) => { ev.preventDefault(); }, { passive: false });
+  Object.assign(HEAL, { box, cv, id: e.id, src: e.src, init: false });
+}
+function healLoop() {
+  cancelAnimationFrame(HEAL.raf); HEAL.raf = 0;
+  const e = selEl(), on = S.tab === 'imgedit' && IE.tool === 'heal' && e && e.t === 'image' && e.src && !e.rot && !document.querySelector('dialog[open]');
+  if (!on) { healOff(); return; }
+  if (!HEAL.box || HEAL.id !== e.id || HEAL.src !== e.src) { if (!HEAL.init) healSetup(e); HEAL.raf = requestAnimationFrame(healLoop); return; }
+  const n = nodeCache.get(e), im = n && n.querySelector('img');
+  if (n && im && n.isConnected) {
+    const r = n.getBoundingClientRect(), ri = im.getBoundingClientRect(), fl = e.flip || [1, 1];
+    Object.assign(HEAL.box.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', display: '', borderRadius: (e.r || 0) * (r.width / e.w) + 'px' });
+    Object.assign(HEAL.cv.style, { left: ri.left - r.left + 'px', top: ri.top - r.top + 'px', width: ri.width + 'px', height: ri.height + 'px', transform: fl[0] < 0 || fl[1] < 0 ? `scale(${fl[0]},${fl[1]})` : '' });
+  } else HEAL.box.style.display = 'none';
+  HEAL.raf = requestAnimationFrame(healLoop);
+}
+async function healRun(e) {
+  if (!HEAL.cv || HEAL.id !== e.id) { toast('סמנו קודם במברשת את האזור לתיקון.'); return; }
+  const m = HEAL.cv, d = m.getContext('2d').getImageData(0, 0, m.width, m.height).data; let any = false; for (let i = 3; i < d.length; i += 4 * 7) if (d[i] > 8) { any = true; break; }
+  if (!any) { toast('סמנו קודם במברשת את האזור לתיקון.'); return; }
+  const base = await ieCanvas(e.src, 2400), mk2 = cnv(base.width, base.height); mk2.getContext('2d').drawImage(m, 0, 0, base.width, base.height);
+  const bmp = await createImageBitmap(base), mb = await createImageBitmap(mk2), R = await runAiWorker('fill', { bmp, mask: mb }, [bmp, mb]);
+  const im = await loadImg(await blobUrl(R.img)), out = cnv(base.width, base.height); out.getContext('2d').drawImage(im, 0, 0);
+  ieSave(e, out); m.getContext('2d').clearRect(0, 0, m.width, m.height); HEAL.src = selEl() && selEl().src;
+  toast('האזור תוקן. נשאר משהו? סמנו שוב ותקנו. Ctrl+Z מחזיר.');
+}
+Object.assign(A, {
+  healApply: () => ieRun('מתקן', healRun),
+  healClear: () => { if (HEAL.cv) HEAL.cv.getContext('2d').clearRect(0, 0, HEAL.cv.width, HEAL.cv.height); }
 });
 
 /* ---------- שכבות קסם: טקסט נערך + אובייקטים נפרדים + רקע משוחזר, הכול במחשב ---------- */
@@ -7625,7 +7679,7 @@ function textAllHtml() {
   const ids = new Set(L.map((x) => x.id)), rows = IE.tta.filter((t) => ids.has(t.id));
   return back + `<h3>בדיקת הטקסטים</h3><p class="note">זה מה שזוהה בכל שכבה. השוו לתמונה הקטנה ותקנו לפי הצורך. תיבה שתשאירו ריקה תישאר תמונה. עד האישור שום דבר לא משתנה.</p>`
     + rows.map((t, i) => { const e = L.find((x) => x.id === t.id); return `<div style="margin:0 0 12px"><label class="lbl" for="tta${i}">טקסט ${i + 1}</label><div style="background:repeating-conic-gradient(#eee 0 25%,#fff 0 50%) 0 0/12px 12px;border-radius:6px;padding:4px;margin-bottom:4px;text-align:center"><img src="${e.src}" alt="" style="max-width:100%;max-height:48px"></div><textarea id="tta${i}" dir="auto" rows="${Math.max(2, t.text.split('\n').length + 1)}" style="width:100%;font-size:16px;padding:8px;border:1px solid var(--line);border-radius:8px;resize:vertical" data-in="ttaIn" data-arg="${esc(t.id)}">${esc(t.text)}</textarea></div>`; }).join('')
-    + `<div class="row" style="gap:8px"><button class="btn primary" data-act="toTextAllOk">אישור והמרה</button><button class="btn" data-act="toTextAllNo">ביטול</button></div>`;
+    + `<p class="note">נשאר אחר כך כתם ברקע? בוחרים את שכבת הרקע ← <b>עריכה</b> ← <b>תיקון נקודתי</b>, מסמנים ומתקנים.</p><div class="row" style="gap:8px"><button class="btn primary" data-act="toTextAllOk">אישור והמרה</button><button class="btn" data-act="toTextAllNo">ביטול</button></div>`;
 }
 Object.assign(A, {
   toTextAll: async () => {
@@ -7756,9 +7810,11 @@ const GUIDES = [
   { id: 'bgremove', c: 'ai', t: 'הסרת רקע מתמונה', k: 'הסרת רקע מסיר רקע רקע שקוף גזירה', d: 'מוריד את הרקע ומשאיר רק את האדם או המוצר. הכול קורה במחשב שלכם.',
     s: ['בוחרים תמונה ← <b>עריכה</b> (בטלפון: <b>עריכה ופילטרים</b>).', 'לוחצים <b>מסיר רקע</b> ← <b>הסרת הרקע</b>.', 'בפעם הראשונה נטען מודל ה-AI, וזה לוקח קצת זמן. אחר כך זה מהיר.'], tip: '<b>החזרת התמונה המקורית</b> מחזירה את הרקע.', show: { tab: 'ai' } },
   { id: 'magic', c: 'ai', t: 'שכבות קסם: פירוק תמונה לשכבות', k: 'שכבות קסם פירוק לשכבות פירוק תמונה שטוחה עריכה טקסט בתמונה צילום מסך הפרדת שכבות המרה לטקסט', d: 'הופך תמונה שטוחה (עיצוב שהורד כתמונה, צילום מסך, פלייר) לשכבות נפרדות: רקע משוחזר, אובייקטים, וטקסט שאפשר לערוך.',
-    s: ['מוסיפים את התמונה לעיצוב (לשונית <b>העלאות</b>) ובוחרים אותה.', 'לשונית <b>AI</b> ← <b>פירוק לאובייקטים (שכבות קסם)</b> ← <b>פירוק לשכבות</b>. בפעם הראשונה יורדים מודלים, וזה לוקח כמה דקות.', 'בסיום התמונה מתחלקת לשכבות: רקע שבו הטקסט והאובייקטים נמחקו והרקע הושלם, כל אובייקט כשכבה, וכל שורת טקסט כשכבה.', 'אם נמצא טקסט, נפתח החלון <b>המרת כל הטקסטים לעריכה</b>. לוחצים עליו, והכלי קורא את כל הטקסטים.', 'בודקים כל טקסט מול התמונה הקטנה שמעליו, מתקנים טעויות, ולוחצים <b>אישור והמרה</b>.', 'עכשיו כל טקסט הוא טקסט רגיל: לחיצה כפולה לעריכה, ובלשונית <b>טקסט</b> מחליפים גופן, גודל וצבע.'], tip: 'התוצאה הכי טובה מתקבלת בתמונה חדה וגדולה עם רקע חלק. הגופן המקורי מוחלף בגופן עברי דומה. Ctrl+Z מחזיר כל שלב.', show: { tab: 'ai' } },
+    s: ['מוסיפים את התמונה לעיצוב (לשונית <b>העלאות</b>) ובוחרים אותה.', 'לשונית <b>AI</b> ← <b>פירוק לאובייקטים (שכבות קסם)</b> ← <b>פירוק לשכבות</b>. בפעם הראשונה יורדים מודלים, וזה לוקח כמה דקות.', 'בסיום התמונה מתחלקת לשכבות: רקע שבו הטקסט והאובייקטים נמחקו והרקע הושלם, כל אובייקט כשכבה, וכל שורת טקסט כשכבה.', 'אם נמצא טקסט, נפתח החלון <b>המרת כל הטקסטים לעריכה</b>. לוחצים עליו, והכלי קורא את כל הטקסטים.', 'בודקים כל טקסט מול התמונה הקטנה שמעליו, מתקנים טעויות, ולוחצים <b>אישור והמרה</b>.', 'עכשיו כל טקסט הוא טקסט רגיל: לחיצה כפולה לעריכה, ובלשונית <b>טקסט</b> מחליפים גופן, גודל וצבע.', 'נשאר כתם או שארית בשכבת הרקע? בוחרים אותה ← <b>עריכה</b> ← <b>תיקון נקודתי</b>, מסמנים במברשת ומתקנים.'], tip: 'התוצאה הכי טובה מתקבלת בתמונה חדה וגדולה. הגופן המקורי מוחלף בגופן עברי דומה. Ctrl+Z מחזיר כל שלב.', show: { tab: 'ai' } },
+  { id: 'heal', c: 'ai', t: 'תיקון נקודתי: מחיקת כתמים ופרטים מתמונה', k: 'תיקון נקודתי מחיקה מחק כתם שארית טקסט פרט מיותר ריפוי מברשת תיקון רקע ניקוי תמונה הסרת אובייקט', d: 'מסמנים במברשת כתם, שארית טקסט או פרט מיותר בתמונה, וה-AI ממלא את המקום לפי מה שמסביב.',
+    s: ['בוחרים את התמונה (למשל שכבת הרקע אחרי שכבות קסם).', 'בסרגל שמעל התמונה לוחצים <b>עריכה</b> ← <b>תיקון נקודתי</b>.', 'מכוונים את גודל המברשת ומסמנים על התמונה את האזור. מסמנים קצת מעבר לכתם, כולל צל או הילה סביבו.', 'לוחצים <b>תיקון האזור המסומן</b>. נשאר משהו? מסמנים שוב ומתקנים.'], tip: 'כמה תיקונים קטנים נותנים תוצאה טובה יותר מסימון אחד ענק. Ctrl+Z מחזיר.', show: { tab: 'ai' } },
   { id: 'flatedit', c: 'ai', t: 'עיצוב שהורדתם כתמונה: איך עורכים אותו', k: 'הורדתי עיצוב תמונה png jpg עריכת עיצוב קיים עבודות שלי מאתר אחר ייבוא עיצוב פירוק לשכבות עריכת טקסט בתמונה pdf', d: 'עבודות שהורדתם כקובץ PNG או JPG הן תמונה שטוחה. כך הופכים אותן חזרה לעיצוב שאפשר לערוך.',
-    s: ['אם אפשר, הורידו את העבודה שוב כקובץ <b>PowerPoint</b> (pptx) ופתחו דרך <b>קובץ</b> ← <b>ייבוא מצגת PowerPoint…</b>. זו הדרך המדויקת ביותר.', 'אם יש רק תמונה: יוצרים עיצוב חדש בגודל של התמונה, ומעלים אותה בלשונית <b>העלאות</b>.', 'מגדילים את התמונה כך שתמלא את הדף, ובוחרים אותה.', 'לשונית <b>AI</b> ← <b>פירוק לאובייקטים (שכבות קסם)</b> ← <b>פירוק לשכבות</b>.', 'בסיום לוחצים <b>המרת כל הטקסטים לעריכה</b>, בודקים ומתקנים, ומאשרים.', 'מעכשיו העיצוב נשמר בפרויקטים שלכם (ובתיקיית העבודה, אם בחרתם אחת) כמו כל עיצוב אחר.'], tip: 'קובצי PDF עדיין לא נפתחים באפליקציה. הורידו את העבודה כ-PNG או כ-PowerPoint. תיקיית העבודה מציגה רק עיצובים שנשמרו באפליקציה, ולכן קבצים שהורדתם ממקום אחר פותחים בדרכים שבמדריך הזה.', show: { tab: 'uploads' } },
+    s: ['אם אפשר, הורידו את העבודה שוב כקובץ <b>PowerPoint</b> (pptx) ופתחו דרך <b>קובץ</b> ← <b>ייבוא מצגת PowerPoint…</b>. זו הדרך המדויקת ביותר.', 'אם יש רק תמונה: יוצרים עיצוב חדש בגודל של התמונה, ומעלים אותה בלשונית <b>העלאות</b>.', 'מגדילים את התמונה כך שתמלא את הדף, ובוחרים אותה.', 'לשונית <b>AI</b> ← <b>פירוק לאובייקטים (שכבות קסם)</b> ← <b>פירוק לשכבות</b>.', 'בסיום לוחצים <b>המרת כל הטקסטים לעריכה</b>, בודקים ומתקנים, ומאשרים.', 'אם נשאר כתם קטן ברקע: בוחרים את שכבת הרקע ← <b>עריכה</b> ← <b>תיקון נקודתי</b>.', 'מעכשיו העיצוב נשמר בפרויקטים שלכם (ובתיקיית העבודה, אם בחרתם אחת) כמו כל עיצוב אחר.'], tip: 'קובצי PDF עדיין לא נפתחים באפליקציה. הורידו את העבודה כ-PNG או כ-PowerPoint. תיקיית העבודה מציגה רק עיצובים שנשמרו באפליקציה, ולכן קבצים שהורדתם ממקום אחר פותחים בדרכים שבמדריך הזה.', show: { tab: 'uploads' } },
   { id: 'colorlayers', c: 'ai', t: 'פירוק לוגו ואיור לפי צבע', k: 'פירוק צבע לוגו איור שכבות צבע', d: 'מתאים ללוגואים ולאיורים: כל צבע הופך לשכבה נפרדת שאפשר לצבוע מחדש.',
     s: ['בוחרים את התמונה ← לשונית <b>AI</b>.', 'בוחרים <b>מספר שכבות</b> ולוחצים <b>פירוק לשכבות לפי צבע</b>.'], show: { tab: 'ai' } },
   { id: 'imgedit', c: 'ai', t: 'התאמות, טשטוש, ריטוש ודואוטון', k: 'בהירות ניגודיות רוויה פילטר טשטוש פוקוס ריטוש פנים דואוטון התאמות', d: 'שיפור תמונות בלי תוכנה נוספת.',
@@ -8366,7 +8422,7 @@ async function plHome() {
 }
 
 /* ---------- גרסה ועדכונים ---------- */
-const APP_VERSION = '1.61.0';
+const APP_VERSION = '1.62.0';
 const verNum = (v) => String(v).split('.').map((x) => +x || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 const UPD = { ver: null, files: null, dismissed: null, last: 0 };

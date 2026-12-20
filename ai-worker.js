@@ -238,28 +238,45 @@ async function lamaFill(img, hole, label) {
     regs.push({ x0: x0 * q, y0: y0 * q, x1: Math.min(W, (x1 + 1) * q), y1: Math.min(H, (y1 + 1) * q) });
   }
   if (!regs.length) return img;
-  /* חלון ריבועי סביב כל אזור, ואיחוד חלונות חופפים */
-  let wins = regs.map((r) => { const bw = r.x1 - r.x0, bh = r.y1 - r.y0, s = Math.min(Math.max(W, H), Math.max(512, Math.round(Math.max(bw, bh) * 1.8))); return box(r, s); });
-  function box(r, s) { const cx = (r.x0 + r.x1) / 2, cy = (r.y0 + r.y1) / 2, sw = Math.min(W, s), sh = Math.min(H, s), x = Math.max(0, Math.min(W - sw, cx - sw / 2)), y = Math.max(0, Math.min(H - sh, cy - sh / 2)); return { x: Math.round(x), y: Math.round(y), w: Math.round(sw), h: Math.round(sh), r: { ...r } }; }
-  let ch = true;
-  while (ch) { ch = false; for (let i = 0; i < wins.length && !ch; i++) for (let j = i + 1; j < wins.length && !ch; j++) { const a = wins[i], b = wins[j]; if (a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h) { const r = { x0: Math.min(a.r.x0, b.r.x0), y0: Math.min(a.r.y0, b.r.y0), x1: Math.max(a.r.x1, b.r.x1), y1: Math.max(a.r.y1, b.r.y1) }, s = Math.min(Math.max(W, H), Math.max(512, Math.round(Math.max(r.x1 - r.x0, r.y1 - r.y0) * 1.8))); wins[i] = box(r, s); wins.splice(j, 1); ch = true; } } }
+  /* אריחים ברזולוציה מלאה: חלון של 512 פיקסלים בלי הקטנה (כשהחור לא ענק), כדי שהשחזור יהיה חד ותואם לפרטי הצילום.
+     כל אריח ממלא רק את "הליבה" שלו, ומה שכבר מולא באריח קודם משמש לו כהקשר, כך שאין תפרים בין אריחים */
+  const S = 512, tiles = [];
+  for (const r of regs) {
+    const bw = r.x1 - r.x0, bh = r.y1 - r.y0, s = Math.min(Math.max(W, H), Math.max(S, Math.round(Math.min(bw, bh) * 2.6)));
+    const sw = Math.min(W, s), sh = Math.min(H, s), mx = sw >= W ? 0 : Math.round(sw * 0.2), my = sh >= H ? 0 : Math.round(sh * 0.2), cw = sw - 2 * mx, chh = sh - 2 * my;
+    for (let y = r.y0; ; y += chh) {
+      for (let x = r.x0; ; x += cw) {
+        const core = { x0: x, y0: y, x1: Math.min(x + cw, r.x1), y1: Math.min(y + chh, r.y1) };
+        const wx = Math.round(Math.max(0, Math.min(W - sw, (core.x0 + core.x1) / 2 - sw / 2))), wy = Math.round(Math.max(0, Math.min(H - sh, (core.y0 + core.y1) / 2 - sh / 2)));
+        tiles.push({ x: wx, y: wy, w: sw, h: sh, core });
+        if (x + cw >= r.x1) break;
+      }
+      if (y + chh >= r.y1) break;
+    }
+  }
   const ses = await session('lama', LAMA_URL, 'מוריד מודל AI לשחזור רקע'), o = await ortLib();
   const out = cnv(W, H), ox = out.getContext('2d'); ox.drawImage(img, 0, 0);
-  const soft = blurC(hole, Math.max(1, Math.round(Math.max(W, H) / 800)));
-  for (let wi = 0; wi < wins.length; wi++) {
-    prog(label + (wins.length > 1 ? ' (' + (wi + 1) + ' מתוך ' + wins.length + ')' : '') + '…');
-    const w = wins[wi], S = 512, ci = cnv(S, S), cx = ctx2(ci), cm = cnv(S, S), mx = ctx2(cm);
-    cx.imageSmoothingQuality = 'high'; cx.drawImage(out, w.x, w.y, w.w, w.h, 0, 0, S, S); mx.drawImage(hole, w.x, w.y, w.w, w.h, 0, 0, S, S);
-    const id = cx.getImageData(0, 0, S, S).data, md = mx.getImageData(0, 0, S, S).data, n = S * S, fi = new Float32Array(3 * n), fm = new Float32Array(n);
-    for (let i = 0; i < n; i++) { const m = md[i * 4 + 3] > 8 ? 1 : 0; fm[i] = m; for (let c = 0; c < 3; c++) fi[c * n + i] = m ? 0 : id[i * 4 + c] / 255; }
+  const rem = cnv(W, H), rx0 = rem.getContext('2d'); rx0.drawImage(hole, 0, 0);
+  const pad = Math.max(1, Math.round(Math.max(W, H) / 900)), soft = blurC(hole, pad);
+  for (let wi = 0; wi < tiles.length; wi++) {
+    prog(label + (tiles.length > 1 ? ' (' + Math.round((wi + 1) / tiles.length * 100) + '%)' : '') + '…');
+    const w = tiles[wi], k = Math.max(w.w, w.h) / S, ci = cnv(Math.min(S, Math.round(w.w / k)), Math.min(S, Math.round(w.h / k))), cx = ctx2(ci), cm = cnv(ci.width, ci.height), mxx = ctx2(cm), CW = ci.width, CH = ci.height;
+    cx.imageSmoothingQuality = 'high'; cx.drawImage(out, w.x, w.y, w.w, w.h, 0, 0, CW, CH); mxx.drawImage(rem, w.x, w.y, w.w, w.h, 0, 0, CW, CH);
+    /* המודל עובד על ריבוע 512: חלון לא ריבועי (תמונה צרה) מורחב בשיקוף */
+    const id = cx.getImageData(0, 0, CW, CH).data, md = mxx.getImageData(0, 0, CW, CH).data, n = S * S, fi = new Float32Array(3 * n), fm = new Float32Array(n);
+    let any = false;
+    for (let yy = 0; yy < S; yy++) { const sy = yy < CH ? yy : Math.max(0, 2 * CH - 1 - yy); for (let xx = 0; xx < S; xx++) { const sx = xx < CW ? xx : Math.max(0, 2 * CW - 1 - xx), si = (sy * CW + sx) * 4, i = yy * S + xx, m = md[si + 3] > 8 ? 1 : 0; if (m) any = true; fm[i] = m; for (let c = 0; c < 3; c++) fi[c * n + i] = m ? 0 : id[si + c] / 255; } }
+    if (!any) continue;
     const r = await ses.run({ image: new o.Tensor('float32', fi, [1, 3, S, S]), mask: new o.Tensor('float32', fm, [1, 1, S, S]) }), R = r[ses.outputNames[0]].data;
-    const rc = cnv(S, S), rx = ctx2(rc), rd = rx.createImageData(S, S);
-    for (let i = 0; i < n; i++) { for (let c = 0; c < 3; c++) rd.data[i * 4 + c] = Math.max(0, Math.min(255, R[c * n + i])); rd.data[i * 4 + 3] = 255; }
+    const rc = cnv(CW, CH), rx = ctx2(rc), rd = rx.createImageData(CW, CH);
+    for (let yy = 0; yy < CH; yy++) for (let xx = 0; xx < CW; xx++) { const i = yy * S + xx, q = (yy * CW + xx) * 4; for (let c = 0; c < 3; c++) rd.data[q + c] = Math.max(0, Math.min(255, R[c * n + i])); rd.data[q + 3] = 255; }
     rx.putImageData(rd, 0, 0);
-    /* מדביקים את התוצאה רק בתוך החור, עם קצה רך */
+    /* מדביקים רק בתוך החור ורק בליבת האריח, עם קצה רך בגבול החור */
+    const c = w.core, ex = c.x0 - pad * 2, ey = c.y0 - pad * 2, ew = c.x1 - c.x0 + pad * 4, eh = c.y1 - c.y0 + pad * 4;
     const patch = cnv(w.w, w.h), px = patch.getContext('2d'); px.imageSmoothingQuality = 'high'; px.drawImage(rc, 0, 0, w.w, w.h);
     px.globalCompositeOperation = 'destination-in'; px.drawImage(soft, w.x, w.y, w.w, w.h, 0, 0, w.w, w.h);
-    ox.drawImage(patch, w.x, w.y);
+    ox.save(); ox.beginPath(); ox.rect(ex, ey, ew, eh); ox.clip(); ox.drawImage(patch, w.x, w.y); ox.restore();
+    rx0.clearRect(ex, ey, ew, eh);
   }
   return out;
 }
@@ -324,7 +341,8 @@ async function layers(bmp) {
   const W = bmp.width, H = bmp.height, area = W * H, base = cnv(W, H); ctx2(base).drawImage(bmp, 0, 0); bmp.close && bmp.close();
   let lines = []; try { lines = await textLines(base); } catch (er) { console.error(er); }
   const textHole = cnv(W, H), th = textHole.getContext('2d');
-  lines.forEach((t) => { const r = Math.max(1, Math.round(Math.max(W, H) / 700)); for (let dy = -r; dy <= r; dy += r) for (let dx = -r; dx <= r; dx += r) th.drawImage(t.mask, t.x0 + dx, t.y0 + dy); });
+  /* הרחבת מסכת הטקסט לפי גובה השורה: תופסת גם את קצוות האותיות המוחלקים וצל עדין, שלא יישאר "הד" של הטקסט */
+  lines.forEach((t) => { const rh = t.rows && t.rows.length ? Math.min(...t.rows) : 20, r = Math.max(2, Math.round(Math.max(W, H) / 700), Math.round(rh * 0.09)); for (let a = 0; a < 16; a++) { const an = a / 16 * Math.PI * 2; for (const f of [0.5, 1]) th.drawImage(t.mask, t.x0 + Math.round(Math.cos(an) * r * f), t.y0 + Math.round(Math.sin(an) * r * f)); } th.drawImage(t.mask, t.x0, t.y0); });
   const tmk = cnv(W, H), tmx = tmk.getContext('2d'); tmx.drawImage(textHole, 0, 0); tmx.drawImage(blurC(textHole, Math.max(1.5, W / 700)), 0, 0); tmx.drawImage(blurC(textHole, Math.max(1.5, W / 700)), 0, 0);
   await drop('det');
   const { list, lw, lh } = await samEverything(base);
@@ -390,6 +408,7 @@ self.onmessage = async (ev) => {
   const m = ev.data; if (m.lamaUrl) LAMA_URL = m.lamaUrl;
   try {
     if (m.cmd === 'layers') self.postMessage({ type: 'done', res: await layers(m.bmp) });
+    else if (m.cmd === 'fill') { const base = toBase(m.bmp), hole = toBase(m.mask), out = await lamaFill(base, hole, 'משחזר את האזור שסימנתם'); await drop('lama'); self.postMessage({ type: 'done', res: { img: await out.convertToBlob({ type: 'image/png' }) } }); }
     else if (m.cmd === 'subject') self.postMessage({ type: 'done', res: { mask: await (await subject(toBase(m.bmp))).convertToBlob({ type: 'image/png' }) } });
     else if (m.cmd === 'focus') self.postMessage({ type: 'done', res: { img: await (await focus(toBase(m.bmp), m.strength)).convertToBlob({ type: 'image/png' }) } });
     else if (m.cmd === 'upscale') self.postMessage({ type: 'done', res: await upscale(toBase(m.bmp), m.factor) });
