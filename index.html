@@ -6892,7 +6892,8 @@ function styAdd(bases, styles) {
   styAdd(base.filter((T) => T.v === 0 && T.cat === 'בריאות ואיכות חיים'), STY_K);
   styAdd(base.filter((T) => T.cat === 'כרטיסי ביקור'), (T, i) => [0, 1, 2, 3].map((k) => STY_K[(i * 4 + k) % STY_K.length]));
   /* שלב 2: לוגואים, תעודות, קורות חיים ותפריטים, בסגנונות שמתאימים לכל סוג */
-  const pick = (pool, n) => (T, i) => Array.from({ length: n }, (_, k) => pool[(i * n + k) % pool.length]);
+  /* בתבניות הכלליות כל הגדלים של אותו עיצוב מקבלים את אותם סגנונות */
+  const pick = (pool, n) => (T, i) => { const j = T.ti >= 0 ? T.ti : i; return Array.from({ length: n }, (_, k) => pool[(j * n + k) % pool.length]); };
   styAdd(base.filter((T) => T.cat === 'לוגואים'), pick(STY_K, 3));
   styAdd(base.filter((T) => T.cat === 'תעודות'), pick(['classic', 'elegant', 'vintage', 'modern', 'play', 'grad', 'corp', 'wc', 'boho', 'aesth'], 5));
   styAdd(base.filter((T) => T.cat === 'קורות חיים'), pick(['corp', 'modern', 'simple', 'elegant', 'classic', 'wc', 'aesth', 'bold', 'grad', 'boho'], 5));
@@ -6904,7 +6905,7 @@ function styAdd(bases, styles) {
   styAdd(base.filter((T) => T.cat === 'טפטים לטלפון' || T.cat === 'טפטים למחשב'), pick(WPS, 3));
   styAdd(base.filter((T) => T.cat === 'מכתבים רשמיים'), pick(['corp', 'classic', 'elegant', 'modern', 'simple', 'wc'], 2));
   /* שלב 4: ברושורים, אתרים, ניוזלטרים, חשבוניות, וסבב נוסף של לוגואים וכרטיסי ביקור */
-  const pickFrom = (pool, n, off) => (T, i) => Array.from({ length: n }, (_, k) => pool[(i * n + k + off) % pool.length]);
+  const pickFrom = (pool, n, off) => (T, i) => { const j = T.ti >= 0 ? T.ti : i; return Array.from({ length: n }, (_, k) => pool[(j * n + k + off) % pool.length]); };
   styAdd(base.filter((T) => T.cat === 'ברושורים'), pick(['modern', 'elegant', 'corp', 'boho', 'wc', 'classic', 'aesth', 'grad', 'simple', 'vintage', 'play', 'bold'], 6));
   styAdd(base.filter((T) => T.cat === 'אתרים'), pick(['modern', 'simple', 'elegant', 'corp', 'grad', 'neon', 'bold', 'aesth', 'boho', 'd3', 'play', 'wc'], 6));
   styAdd(base.filter((T) => T.cat === 'ניוזלטרים במייל'), pick(['modern', 'simple', 'elegant', 'boho', 'wc', 'play', 'aesth', 'corp', 'retro', 'grad', 'classic', 'vintage'], 6));
@@ -6913,6 +6914,12 @@ function styAdd(bases, styles) {
   styAdd(base.filter((T) => T.cat === 'כרטיסי ביקור'), pickFrom(STY_K, 1, 4));
   styAdd(base.filter((T) => T.cat === 'מכתבים רשמיים'), pickFrom(['corp', 'classic', 'elegant', 'modern', 'simple', 'wc', 'aesth', 'boho'], 1, 5));
   styAdd(base.filter((T) => T.cat === 'תעודות'), pickFrom(['neon', 'd3', 'bold', 'retro', 'simple', 'aesth'], 1, 2));
+  /* שלב 5: קטגוריות כלליות - אוכל, כושר, ציטוטים ועסקים */
+  const gen = (cat) => base.filter((T) => T.v === 0 && T.cat === cat);
+  styAdd(gen('אוכל ומסעדות'), pick(['boho', 'vintage', 'retro', 'modern', 'wc', 'bold', 'play', 'elegant', 'aesth', 'grad'], 4));
+  styAdd(gen('כושר וספורט'), pick(['bold', 'neon', 'grad', 'modern', 'd3', 'retro', 'corp', 'play'], 5));
+  styAdd(gen('ציטוטים והשראה'), pick(['wc', 'aesth', 'boho', 'elegant', 'vintage', 'classic', 'grad', 'neon', 'retro', 'simple', 'modern'], 5));
+  styAdd(gen('עסקים ושיווק'), pick(['modern', 'corp', 'simple', 'elegant', 'bold', 'grad', 'd3', 'neon', 'classic', 'play'], 3));
 }
 const TPL_CATS = [...new Set(TPL_ALL.map((x) => x.cat))];
 function tplBuild(T) {
@@ -8302,7 +8309,7 @@ async function plHome() {
 }
 
 /* ---------- גרסה ועדכונים ---------- */
-const APP_VERSION = '1.56.0';
+const APP_VERSION = '1.57.0';
 const verNum = (v) => String(v).split('.').map((x) => +x || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 const UPD = { ver: null, files: null, dismissed: null, last: 0 };
