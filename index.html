@@ -6848,7 +6848,7 @@ function styApply(T, B, P, F) {
     els = els.flatMap((e) => {
       if (e.t === 'rect' && e.fill === '#000000' && e.op != null && e.op < 0.8 && e.w >= W * 0.95 && e.h > H * 0.25 && e.h < H * 0.95) return [tSvg(svFade(Math.round(e.w), Math.round(e.h), e.op, 'up'), e.x, e.y, e.w, e.h, 'הצללה')];
       if (!isCard(e)) return [e];
-      const circ = e.t === 'frame' && e.sh === 'circle', r = circ ? 0 : e.r || 0;
+      const circ = e.t === 'frame' && e.sh === 'circle', r = circ ? 0 : e.t === 'frame' && /arch|round/.test(e.sh || '') ? Math.min(e.w, e.h) / 2 : e.r || 0;
       if (hard) { const o = Math.max(5, m * 0.018); return [circ ? tC(e.x + o, e.y + o, e.w, P[1], { nm: 'צל' }) : tR(e.x + o, e.y + o, e.w, e.h, P[1], r, { nm: 'צל' }), e]; }
       if (!soft) return [e];
       const b = Math.max(6, m * 0.028), dy = b * 0.7;
@@ -6859,9 +6859,9 @@ function styApply(T, B, P, F) {
   { const h = styHead(els); if (h && bg && bg.c && !bg.g && contrast(h.color, bg.c) < 2.2 && contrast(h.color, P[0]) >= 2.2) bg = { ...bg, c: P[0] }; }
   /* כל טקסט נבדק מול מה שנמצא מתחתיו (לוח, כרטיס או רקע). טקסט שכמעט לא נראה מקבל צבע קריא */
   els = els.map((e, i) => {
-    if (e.t !== 'text' || e.lk || gfOn(e)) return e;
+    if (e.t !== 'text' || gfOn(e)) return e;
     const cx = e.x + e.w / 2, cy = e.y + e.size * 0.6;
-    let under = null; for (let j = i - 1; j >= 0; j--) { const u = els[j]; if ((u.t === 'rect' || u.t === 'circle') && (u.op == null || u.op >= 0.85) && !u.lk && cx >= u.x && cx <= u.x + u.w && cy >= u.y && cy <= u.y + u.h) { under = u.fill; break; } if (u.t === 'frame' && cx >= u.x && cx <= u.x + u.w && cy >= u.y && cy <= u.y + u.h) { under = 'photo'; break; } }
+    let under = null; for (let j = i - 1; j >= 0; j--) { const u = els[j]; if ((u.t === 'rect' || u.t === 'circle') && (u.op == null || u.op >= 0.85) && cx >= u.x && cx <= u.x + u.w && cy >= u.y && cy <= u.y + u.h) { under = u.fill; break; } if (u.t === 'frame' && cx >= u.x && cx <= u.x + u.w && cy >= u.y && cy <= u.y + u.h) { under = 'photo'; break; } }
     if (under === 'photo') return e;
     const b0 = under || (bg && bg.c && !bg.g ? bg.c : null); if (!b0 || !/^#/.test(b0)) return e;
     if (contrast(e.color, b0) >= 2.2) return e;
@@ -6896,6 +6896,12 @@ function styAdd(bases, styles) {
   styAdd(base.filter((T) => T.cat === 'תעודות'), pick(['classic', 'elegant', 'vintage', 'modern', 'play', 'grad', 'corp', 'wc', 'boho', 'aesth'], 5));
   styAdd(base.filter((T) => T.cat === 'קורות חיים'), pick(['corp', 'modern', 'simple', 'elegant', 'classic', 'wc', 'aesth', 'bold', 'grad', 'boho'], 5));
   styAdd(base.filter((T) => T.cat === 'תפריטים ומחירונים'), pick(['vintage', 'boho', 'elegant', 'modern', 'bold', 'retro', 'wc', 'classic', 'neon', 'simple', 'aesth', 'corp'], 4));
+  /* שלב 3: דפי קישורים, באנרים, טפטים ומכתבים */
+  styAdd(base.filter((T) => T.cat === 'דפי קישורים'), pick(STY_K, 3));
+  styAdd(base.filter((T) => T.cat === 'באנרים וכותרות'), pick(STY_K, 3));
+  const WPS = ['wc', 'aesth', 'boho', 'grad', 'neon', 'retro', 'vintage', 'modern', 'play', 'elegant', 'd3', 'bold'];
+  styAdd(base.filter((T) => T.cat === 'טפטים לטלפון' || T.cat === 'טפטים למחשב'), pick(WPS, 3));
+  styAdd(base.filter((T) => T.cat === 'מכתבים רשמיים'), pick(['corp', 'classic', 'elegant', 'modern', 'simple', 'wc'], 2));
 }
 const TPL_CATS = [...new Set(TPL_ALL.map((x) => x.cat))];
 function tplBuild(T) {
@@ -8285,7 +8291,7 @@ async function plHome() {
 }
 
 /* ---------- גרסה ועדכונים ---------- */
-const APP_VERSION = '1.54.0';
+const APP_VERSION = '1.55.0';
 const verNum = (v) => String(v).split('.').map((x) => +x || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 const UPD = { ver: null, files: null, dismissed: null, last: 0 };
