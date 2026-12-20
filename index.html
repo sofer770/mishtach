@@ -6920,6 +6920,11 @@ function styAdd(bases, styles) {
   styAdd(gen('כושר וספורט'), pick(['bold', 'neon', 'grad', 'modern', 'd3', 'retro', 'corp', 'play'], 5));
   styAdd(gen('ציטוטים והשראה'), pick(['wc', 'aesth', 'boho', 'elegant', 'vintage', 'classic', 'grad', 'neon', 'retro', 'simple', 'modern'], 5));
   styAdd(gen('עסקים ושיווק'), pick(['modern', 'corp', 'simple', 'elegant', 'bold', 'grad', 'd3', 'neon', 'classic', 'play'], 3));
+  /* שלב 6: חגים, אירועים, ימי הולדת ושמחות, ומבצעים */
+  styAdd(gen('חגים'), pick(['classic', 'elegant', 'wc', 'boho', 'vintage', 'aesth', 'grad', 'play', 'modern', 'retro'], 4));
+  styAdd(gen('אירועים'), pick(['modern', 'bold', 'neon', 'grad', 'elegant', 'retro', 'play', 'corp', 'classic', 'd3'], 4));
+  styAdd(gen('ימי הולדת ושמחות'), pick(['play', 'd3', 'aesth', 'wc', 'grad', 'neon', 'retro', 'elegant', 'bold'], 4));
+  styAdd(gen('מבצעים'), pick(['bold', 'neon', 'grad', 'retro', 'modern', 'play', 'd3', 'simple'], 3));
 }
 const TPL_CATS = [...new Set(TPL_ALL.map((x) => x.cat))];
 function tplBuild(T) {
@@ -8309,7 +8314,7 @@ async function plHome() {
 }
 
 /* ---------- גרסה ועדכונים ---------- */
-const APP_VERSION = '1.57.0';
+const APP_VERSION = '1.58.0';
 const verNum = (v) => String(v).split('.').map((x) => +x || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 const UPD = { ver: null, files: null, dismissed: null, last: 0 };
