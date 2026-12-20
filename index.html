@@ -261,6 +261,14 @@ details.paste{margin-top:8px}details.paste summary{cursor:pointer;font-size:13px
 .frch{font:800 44px Rubik,Heebo,sans-serif;color:#9AA5B1;line-height:1}
 .lpv{position:relative;display:block;width:48px;height:48px}.lpv .el{position:absolute}
 .fxgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.gtx::after{content:attr(data-gt);position:absolute;inset:0;padding:inherit;background:var(--g);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;text-shadow:none;-webkit-text-stroke:0;white-space:inherit;unicode-bidi:plaintext;pointer-events:none}
+.gtx[contenteditable]::after{display:none}
+.tsgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.tsgrid button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:74px;padding:10px 2px 6px;border:1px solid var(--line);border-radius:10px;background:#F4F2EE;font-size:11px;font-weight:600;cursor:pointer;overflow:hidden}
+.tsgrid button:hover{border-color:var(--ink)}
+.tsgrid .tsp{position:relative;display:inline-block;font-weight:900;font-size:26px;line-height:1.15;padding:0 4px;white-space:nowrap}
+.gsw{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:4px 0 8px}
+.gsw button{height:28px;border-radius:8px;border:1px solid var(--line);cursor:pointer}
 .fxgrid button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px 6px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:11px;font-weight:600;cursor:pointer;overflow:hidden}
 .fxgrid button span{display:block;padding:2px 6px}.fxgrid button[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
 .fxctl{margin-top:4px;padding:2px 10px 10px;background:var(--soft);border-radius:10px}
@@ -1402,7 +1410,7 @@ function elNode(e, forPrint) {
   if ((e.op ?? 1) < 1) s.opacity = e.op;
   if (e.t === 'draw' && e.tool === 'hl') s.mixBlendMode = 'multiply';
   if (e.hidden) s.display = 'none';
-  if (e.t === 'text') { s.fontFamily = fontCss(e.font); s.fontSize = e.size + 'px'; s.fontWeight = e.weight; s.fontStyle = e.italic ? 'italic' : 'normal'; s.color = e.color; s.textAlign = e.align; s.lineHeight = LH; d.dir = 'auto'; d.textContent = e.text; textCss(e, s); textImgCss(e, s); if (e.curve) curveNode(e, d, forPrint); }
+  if (e.t === 'text') { s.fontFamily = fontCss(e.font); s.fontSize = e.size + 'px'; s.fontWeight = e.weight; s.fontStyle = e.italic ? 'italic' : 'normal'; s.color = e.color; s.textAlign = e.align; s.lineHeight = LH; d.dir = 'auto'; d.textContent = e.text; textCss(e, s); textImgCss(e, s); if (gfOn(e) && !e.curve && fxOf(e).k !== 'hollow') { d.classList.add('gtx'); d.dataset.gt = e.text; s.setProperty('--g', gfCss(e.gf)); s.color = e.gf.s[Math.floor(e.gf.s.length / 2)]; } if (e.curve) curveNode(e, d, forPrint); }
   else if (e.t === 'rect') { s.background = e.fill; s.borderRadius = (e.r || 0) + 'px'; }
   else if (e.t === 'circle') { s.background = e.fill; s.borderRadius = '50%'; }
   else if (e.t === 'image') { s.borderRadius = (e.r || 0) + 'px'; s.overflow = 'hidden'; if (e.src) { const im = new Image(); im.alt = ''; im.src = e.src; im.draggable = false; if (e.cr) imgCropStyle(im, e.cr); if (e.flip) im.style.transform = `scale(${e.flip[0]},${e.flip[1]})`; d.appendChild(im); } else d.innerHTML = '<div class="ph">תמונה</div>'; }
@@ -1875,10 +1883,16 @@ const A = {
   italic: () => { const e = selEl(); patchEl(e.id, { italic: !e.italic }); },
   underline: () => { const e = selEl(); patchEl(e.id, { ul: !e.ul }); },
   fxSet: (k) => { const e = selEl(); patchEl(e.id, { fx: k === 'none' ? null : { k } }); },
+  tStyle: (i) => { const e = selEl(), st = TSTYLES[+i]; if (!e || !st) return; const o = st[1]; patchEl(e.id, { color: o.color, gf: o.gf ? { s: [...o.gf.s], a: o.gf.a } : null, fx: { ...o.fx }, imgFill: null, weight: Math.max(+e.weight || 400, 700) }); toast('הסגנון הוחל: ' + st[0] + '. Ctrl+Z מבטל.'); },
+  gfOn: () => { const e = selEl(); if (gfOn(e)) return; const c = normHex(e.color) || '#2E7D63'; const hx = (r) => '#' + r.match(/\d+/g).map((v) => (+v).toString(16).padStart(2, '0')).join(''); patchEl(e.id, { gf: { s: [hx(mkShade(c, 0.45)), c], a: 90 } }); },
+  gfOff: () => { const e = selEl(); if (!e.gf) return; patchEl(e.id, { gf: null }); },
+  gfPick: (i) => { const e = selEl(), g = TGRADS[+i]; if (!g) return; patchEl(e.id, { gf: { s: [...g[1].s], a: g[1].a } }); },
+  gfAdd: () => { const e = selEl(); if (!gfOn(e) || e.gf.s.length >= 5) return; patchEl(e.id, { gf: { ...e.gf, s: [...e.gf.s, e.gf.s[e.gf.s.length - 1]] } }); },
+  gfDel: () => { const e = selEl(); if (!gfOn(e) || e.gf.s.length <= 2) return; patchEl(e.id, { gf: { ...e.gf, s: e.gf.s.slice(0, -1) } }); },
   curveSet: (v) => { const e = selEl(); patchEl(e.id, curvePatch(e, +v)); },
   addCombo: (i) => addCombo(i),
   align: (v) => patchEl(S.sel, { align: v }),
-  color: (c) => { const e = selEl(); patchEl(e.id, { [colorKey(e)]: c }); },
+  color: (c) => { const e = selEl(); patchEl(e.id, e.t === 'text' && e.gf ? { color: c, gf: null } : { [colorKey(e)]: c }); },
   order: (d) => orderSel(d),
   alignPage: (ax) => { const e = selEl(); patchEl(e.id, ax === 'h' ? { x: r1((S.doc.w - e.w) / 2) } : { y: r1((S.doc.h - elH(e)) / 2) }); },
   dup, del,
@@ -1956,7 +1970,9 @@ const IN = {
   size: (v) => { patchEl(S.sel, { size: +v }, 'size'); const l = $('#props label[for=psz]'); if (l) l.textContent = 'גודל: ' + v; },
   tls: (v, el) => { patchEl(S.sel, { ls: +v }, 'ls'); el.previousElementSibling.querySelector('span').textContent = v; },
   tlh: (v, el) => { patchEl(S.sel, { lh: +v }, 'lh'); el.previousElementSibling.querySelector('span').textContent = v; },
-  fxP: (v, el) => { const e = selEl(), f = fxOf(e), p = el.dataset.arg; patchEl(e.id, { fx: { ...f.v, k: f.k, [p]: p === 'c' ? v : +v } }, 'fx' + p); if (p !== 'c') el.previousElementSibling.querySelector('span').textContent = v + (p === 'a' ? '°' : ''); },
+  gfC: (v, el) => { const e = selEl(); if (!gfOn(e)) return; const s2 = [...e.gf.s]; s2[+el.dataset.arg] = v; patchEl(e.id, { gf: { ...e.gf, s: s2 } }, 'gfc'); },
+  gfA: (v, el) => { const e = selEl(); if (!gfOn(e)) return; patchEl(e.id, { gf: { ...e.gf, a: +v } }, 'gfa'); el.previousElementSibling.querySelector('span').textContent = v + '°'; },
+  fxP: (v, el) => { const e = selEl(), f = fxOf(e), p = el.dataset.arg; patchEl(e.id, { fx: { ...f.v, k: f.k, [p]: p === 'c' || p === 'c2' ? v : +v } }, 'fx' + p); if (p !== 'c' && p !== 'c2') el.previousElementSibling.querySelector('span').textContent = v + (p === 'a' ? '°' : ''); },
   tcurve: (v, el) => { const e = selEl(); patchEl(e.id, curvePatch(e, +v), 'curve'); el.previousElementSibling.querySelector('span').textContent = v; },
   sizeN: (v) => { if (+v >= 4) patchEl(S.sel, { size: +v }, 'size'); },
   colorPick: (v) => { const e = selEl(); patchEl(e.id, { [colorKey(e)]: v }, 'col'); },
@@ -4605,9 +4621,12 @@ const FX = {
   glow: { n: 'הילה', d: { c: '', b: 50, o: 85 } },
   echo: { n: 'הד', d: { c: '#F2A541', d: 30, a: 45 } },
   d3: { n: 'תלת מימד', d: { c: '', z: 45, a: 50 } },
+  long: { n: 'צל ארוך', d: { c: '#000000', z: 70, a: 45, o: 30 } },
+  emboss: { n: 'מוטבע', d: { o: 60 } },
+  double: { n: 'קו כפול', d: { c: '#FFFFFF', c2: '#1F2933', t: 30 } },
   bg: { n: 'רקע', d: { c: '#FACC15', p: 40, r: 30, o: 100 } }
 };
-const FX_CTRL = { z: ['עומק', 5, 100], c: ['צבע'], d: ['מרחק', 0, 100], a: ['כיוון', -180, 180], b: ['טשטוש', 0, 100], o: ['עוצמה', 0, 100], t: ['עובי', 1, 100], p: ['ריווח', 0, 100], r: ['עיגול פינות', 0, 100] };
+const FX_CTRL = { z: ['עומק', 5, 100], c: ['צבע'], c2: ['צבע חיצוני'], d: ['מרחק', 0, 100], a: ['כיוון', -180, 180], b: ['טשטוש', 0, 100], o: ['עוצמה', 0, 100], t: ['עובי', 1, 100], p: ['ריווח', 0, 100], r: ['עיגול פינות', 0, 100] };
 function hexA(c, a) { const m = /^#?([0-9a-f]{6})$/i.exec(c || ''); if (!m) return c; const n = parseInt(m[1], 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${Math.max(0, Math.min(1, a))})`; }
 function fxOf(e) {
   const k = e.fx && FX[e.fx.k] ? e.fx.k : 'none', v = { ...FX[k].d, ...(e.fx || {}) }, u = e.size / 100;
@@ -4618,13 +4637,16 @@ function fxOf(e) {
   if (k === 'glow') { o.blur = v.b * u * 0.6; o.col = hexA(v.c || e.color, v.o / 100); }
   if (k === 'echo') { o.c1 = hexA(v.c, 0.5); o.c2 = hexA(v.c, 0.25); }
   if (k === 'd3') { const a = v.a * Math.PI / 180, depth = v.z * u * 0.3, n = Math.max(3, Math.min(48, Math.ceil(depth / Math.max(0.4, e.size * 0.01)))); o.n = n; o.depth = depth; o.dx = Math.cos(a) * depth / n; o.dy = Math.sin(a) * depth / n; const m = (mkShade(normHex(v.c) || e.color, v.c ? 0 : lum(e.color) > 0.35 ? -0.42 : 0.38).match(/\d+/g) || [80, 80, 80]).map(Number); o.cols = Array.from({ length: n }, (_, i) => { const k = 1 - 0.28 * i / n; return `rgb(${m[0] * k | 0},${m[1] * k | 0},${m[2] * k | 0})`; }); o.sh = 'rgba(0,0,0,.28)'; }
+  if (k === 'long') { const a = v.a * Math.PI / 180, depth = v.z * u * 0.6, n = Math.max(4, Math.min(80, Math.ceil(depth / Math.max(0.5, e.size * 0.012)))); o.n = n; o.depth = depth; o.dx = Math.cos(a) * depth / n; o.dy = Math.sin(a) * depth / n; o.cols = Array.from({ length: n }, (_, i) => hexA(v.c, v.o / 100 * (1 - i / n) * 0.5)); }
+  if (k === 'emboss') { o.e = Math.max(0.6, e.size * 0.025); o.hi = `rgba(255,255,255,${v.o / 100})`; o.lo = `rgba(0,0,0,${v.o / 100 * 0.55})`; }
+  if (k === 'double') { o.sw = Math.max(0.5, v.t * u * 0.1); o.c2 = v.c2; }
   if (k === 'hollow') o.sw = Math.max(0.5, v.t * u * 0.08);
   if (k === 'outline') o.sw = Math.max(0.5, v.t * u * 0.12);
   if (k === 'bg') { o.pad = v.p * u * 0.6; o.rad = v.r * u * 0.6; o.col = hexA(v.c, v.o / 100); }
   return o;
 }
 /* כמה מקום האפקט תופס מחוץ לטקסט (לעיקול ולמסגרת) */
-function fxPad(e) { const f = fxOf(e); return f.k === 'bg' ? f.pad : f.k === 'glow' ? f.blur * 2 : f.blur != null ? Math.hypot(f.dx || 0, f.dy || 0) + f.blur * 1.5 : f.k === 'echo' ? Math.hypot(f.dx, f.dy) * 2 : f.k === 'd3' ? f.depth * 1.6 : (f.sw || 0); }
+function fxPad(e) { const f = fxOf(e); return f.k === 'bg' ? f.pad : f.k === 'glow' ? f.blur * 2 : f.blur != null ? Math.hypot(f.dx || 0, f.dy || 0) + f.blur * 1.5 : f.k === 'echo' ? Math.hypot(f.dx, f.dy) * 2 : f.k === 'd3' || f.k === 'long' ? f.depth * 1.6 : f.k === 'double' ? f.sw * 3 : f.k === 'emboss' ? f.e * 2 : (f.sw || 0); }
 function textCss(e, s) {
   s.letterSpacing = e.ls ? e.size * e.ls / 100 + 'px' : '';
   s.lineHeight = e.lh || LH;
@@ -4634,9 +4656,36 @@ function textCss(e, s) {
   else if (f.k === 'glow') s.textShadow = `0 0 ${f.blur}px ${f.col}, 0 0 ${f.blur * 2}px ${f.col}`;
   else if (f.k === 'echo') s.textShadow = `${f.dx}px ${f.dy}px 0 ${f.c1}, ${f.dx * 2}px ${f.dy * 2}px 0 ${f.c2}`;
   else if (f.k === 'd3') s.textShadow = f.cols.map((c, i) => `${r1(f.dx * (i + 1) * 100) / 100}px ${r1(f.dy * (i + 1) * 100) / 100}px 0 ${c}`).join(', ') + `, ${r1(f.dx * f.n * 1.2)}px ${r1(f.dy * f.n * 1.2)}px ${r1(f.depth * 0.9)}px ${f.sh}`;
+  else if (f.k === 'long') s.textShadow = f.cols.map((c, i) => `${r1(f.dx * (i + 1) * 100) / 100}px ${r1(f.dy * (i + 1) * 100) / 100}px 0 ${c}`).join(', ');
+  else if (f.k === 'emboss') s.textShadow = `${-f.e}px ${-f.e}px 0 ${f.hi}, ${f.e}px ${f.e}px ${f.e}px ${f.lo}`;
+  else if (f.k === 'double') { s.webkitTextStroke = `${f.sw * 2}px ${f.v.c}`; s.paintOrder = 'stroke fill'; s.textShadow = ringShadow(f.sw * 2, f.c2); }
   else if (f.k === 'hollow') { s.color = 'transparent'; s.webkitTextStroke = `${f.sw}px ${e.color}`; }
   else if (f.k === 'outline') { s.webkitTextStroke = `${f.sw * 2}px ${f.v.c}`; s.paintOrder = 'stroke fill'; }
   else if (f.k === 'bg') { s.background = f.col; s.borderRadius = f.rad + 'px'; s.boxShadow = `0 0 0 ${f.pad}px ${f.col}`; }
+}
+/* טבעת צל קשיח סביב האותיות (לקו הכפול) */
+function ringShadow(r, c) { const n = 16; return Array.from({ length: n }, (_, i) => { const a = i / n * Math.PI * 2; return `${r1(Math.cos(a) * r * 100) / 100}px ${r1(Math.sin(a) * r * 100) / 100}px 0 ${c}`; }).join(', '); }
+/* מילוי טקסט במעבר צבע: { s: [צבעים], a: זווית } */
+const TGRADS = [
+  ['זהב', { s: ['#8A6A1F', '#F7E08A', '#B8862B', '#FFF3B0', '#9C7425'], a: 180 }],
+  ['כרום', { s: ['#5D6470', '#F4F6F8', '#8A929C', '#FFFFFF', '#5D6470'], a: 180 }],
+  ['שקיעה', { s: ['#F59E0B', '#EC4899', '#7C3AED'], a: 90 }],
+  ['אוקיינוס', { s: ['#06B6D4', '#2563EB'], a: 135 }],
+  ['יער', { s: ['#A3E635', '#15803D'], a: 180 }],
+  ['פסטל', { s: ['#F9A8D4', '#A5B4FC'], a: 90 }],
+  ['אש', { s: ['#FDE047', '#F97316', '#DC2626'], a: 180 }],
+  ['נחושת', { s: ['#7C2D12', '#F0A36B', '#9A3412'], a: 180 }],
+  ['ניאון', { s: ['#22D3EE', '#A855F7', '#F472B6'], a: 90 }],
+  ['מנטה', { s: ['#99F6E4', '#0D9488'], a: 135 }],
+  ['לילה', { s: ['#1E3A8A', '#9333EA'], a: 90 }],
+  ['קשת', { s: ['#EF4444', '#F59E0B', '#22C55E', '#3B82F6', '#A855F7'], a: 90 }]
+];
+const gfOn = (e) => !!(e && e.gf && Array.isArray(e.gf.s) && e.gf.s.length > 1 && !e.imgFill);
+const gfCss = (g) => `linear-gradient(${g.a ?? 90}deg, ${g.s.join(', ')})`;
+function gfCanvas(ctx, g, x, y, w, h) {
+  const a = (g.a ?? 90) * Math.PI / 180, dx = Math.sin(a), dy = -Math.cos(a), len = Math.abs(w * dx) + Math.abs(h * dy), cx = x + w / 2, cy = y + h / 2;
+  const gr = ctx.createLinearGradient(cx - dx * len / 2, cy - dy * len / 2, cx + dx * len / 2, cy + dy * len / 2);
+  g.s.forEach((c, i) => gr.addColorStop(i / (g.s.length - 1), c)); return gr;
 }
 /* ציור הטקסט לקנבס עם האפקטים */
 function paintText(ctx, e, lines, x0, y0, w) {
@@ -4656,11 +4705,16 @@ function paintText(ctx, e, lines, x0, y0, w) {
   ctx.lineJoin = 'round'; ctx.miterLimit = 2;
   if (f.k === 'echo') { ctx.fillStyle = f.c2; each((t, x, y) => ctx.fillText(t, x + f.dx * 2, y + f.dy * 2)); ctx.fillStyle = f.c1; each((t, x, y) => ctx.fillText(t, x + f.dx, y + f.dy)); }
   if (f.k === 'd3') { shadow(f.sh, f.dx * f.n * 0.2, f.dy * f.n * 0.2, f.depth * 0.9); ctx.fillStyle = f.cols[f.n - 1]; each((t, x, y) => ctx.fillText(t, x + f.dx * f.n, y + f.dy * f.n)); noShadow(); for (let i = f.n - 1; i >= 1; i--) { ctx.fillStyle = f.cols[i - 1]; each((t, x, y) => ctx.fillText(t, x + f.dx * i, y + f.dy * i)); } }
+  if (f.k === 'long') for (let i = f.n; i >= 1; i--) { ctx.fillStyle = f.cols[i - 1]; each((t, x, y) => ctx.fillText(t, x + f.dx * i, y + f.dy * i)); }
+  if (f.k === 'emboss') { ctx.fillStyle = f.hi; each((t, x, y) => ctx.fillText(t, x - f.e, y - f.e)); shadow(f.lo, f.e, f.e, f.e); ctx.fillStyle = f.lo; each((t, x, y) => ctx.fillText(t, x + f.e, y + f.e)); noShadow(); }
+  if (f.k === 'double') { ctx.strokeStyle = f.c2; ctx.lineWidth = f.sw * 6; each((t, x, y) => ctx.strokeText(t, x, y)); ctx.strokeStyle = f.v.c; ctx.lineWidth = f.sw * 2; each((t, x, y) => ctx.strokeText(t, x, y)); }
   if (f.k === 'outline') { ctx.strokeStyle = f.v.c; ctx.lineWidth = f.sw * 2; each((t, x, y) => ctx.strokeText(t, x, y)); }
   if (f.k === 'shadow' || f.k === 'lift') shadow(f.col, f.dx, f.dy, f.blur);
-  if (f.k === 'glow') { shadow(f.col, 0, 0, f.blur * 2); ctx.fillStyle = e.color; each((t, x, y) => ctx.fillText(t, x, y)); shadow(f.col, 0, 0, f.blur); }
+  const fill = gfOn(e) ? gfCanvas(ctx, e.gf, x0, y0, w, lines.length * L) : e.color;
+  if (f.k === 'glow') { shadow(f.col, 0, 0, f.blur * 2); ctx.fillStyle = fill; each((t, x, y) => ctx.fillText(t, x, y)); shadow(f.col, 0, 0, f.blur); }
   if (f.k === 'hollow') { ctx.strokeStyle = e.color; ctx.lineWidth = f.sw; each((t, x, y) => ctx.strokeText(t, x, y)); }
-  else { ctx.fillStyle = e.color; each((t, x, y) => ctx.fillText(t, x, y)); }
+  else if (gfOn(e) && f.blur != null) { ctx.fillStyle = e.color; each((t, x, y) => ctx.fillText(t, x, y)); noShadow(); ctx.fillStyle = fill; each((t, x, y) => ctx.fillText(t, x, y)); }
+  else { ctx.fillStyle = fill; each((t, x, y) => ctx.fillText(t, x, y)); }
   noShadow();
   if (e.ul) {
     const th = Math.max(1, e.size * 0.06); ctx.fillStyle = e.color;
@@ -4731,18 +4785,61 @@ function combosHtml() {
   }).join('')}</div>`;
 }
 
+/* סגנונות כיתוב מוכנים: צבע, מעבר צבע ואפקט בלחיצה אחת */
+const G = (n) => TGRADS.find((g) => g[0] === n)[1];
+const TSTYLES = [
+  ['זהב', { color: '#B8862B', gf: G('זהב'), fx: { k: 'lift', o: 40 } }],
+  ['זהב תלת מימד', { color: '#B8862B', gf: G('זהב'), fx: { k: 'd3', c: '#6B4E12', z: 35, a: 60 } }],
+  ['כרום', { color: '#8A929C', gf: G('כרום'), fx: { k: 'shadow', c: '#000000', d: 20, a: 60, b: 15, o: 45 } }],
+  ['ניאון ורוד', { color: '#FFE4F3', gf: null, fx: { k: 'glow', c: '#FF2E97', b: 55, o: 95 } }],
+  ['ניאון כחול', { color: '#E0F7FF', gf: null, fx: { k: 'glow', c: '#00C2FF', b: 55, o: 95 } }],
+  ['רטרו', { color: '#FFD23F', gf: null, fx: { k: 'd3', c: '#E4572E', z: 55, a: 45 } }],
+  ['שקיעה', { color: '#EC4899', gf: G('שקיעה'), fx: { k: 'lift', o: 35 } }],
+  ['אוקיינוס', { color: '#2563EB', gf: G('אוקיינוס'), fx: { k: 'outline', c: '#FFFFFF', t: 30 } }],
+  ['מדבקה', { color: '#E4572E', gf: null, fx: { k: 'double', c: '#FFFFFF', c2: '#1F2933', t: 35 } }],
+  ['קומיקס', { color: '#F97316', gf: G('אש'), fx: { k: 'outline', c: '#1F2933', t: 45 } }],
+  ['צל ארוך', { color: '#FFFFFF', gf: null, fx: { k: 'long', c: '#000000', z: 80, a: 45, o: 35 } }],
+  ['מוטבע', { color: '#9AA3AD', gf: null, fx: { k: 'emboss', o: 70 } }],
+  ['קשת', { color: '#22C55E', gf: G('קשת'), fx: { k: 'shadow', c: '#000000', d: 15, a: 60, b: 10, o: 30 } }],
+  ['יער', { color: '#15803D', gf: G('יער'), fx: { k: 'd3', c: '#14532D', z: 30, a: 50 } }],
+  ['פסטל', { color: '#C4B5FD', gf: G('פסטל'), fx: { k: 'double', c: '#FFFFFF', c2: '#A78BFA', t: 25 } }],
+  ['נחושת', { color: '#C2703D', gf: G('נחושת'), fx: { k: 'emboss', o: 55 } }],
+  ['לילה', { color: '#6D28D9', gf: G('לילה'), fx: { k: 'glow', c: '#A78BFA', b: 40, o: 70 } }],
+  ['הד צבעוני', { color: '#7C3AED', gf: null, fx: { k: 'echo', c: '#F2A541', d: 35, a: 45 } }]
+];
+function tsPreview(st, word) {
+  const t = { size: 26, color: st.color, fx: st.fx, gf: st.gf }, s = {}; textCss(t, s);
+  const css = Object.entries(s).filter(([, v]) => v).map(([p, v]) => p.replace(/[A-Z]/g, (m) => '-' + m.toLowerCase()).replace(/^webkit/, '-webkit') + ':' + v).join(';');
+  const g = gfOn(t) && st.fx.k !== 'hollow';
+  return `<span class="tsp${g ? ' gtx' : ''}"${g ? ` data-gt="${esc(word)}"` : ''} style="font-family:Rubik,sans-serif;${css};${g ? `--g:${gfCss(st.gf)};color:${st.gf.s[Math.floor(st.gf.s.length / 2)]}` : ''}">${esc(word)}</span>`;
+}
+function textStylesHtml(e) {
+  const w = (String(e.text).trim().split(/\s+/)[0] || 'אב').slice(0, 5);
+  return `<h3>סגנונות כיתוב</h3><p class="note" style="margin-top:0">לחיצה מחילה צבע, מעבר צבע ואפקט. אחר כך אפשר לכוונן הכול למטה.</p><div class="tsgrid">${TSTYLES.map(([n, st], i) => `<button data-act="tStyle" data-arg="${i}" aria-label="סגנון כיתוב: ${esc(n)}">${tsPreview(st, w)}<span>${esc(n)}</span></button>`).join('')}</div>`;
+}
+function gradHtml(e) {
+  const on = gfOn(e), g = on ? e.gf : null;
+  let h = `<h3>מילוי האותיות</h3><div class="row"><button class="btn sm" data-act="gfOff" aria-pressed="${!on}">צבע אחיד</button><button class="btn sm" data-act="gfOn" aria-pressed="${on}">מעבר צבע</button></div>`;
+  if (e.imgFill) return h + '<p class="note">יש בטקסט תמונה בתוך האותיות. מעבר צבע לא יוצג כל עוד התמונה שם.</p>';
+  if (!on) return h;
+  h += `<div class="gsw">${TGRADS.map(([n, x], i) => `<button style="background:${gfCss({ ...x, a: 90 })}" data-act="gfPick" data-arg="${i}" aria-label="מעבר צבע: ${esc(n)}" title="${esc(n)}"></button>`).join('')}</div>`;
+  h += `<div class="row" style="flex-wrap:wrap;gap:6px">${g.s.map((c, i) => `<input type="color" class="field" style="padding:2px;flex:0 0 44px" value="${esc(c)}" data-in="gfC" data-arg="${i}" aria-label="צבע ${i + 1} במעבר">`).join('')}${g.s.length < 5 ? '<button class="btn sm" data-act="gfAdd" aria-label="הוספת צבע">+</button>' : ''}${g.s.length > 2 ? '<button class="btn sm" data-act="gfDel" aria-label="הסרת הצבע האחרון">−</button>' : ''}</div>`;
+  h += `<label class="lbl" for="gfa">כיוון: <span>${g.a ?? 90}°</span></label><input id="gfa" type="range" min="0" max="360" step="5" value="${g.a ?? 90}" data-in="gfA">`;
+  return h;
+}
 /* חלונית: ריווח, אפקטים ועיקול לטקסט הנבחר */
 function textFxProps(e) {
   const rng = (id, label, act, min, max, step, val, unit, arg) => `<label class="lbl" for="${id}">${label}: <span>${Math.round(val * 100) / 100}${unit || ''}</span></label><input id="${id}" type="range" min="${min}" max="${max}" step="${step}" value="${val}" data-in="${act}"${arg ? ` data-arg="${arg}"` : ''}>`;
   const f = fxOf(e);
   const prevStyle = (k) => { const s = {}; textCss({ size: 24, color: '#1F2933', fx: { k } }, s); return Object.entries(s).filter(([, v]) => v).map(([p, v]) => p.replace(/[A-Z]/g, (m) => '-' + m.toLowerCase()).replace(/^webkit/, '-webkit') + ':' + v).join(';'); };
-  let h = `<h3>ריווח</h3>${rng('pls', 'בין אותיות', 'tls', -10, 60, 1, e.ls || 0)}${rng('plh', 'בין שורות', 'tlh', 0.8, 2.5, 0.05, e.lh || LH)}
+  let h = textStylesHtml(e) + gradHtml(e) + `<h3>ריווח</h3>${rng('pls', 'בין אותיות', 'tls', -10, 60, 1, e.ls || 0)}${rng('plh', 'בין שורות', 'tlh', 0.8, 2.5, 0.05, e.lh || LH)}
     <h3>אפקטים</h3><div class="fxgrid">${Object.entries(FX).map(([k, v]) => `<button data-act="fxSet" data-arg="${k}" aria-pressed="${f.k === k}"><span style="font-family:Rubik,sans-serif;font-weight:800;font-size:24px;line-height:1.2;color:#1F2933;${prevStyle(k)}">אב</span>${v.n}</button>`).join('')}</div>`;
   if (f.k !== 'none') {
     h += '<div class="fxctl">';
     for (const p of Object.keys(FX[f.k].d)) {
       const [lab, min, max] = FX_CTRL[p];
       if (p === 'c') h += `<label class="lbl" for="fxc">${lab}</label><input id="fxc" type="color" class="field" style="padding:2px" value="${/^#[0-9a-f]{6}$/i.test(f.v.c || '') ? f.v.c : e.color}" data-in="fxP" data-arg="c">`;
+      else if (p === 'c2') h += `<label class="lbl" for="fxc2">${lab}</label><input id="fxc2" type="color" class="field" style="padding:2px" value="${/^#[0-9a-f]{6}$/i.test(f.v.c2 || '') ? f.v.c2 : '#1F2933'}" data-in="fxP" data-arg="c2">`;
       else h += rng('fx' + p, lab, 'fxP', min, max, 1, f.v[p], p === 'a' ? '°' : '', p);
     }
     h += '</div>';
@@ -7389,8 +7486,8 @@ const GUIDES = [
     s: ['לשונית <b>טקסט</b> ← <b>הוספת כותרת</b>, <b>כותרת משנה</b> או <b>גוף טקסט</b>.', 'עריכת המילים: לחיצה כפולה על הטקסט (או Enter). בטלפון: <b>עריכה</b> בסרגל העליון.', 'גודל, צבע, מודגש ויישור: בסרגל שמופיע כשהטקסט נבחר, או ב<b>עריכה</b> ← חלונית המאפיינים.', 'מסיימים בלחיצה מחוץ לטקסט או Esc.'], show: { tab: 'text' } },
   { id: 'fonts', c: 'text', t: 'החלפת גופן', k: 'גופן פונט font כתב', d: 'מגוון גופנים בעברית ובאנגלית, וגם הגופנים שמותקנים אצלכם במחשב.',
     s: ['בוחרים טקסט.', 'לוחצים על שם הגופן: בחלונית המאפיינים, או בסרגל העליון בטלפון.', 'נפתחת לשונית <b>גופנים</b>. לחיצה על גופן מחילה אותו מיד.', 'לגופנים שבמחשב: <b>טעינת כל הגופנים שבמחשב</b> (הדפדפן יבקש אישור פעם אחת).'], show: { tab: 'fonts' } },
-  { id: 'textfx', c: 'text', t: 'אפקטים, עיקול ותמונה בתוך האותיות', k: 'צל קו מתאר אפקט עיקול מעוקל קשת תמונה באותיות', d: 'הופכים טקסט רגיל לכותרת בולטת.',
-    s: ['בוחרים טקסט ולוחצים <b>עריכה</b> (או <b>עוד</b> בטלפון).', 'באזור <b>אפקטים</b>: צל, קו מתאר, הדגשה ועוד.', 'באזור <b>עיקול</b>: גוררים את המחוון כדי לכופף את הטקסט לקשת.', '<b>תמונה בתוך האותיות</b>: ממלא את האותיות בתמונה מהמחשב או מהעיצוב.'] },
+  { id: 'textfx', c: 'text', t: 'סגנונות כיתוב, מעבר צבע ואפקטים', k: 'סגנון כיתוב סגנונות זהב כרום ניאון רטרו מתכתי מעבר צבע גרדיאנט gradient צל קו מתאר כפול מוטבע צל ארוך תלת מימד אפקט עיקול מעוקל קשת תמונה באותיות text effect', d: 'הופכים טקסט רגיל לכותרת בולטת: זהב, כרום, ניאון, תלת מימד ועוד בלחיצה אחת.',
+    s: ['בוחרים טקסט ולוחצים <b>עריכה</b> (או <b>עוד</b> בטלפון).', 'ב<b>סגנונות כיתוב</b> לוחצים על סגנון, למשל זהב, כרום, ניאון או רטרו. הסגנון מוחל מיד, ו-Ctrl+Z מבטל.', 'ב<b>מילוי האותיות</b> בוחרים <b>מעבר צבע</b>: מעבר מוכן, או צבעים וכיוון משלכם.', 'באזור <b>אפקטים</b>: צל, קו מתאר, קו כפול, תלת מימד, צל ארוך, מוטבע ועוד.', 'באזור <b>עיקול</b>: גוררים את המחוון כדי לכופף את הטקסט לקשת.', '<b>תמונה בתוך האותיות</b>: ממלא את האותיות בתמונה מהמחשב או מהעיצוב.'] },
   { id: 'combos', c: 'text', t: 'שילובי כותרות מוכנים', k: 'שילוב כותרות צירוף מעוצב מבצע', d: 'צירופי כותרת וכותרת משנה שכבר מעוצבים יחד, מוכנים להחלפת מילים.',
     s: ['לשונית <b>טקסט</b> ← גוללים ל<b>שילובי כותרות</b>.', 'לחיצה מוסיפה את השילוב לדף.', 'לחיצה כפולה על כל שורה כדי להחליף את המילים.'], show: { tab: 'text' } },
   { id: 'spell', c: 'text', t: 'בדיקת איות', k: 'איות שגיאות כתיב', d: 'בודק את כל הטקסטים בעיצוב ומציע תיקונים.',
@@ -8027,7 +8124,7 @@ async function plHome() {
 }
 
 /* ---------- גרסה ועדכונים ---------- */
-const APP_VERSION = '1.50.4';
+const APP_VERSION = '1.51.0';
 const verNum = (v) => String(v).split('.').map((x) => +x || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 const UPD = { ver: null, files: null, dismissed: null, last: 0 };
