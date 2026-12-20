@@ -67,7 +67,7 @@
     return;
   }
   const standalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
-  act.innerHTML = '<label class="mok"><input type="checkbox" id="mok"' + (sessionStorage.getItem('canvas:mok') === '1' ? ' checked' : '') + '><span>אשמח לקבל במייל עדכונים על כלים חדשים בעלה סטודיו. אפשר להסיר בכל עת.</span></label>'
+  act.innerHTML = '<label class="mok"><input type="checkbox" id="mok"' + (sessionStorage.getItem('canvas:mok') === '1' ? ' checked' : '') + '><span>אשמח לקבל במייל עדכונים על כלים חדשים בעלה סטודיו. אפשר להסיר בכל עת.<br><b>אנחנו שולחים רק עדכונים על האפליקציה, בלי פרסומות אחרות.</b></span></label>'
     + '<p class="cta">כניסה מהירה עם חשבון Google, בלחיצה אחת:</p><div id="gbtn"></div><p id="err" class="muted" role="alert"></p>'
     + '<p class="muted" style="margin-top:10px">' + (isIOS && standalone ? 'באפליקציה המותקנת באייפון, אם הכפתור לא מגיב:' : 'החלון של Google לא נפתח?') + '</p><button class="btn ghost" id="gred">כניסה בדרך חלופית</button>';
   $('#mok').onchange = (e) => sessionStorage.setItem('canvas:mok', e.target.checked ? '1' : '0');
