@@ -652,7 +652,7 @@ body.a-cursor,body.a-cursor *{cursor:url("data:image/svg+xml,%3Csvg xmlns='http:
 <body>
 <div id="mok" role="dialog" aria-label="עדכונים במייל"><p>📬 <b>רוצה לשמוע ראשון על כלים חדשים?</b><br>נשלח לך מייל מדי פעם כשנוסף משהו חדש לעלה סטודיו. אפשר להסיר בכל עת.</p><div class="mbtns"><button class="btn primary sm" data-act="mailYes">כן, אשמח</button><button class="btn sm" data-act="mailNo">לא, תודה</button><button class="updx" data-act="mailLater" aria-label="אחר כך" title="אחר כך"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div></div>
 <div id="upd" role="status" aria-live="polite"><span class="dot"></span><span>גרסה חדשה של עלה סטודיו מוכנה: <b id="updVer"></b></span><button class="btn primary sm" data-act="applyUpdate">רענון</button><button class="btn sm" data-act="laterUpdate">אחר כך</button><button class="updx" data-act="laterUpdate" aria-label="סגירה" title="סגירה"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-<div id="home" role="region" aria-label="דף הבית">
+<div id="home" class="on" role="region" aria-label="דף הבית">
   <nav id="hrail" aria-label="ניווט בדף הבית">
     <button class="hptog" data-act="hRail" aria-expanded="false" title="פתיחת התפריט המלא"><svg class="i" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span class="hpl">תפריט</span></button>
     <button class="hl logo" data-act="hGo" data-arg="hTop" title="לראש דף הבית" aria-label="עלה סטודיו, לראש דף הבית"><img src="icons/logo-mark.png" alt="" class="lmark"><span class="lname">עלה סטודיו</span></button>
@@ -8161,7 +8161,7 @@ async function plHome() {
 }
 
 /* ---------- גרסה ועדכונים ---------- */
-const APP_VERSION = '1.52.0';
+const APP_VERSION = '1.52.1';
 const verNum = (v) => String(v).split('.').map((x) => +x || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 const UPD = { ver: null, files: null, dismissed: null, last: 0 };
@@ -8193,6 +8193,8 @@ window.addEventListener('focus', () => checkUpdate());
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
 
 (async function init() {
+  /* דף הבית מוצג מיד בטעינה, כדי שהעורך לא יבזיק לפניו */
+  S.home = true; $('#hQuick').innerHTML = quickHtml(); $('#hCats').innerHTML = catsHtml();
   S.defaultFont = localStorage.getItem('mishtach:defFont') || 'Heebo';
   S.propsOpen = localStorage.getItem('mishtach:props') !== '0';
   S.strip = true; S.grid = false; S.notesOpen = false;

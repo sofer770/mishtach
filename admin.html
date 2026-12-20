@@ -48,6 +48,7 @@
   .inp{width:100%;border:1px solid #D2D6DC;border-radius:12px;padding:10px 12px;font:15px Heebo,sans-serif;background:#fff}
   .btn{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:12px;padding:10px 16px;font:700 14.5px Heebo,sans-serif;cursor:pointer;background:var(--g);color:#fff}
   .btn.ghost{background:#fff;border:1px solid #D2D6DC;color:var(--ink)}
+  .btn.ghost[aria-pressed="true"]{background:#E8F3EC;border-color:#2F7D4F;color:#1F5A37;font-weight:700}
   .btn.sec{background:var(--gl);color:var(--gd)}
   .btn.bad{background:#FEF0F0;color:var(--bad)}
   .btns{display:flex;flex-wrap:wrap;gap:8px}
@@ -216,7 +217,7 @@
       <p class="muted small" style="margin:4px 0 0">קישור לתמונה שכבר נמצאת באינטרנט, למשל תמונה מהאתר שלך.</p>
       <div class="two" style="gap:10px"><div><label class="f" for="mbtn">טקסט הכפתור</label><input id="mbtn" class="inp" data-m="btn" value="${esc(c.btn)}"></div><div><label class="f" for="murl">קישור הכפתור</label><input id="murl" class="inp" dir="ltr" data-m="url" value="${esc(c.url)}"></div></div>
       <div class="f">נמענים <span class="muted small" id="mcnt"></span></div>
-      <div class="btns">${[['all', 'כל המסכימים'], ['new', 'חדשים'], ['act', 'פעילים'], ['none', 'ניקוי']].map(([k, l]) => `<button class="btn ghost" data-rsel="${k}">${l}</button>`).join('')}</div>
+      <div class="btns">${[['all', 'כל המסכימים'], ['new', 'חדשים'], ['act', 'פעילים'], ['none', 'ניקוי']].map(([k, l]) => `<button class="btn ghost" data-rsel="${k}" aria-pressed="${k === 'all' && yes.length ? 'true' : 'false'}">${l}</button>`).join('')}</div>
       <div class="rlist">${yes.length ? yes.map((u) => `<label class="${got.has(u.email) ? 'done' : ''}"><input type="checkbox" data-r="${esc(u.email)}" data-n="${esc(u.name || '')}" data-st="${u.st}" ${got.has(u.email) ? 'disabled' : 'checked'}><span dir="ltr">${esc(u.email)}</span><span>${esc(u.name || '')}</span>${got.has(u.email) ? '<span class="tag act" style="margin-inline-start:auto">נשלח</span>' : ''}</label>`).join('') : '<p class="muted small">עדיין אף אחד לא אישר לקבל עדכונים.</p>'}</div>
       <div class="btns" style="margin-top:12px"><button class="btn sec" id="mtest">שליחת מייל ניסיון אליי</button><button class="btn" id="msend">שליחה</button><button class="btn ghost" id="mnew">עדכון חדש</button></div>
       <p class="muted small" id="mres" role="status"></p>
@@ -234,7 +235,14 @@
     const cnt = () => { $('#mcnt').textContent = '(' + $$('[data-r]:checked').length + ' נבחרו)'; $('#msend').textContent = 'שליחה ל-' + $$('[data-r]:checked').length + ' נמענים'; };
     let tm = 0; $$('[data-m]').forEach((el) => { el.oninput = () => { clearTimeout(tm); tm = setTimeout(prev, 250); }; }); $('#mad').onchange = prev;
     $$('[data-r]').forEach((el) => { el.onchange = cnt; });
-    $$('[data-rsel]').forEach((b) => { b.onclick = () => { const k = b.dataset.rsel; $$('[data-r]:not(:disabled)').forEach((el) => { el.checked = k === 'all' || (k !== 'none' && el.dataset.st === k); }); cnt(); }; });
+    $$('[data-rsel]').forEach((b) => { b.onclick = () => {
+      const k = b.dataset.rsel, box = $$('[data-r]:not(:disabled)');
+      $$('[data-rsel]').forEach((x) => x.setAttribute('aria-pressed', x === b && k !== 'none' ? 'true' : 'false'));
+      if (!box.length) { toast($$('[data-r]').length ? 'כל המסכימים כבר קיבלו את העדכון הזה' : 'עדיין אין נמענים: אף אחד לא אישר לקבל עדכונים'); return; }
+      box.forEach((el) => { el.checked = k === 'all' || (k !== 'none' && el.dataset.st === k); }); cnt();
+      const n = box.filter((el) => el.checked).length;
+      toast(k === 'none' ? 'הבחירה נוקתה' : n ? 'נבחרו ' + n + ' נמענים' : 'אין נמענים ב' + (k === 'new' ? 'קבוצת החדשים' : 'קבוצת הפעילים'));
+    }; });
     prev(); cnt();
     const post = (body) => fetch(CFG.STATS_URL, { method: 'POST', body: JSON.stringify({ action: 'mail', user: c.u, pass: c.p, ...body }) }).then((x) => x.json());
     const check = (d) => { if (!d.subject.trim() || !d.body.trim()) { toast('צריך נושא ותוכן'); return false; } return true; };
