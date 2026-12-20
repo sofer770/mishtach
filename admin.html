@@ -181,7 +181,11 @@
   /* ---------- עדכון לנרשמים במייל ---------- */
   const SITE = location.origin + location.pathname.replace(/admin\.html$/, '');
   const DRAFT0 = () => ({ id: 'c' + Date.now().toString(36), subject: 'חדש בעלה סטודיו', ad: true, title: 'הוספנו כלים חדשים 🎉', body: 'שלום {שם},\n\nרצינו לספר לך שהוספנו לעלה סטודיו כלי חדש:\n\nכאן כותבים מה הכלי עושה ולמה הוא שימושי.\n\nמוזמנים לנסות ולספר לנו מה דעתכם!', img: '', btn: 'לנסות עכשיו', url: SITE });
-  const draft = () => { const d = CV.st.get('mailDraft', null); return d && d.id ? d : DRAFT0(); };
+  const INV0 = () => ({ id: 'invite', invite: true, subject: 'רוצים לקבל עדכונים מעלה סטודיו?', ad: false, title: 'שלום {שם}, תודה שנרשמת לעלה סטודיו 🌿', body: 'רצינו לשאול אם תרצו לקבל מאיתנו מדי פעם מייל קצר, כשנוסיף לאפליקציה כלים חדשים.\n\nאם כן, מספיק ללחוץ על הכפתור הירוק למטה.\n\nזו פנייה חד-פעמית: אם לא תלחצו, לא יישלחו אליכם מיילים נוספים.', img: '', btn: 'כן, אשמח לקבל עדכונים', url: SITE });
+  /* שני סוגי מייל: עדכון למי שאישר, ובקשת הסכמה חד-פעמית למי שעוד לא ענה */
+  const mode = () => (CV.st.get('mailMode', 'upd') === 'inv' ? 'inv' : 'upd');
+  const dkey = () => (mode() === 'inv' ? 'mailInvite' : 'mailDraft');
+  const draft = () => { const d = CV.st.get(dkey(), null); if (mode() === 'inv') return Object.assign(INV0(), d || {}, { id: 'invite', invite: true }); return d && d.id && !d.invite ? d : DRAFT0(); };
   function mailHtml(c, name) {
     const first = String(name || '').trim().split(/\s+/)[0] || '';
     const fill = (t) => esc(t).replace(/\s*\{שם\}/g, first ? ' ' + esc(first) : '').replace(/^ /, '').replace(/\*\*([^*\n]+?)\*\*/g, '<b>$1</b>');
@@ -190,8 +194,11 @@
       + '<div style="text-align:center;padding:8px 0 18px"><img src="' + SITE + 'icons/logo-mark.png" width="64" height="64" alt="" style="border-radius:16px"><div style="font-size:22px;font-weight:bold;color:#174A37;margin-top:6px">עלה סטודיו</div><div style="font-size:14px;color:#2F8A68">עיצוב גרפי אישי</div></div>'
       + '<div style="background:#fff;border-radius:16px;padding:26px 24px;text-align:right">' + (c.title ? '<h1 style="margin:0 0 16px;font-size:24px;line-height:1.35;color:#174A37">' + fill(c.title) + '</h1>' : '') + paras
       + (c.img ? '<img src="' + esc(c.img) + '" alt="" style="display:block;width:100%;height:auto;border-radius:12px;margin:6px 0 18px">' : '')
-      + '<div style="text-align:center;margin:10px 0 4px"><a href="' + esc(c.url || SITE) + '" target="_blank" style="display:inline-block;background:#2F8A68;color:#fff;text-decoration:none;font-weight:bold;font-size:17px;padding:13px 30px;border-radius:999px">' + esc(c.btn || 'לנסות עכשיו') + '</a></div></div>'
-      + '<p style="font-size:12px;line-height:1.6;color:#6B7280;text-align:center;margin:18px 8px 0">קיבלת את המייל הזה כי ביקשת לקבל עדכונים על עלה סטודיו.<br><a href="#" style="color:#6B7280">להסרה מרשימת העדכונים לחצו כאן</a></p></div></body></html>';
+      + (c.invite
+        ? '<div style="text-align:center;margin:14px 0 6px"><a href="#" style="display:inline-block;background:#2F8A68;color:#fff;text-decoration:none;font-weight:bold;font-size:19px;padding:16px 34px;border-radius:999px">' + esc(c.btn || 'כן, אשמח לקבל עדכונים') + '</a></div><p style="text-align:center;font-size:14px;margin:12px 0 0"><a href="' + esc(c.url || SITE) + '" target="_blank" style="color:#2F8A68">לפתיחת עלה סטודיו</a></p></div>'
+          + '<p style="font-size:12px;line-height:1.6;color:#6B7280;text-align:center;margin:18px 8px 0">קיבלת את המייל הזה כי נרשמת לעלה סטודיו. זו פנייה חד-פעמית: אם לא תאשרו, לא יישלחו אליכם מיילים נוספים.<br><a href="#" style="color:#6B7280">לא תודה, אל תשלחו לי מיילים</a></p></div></body></html>'
+        : '<div style="text-align:center;margin:10px 0 4px"><a href="' + esc(c.url || SITE) + '" target="_blank" style="display:inline-block;background:#2F8A68;color:#fff;text-decoration:none;font-weight:bold;font-size:17px;padding:13px 30px;border-radius:999px">' + esc(c.btn || 'לנסות עכשיו') + '</a></div></div>'
+          + '<p style="font-size:12px;line-height:1.6;color:#6B7280;text-align:center;margin:18px 8px 0">קיבלת את המייל הזה כי ביקשת לקבל עדכונים על עלה סטודיו.<br><a href="#" style="color:#6B7280">להסרה מרשימת העדכונים לחצו כאן</a></p></div></body></html>');
   }
   const fmtShort = (t) => { const d = new Date(+t); return fmtDot(CV.dayKey(d)) + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
   function mailSection(users, isRemote) {
@@ -204,9 +211,13 @@
       <li>בראש העורך בוחרים את הפונקציה <b>authorize</b> ולוחצים <b>הפעלה</b>. מאשרים את ההרשאות (Google תבקש אישור לשליחת מיילים מהחשבון שלך). אם מופיע "Google hasn't verified this app": לוחצים Advanced ואז Go to.</li>
       <li>פריסה ← ניהול פריסות ← סמל העיפרון ← גרסה: <b>גרסה חדשה</b> ← פריסה. הכתובת נשארת אותה כתובת.</li><li>חוזרים לכאן ולוחצים <b>↻ רענון</b>.</li></ol>
       <div class="btns" style="margin-top:10px"><button class="btn" id="gscopy2">העתקת הקוד החדש</button></div></div>`;
-    const c = draft(), camp = (M.campaigns || []).find((x) => x.id === c.id), got = new Set(camp ? camp.to.map((x) => x.toLowerCase()) : []);
+    const inv = mode() === 'inv', c = draft(), camp = (M.campaigns || []).find((x) => x.id === c.id), got = new Set(camp ? camp.to.map((x) => x.toLowerCase()) : []);
+    const waiting = users.filter((u) => u.mail !== true && u.mail !== false), list = inv ? waiting : yes, invOld = inv && ver < 4;
+    const invCamp = (M.campaigns || []).find((x) => x.id === 'invite'), invGot = new Set(invCamp ? invCamp.to.map((x) => x.toLowerCase()) : []), waitLeft = waiting.filter((u) => !invGot.has(u.email)).length;
     h += `<div class="kpis">${[[yes.length, 'הסכימו לקבל עדכונים'], [no.length, 'סירבו או הוסרו'], [none, 'עוד לא ענו'], [M.quota < 0 ? '?' : M.quota, 'מיילים שנותרו לשליחה היום']].map(([n, t]) => `<div class="kpi"><b>${n}</b><span>${t}</span></div>`).join('')}</div>
-    <p class="muted small">מייל נשלח רק למי שסימן שהוא מסכים לקבל עדכונים, בהרשמה או באפליקציה. בכל מייל יש קישור להסרה, ומי שלוחץ עליו לא יקבל יותר עדכונים. נרשמים ותיקים יתבקשו לאשר בפעם הבאה שייכנסו לאפליקציה.</p>
+    <div class="btns" style="margin:4px 0 10px">${[['upd', 'עדכון למי שאישר (' + yes.length + ')'], ['inv', 'בקשת הסכמה חד-פעמית (' + waitLeft + ')']].map(([k, l]) => `<button class="btn ghost" data-mmode="${k}" aria-pressed="${mode() === k}">${l}</button>`).join('')}</div>
+    ${inv ? '<p class="muted small">מייל אחד בלבד לנרשמים <b>שעוד לא ענו</b>, עם כפתור אישור גדול. מי שלוחץ עליו נכנס לרשימת המסכימים. מי שלא לוחץ לא יקבל מיילים נוספים. המערכת לא תשלח את המייל הזה פעמיים לאותו אדם, ולא תשלח אותו למי שכבר סירב. כדאי שהתוכן יהיה בקשה בלבד, בלי פרסום.</p>'
+      : '<p class="muted small">מייל נשלח רק למי שסימן שהוא מסכים לקבל עדכונים, בהרשמה, באפליקציה או בכפתור שבמייל בקשת ההסכמה. בכל מייל יש קישור להסרה, ומי שלוחץ עליו לא יקבל יותר עדכונים.</p>'}
     <div class="box"><div class="mgrid"><div>
       <label class="f" for="msub" style="margin-top:0">נושא המייל</label><input id="msub" class="inp" data-m="subject" value="${esc(c.subject)}">
       <label class="chk"><input type="checkbox" id="mad" ${c.ad ? 'checked' : ''}><span>להוסיף "פרסומת:" בתחילת הנושא (מומלץ לפי חוק הספאם כשהתוכן שיווקי)</span></label>
@@ -215,11 +226,11 @@
       <p class="muted small" style="margin:4px 0 0">{שם} מוחלף בשם הפרטי של כל נמען. שורה ריקה מתחילה פסקה חדשה. להדגשה: מסמנים מילים ולוחצים "B הדגשה" (או Ctrl+B). המילים יופיעו בין כוכביות **כך** ובמייל יוצגו מודגשות.</p>
       <label class="f" for="mimg">קישור לתמונה (לא חובה)</label><input id="mimg" class="inp" dir="ltr" data-m="img" placeholder="https://..." value="${esc(c.img)}">
       <p class="muted small" style="margin:4px 0 0">קישור לתמונה שכבר נמצאת באינטרנט, למשל תמונה מהאתר שלך.</p>
-      <div class="two" style="gap:10px"><div><label class="f" for="mbtn">טקסט הכפתור</label><input id="mbtn" class="inp" data-m="btn" value="${esc(c.btn)}"></div><div><label class="f" for="murl">קישור הכפתור</label><input id="murl" class="inp" dir="ltr" data-m="url" value="${esc(c.url)}"></div></div>
-      ${ver < 3 ? '<div class="alert warn small" style="margin-top:12px">כדי שההדגשה תופיע גם במייל שנשלח, צריך לעדכן את הקוד בגיליון פעם אחת: <button type="button" class="linkbtn" id="gscopy3">העתקת הקוד החדש</button>, להדביק ב-Apps Script במקום הקוד הקיים, לשמור, ואז פריסה ← ניהול פריסות ← עיפרון ← גרסה חדשה ← פריסה. בלי העדכון הכוכביות יופיעו במייל כמו שהן.</div>' : ''}<div class="f">נמענים <span class="muted small" id="mcnt"></span></div>
-      <div class="btns">${[['all', 'כל המסכימים'], ['new', 'חדשים'], ['act', 'פעילים'], ['none', 'ניקוי']].map(([k, l]) => `<button class="btn ghost" data-rsel="${k}" aria-pressed="${k === 'all' && yes.length ? 'true' : 'false'}">${l}</button>`).join('')}</div>
-      <div class="rlist">${yes.length ? yes.map((u) => `<label class="${got.has(u.email) ? 'done' : ''}"><input type="checkbox" data-r="${esc(u.email)}" data-n="${esc(u.name || '')}" data-st="${u.st}" ${got.has(u.email) ? 'disabled' : 'checked'}><span dir="ltr">${esc(u.email)}</span><span>${esc(u.name || '')}</span>${got.has(u.email) ? '<span class="tag act" style="margin-inline-start:auto">נשלח</span>' : ''}</label>`).join('') : '<p class="muted small">עדיין אף אחד לא אישר לקבל עדכונים.</p>'}</div>
-      <div class="btns" style="margin-top:12px"><button class="btn sec" id="mtest">שליחת מייל ניסיון אליי</button><button class="btn" id="msend">שליחה</button><button class="btn ghost" id="mnew">עדכון חדש</button></div>
+      <div class="two" style="gap:10px"><div><label class="f" for="mbtn">טקסט הכפתור</label><input id="mbtn" class="inp" data-m="btn" value="${esc(c.btn)}"></div><div><label class="f" for="murl">${inv ? 'קישור "לפתיחת עלה סטודיו"' : 'קישור הכפתור'}</label><input id="murl" class="inp" dir="ltr" data-m="url" value="${esc(c.url)}"></div></div>
+      ${ver < 4 ? '<div class="alert warn small" style="margin-top:12px"><b>צריך לעדכן את הקוד בגיליון פעם אחת</b>' + (inv ? ', אחרת אי אפשר לשלוח את בקשת ההסכמה' : ', כדי שההדגשה תופיע במייל') + ': <button type="button" class="linkbtn" id="gscopy3">העתקת הקוד החדש</button>, להדביק ב-Apps Script במקום כל הקוד הקיים, לשמור (Ctrl+S), ואז פריסה ← ניהול פריסות ← עיפרון ← גרסה: גרסה חדשה ← פריסה. בסוף לוחצים כאן ↻ רענון.</div>' : ''}<div class="f">נמענים <span class="muted small" id="mcnt"></span></div>
+      <div class="btns">${[['all', inv ? 'כולם' : 'כל המסכימים'], ['new', 'חדשים'], ['act', 'פעילים'], ['none', 'ניקוי']].map(([k, l]) => `<button class="btn ghost" data-rsel="${k}" aria-pressed="${k === 'all' && list.length ? 'true' : 'false'}">${l}</button>`).join('')}</div>
+      <div class="rlist">${list.length ? list.map((u) => `<label class="${got.has(u.email) ? 'done' : ''}"><input type="checkbox" data-r="${esc(u.email)}" data-n="${esc(u.name || '')}" data-st="${u.st}" ${got.has(u.email) ? 'disabled' : 'checked'}><span dir="ltr">${esc(u.email)}</span><span>${esc(u.name || '')}</span>${got.has(u.email) ? '<span class="tag act" style="margin-inline-start:auto">נשלח</span>' : ''}</label>`).join('') : (inv ? '<p class="muted small">כל הנרשמים כבר ענו.</p>' : '<p class="muted small">עדיין אף אחד לא אישר לקבל עדכונים. אפשר לשלוח להם בקשת הסכמה חד-פעמית (הכפתור למעלה).</p>')}</div>
+      <div class="btns" style="margin-top:12px"><button class="btn sec" id="mtest" ${invOld ? 'disabled' : ''}>שליחת מייל ניסיון אליי</button><button class="btn" id="msend" ${invOld ? 'disabled' : ''}>שליחה</button>${inv ? '' : '<button class="btn ghost" id="mnew">עדכון חדש</button>'}</div>
       <p class="muted small" id="mres" role="status"></p>
       <p class="muted small">חשבון Gmail רגיל שולח עד כ-100 מיילים ביום. אם יש יותר נמענים, השאר יישלחו אוטומטית בימים הבאים, בלי לעשות כלום.</p>
     </div><div><div class="f" style="margin-top:0">תצוגה מקדימה</div><iframe class="mprev" id="mprev" title="תצוגה מקדימה של המייל"></iframe></div></div></div>`;
@@ -230,10 +241,11 @@
   function mailWire(c) {
     const gs2 = $('#gscopy2'); if (gs2) gs2.onclick = () => fetch('stats-apps-script.gs', { cache: 'no-store' }).then((r) => r.text()).then(copy).catch(() => toast('לא ניתן לטעון את הקוד'));
     const gs3 = $('#gscopy3'); if (gs3) gs3.onclick = () => fetch('stats-apps-script.gs', { cache: 'no-store' }).then((r) => r.text()).then(copy).catch(() => toast('לא ניתן לטעון את הקוד'));
+    $$('[data-mmode]').forEach((b) => { b.onclick = () => { CV.st.set('mailMode', b.dataset.mmode); pageStats(); }; });
     if (!$('#mprev')) return;
     const cur = () => { const d = draft(); $$('[data-m]').forEach((el) => { d[el.dataset.m] = el.value; }); d.ad = $('#mad').checked; return d; };
-    const prev = () => { const d = cur(); CV.st.set('mailDraft', d); $('#mprev').srcdoc = mailHtml(d, 'דנה'); };
-    const cnt = () => { $('#mcnt').textContent = '(' + $$('[data-r]:checked').length + ' נבחרו)'; $('#msend').textContent = 'שליחה ל-' + $$('[data-r]:checked').length + ' נמענים'; };
+    const prev = () => { const d = cur(); CV.st.set(dkey(), d); $('#mprev').srcdoc = mailHtml(d, 'דנה'); };
+    const cnt = () => { $('#mcnt').textContent = '(' + $$('[data-r]:checked').length + ' נבחרו)'; $('#msend').textContent = (mode() === 'inv' ? 'שליחת בקשת הסכמה ל-' : 'שליחה ל-') + $$('[data-r]:checked').length + ' נמענים'; };
     let tm = 0; $$('[data-m]').forEach((el) => { el.oninput = () => { clearTimeout(tm); tm = setTimeout(prev, 250); }; }); $('#mad').onchange = prev;
     const bold = () => {
       const t = $('#mbody'), a = t.selectionStart, b = t.selectionEnd, v = t.value;
@@ -267,7 +279,7 @@
       const d = cur(); if (!check(d)) return;
       const to = $$('[data-r]:checked').map((el) => ({ email: el.dataset.r, name: el.dataset.n }));
       if (!to.length) { toast('לא נבחרו נמענים'); return; }
-      if (!confirm('לשלוח את העדכון "' + d.subject + '" אל ' + to.length + ' נמענים?')) return;
+      if (!confirm((d.invite ? 'לשלוח את בקשת ההסכמה החד-פעמית' : 'לשלוח את העדכון "' + d.subject + '"') + ' אל ' + to.length + ' נמענים?')) return;
       const b = $('#msend'); b.disabled = true; $('#mres').textContent = 'שולח... זה יכול לקחת עד דקה או שתיים. לא לסגור את הדף.';
       const r = await post({ c: d, to }).catch(() => null); b.disabled = false;
       if (!r || !r.ok) { $('#mres').textContent = 'השליחה נכשלה. נסו שוב, או בדקו שהקוד בגיליון מעודכן.'; return; }
@@ -275,7 +287,7 @@
       await pageStats();
       const m = $('#mres'); if (m) { m.textContent = '✓ נשלחו ' + r.sent + ' מיילים.' + (r.pending ? ' עוד ' + r.pending + ' יישלחו אוטומטית בימים הקרובים, כשתתחדש המכסה היומית.' : ''); m.scrollIntoView({ block: 'center' }); }
     };
-    $('#mnew').onclick = () => { if (!confirm('להתחיל עדכון חדש? הטיוטה הנוכחית תימחק מהטופס.')) return; CV.st.set('mailDraft', DRAFT0()); pageStats(); };
+    if ($('#mnew')) $('#mnew').onclick = () => { if (!confirm('להתחיל עדכון חדש? הטיוטה הנוכחית תימחק מהטופס.')) return; CV.st.set('mailDraft', DRAFT0()); pageStats(); };
   }
 
   async function pageStats(force) {

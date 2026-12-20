@@ -6,7 +6,7 @@
  * עדכון קוד קיים: פריסה ← ניהול פריסות ← עריכה (סמל העיפרון) ← גרסה: "גרסה חדשה" ← פריסה. הכתובת לא משתנה.
  * שם המשתמש והסיסמה ההתחלתיים: admin / 1234 (מחליפים מיד מתוך דף המנהל).
  */
-const VER = 3;
+const VER = 4;
 const SHEET = 'events';
 const QUEUE = 'mail_queue';
 const HEAD = ['time', 'day', 'device', 'type', 'a', 'b', 'c'];
@@ -41,7 +41,7 @@ function token_(email) {
 }
 function esc_(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 function events_() { const sh = sheet_(), n = sh.getLastRow() - 1; return n > 0 ? sh.getRange(2, 1, n, 7).getValues() : []; }
-function log_(type, a, b) { sheet_().appendRow([Date.now(), Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd'), 'server', type, a || '', b || '', '']); }
+function log_(type, a, b, c) { sheet_().appendRow([Date.now(), Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd'), 'server', type, a || '', b || '', c || '']); }
 
 /* מי הסכים לקבל עדכונים: ההחלטה האחרונה של כל מייל קובעת. הסרה מהמייל = לא מסכים */
 function consentMap_() {
@@ -75,6 +75,7 @@ function doPost(e) {
 function doGet(e) {
   const p = e.parameter || {};
   if (p.action === 'unsub') return unsub_(p);
+  if (p.action === 'consent') return consent_(p);
   if (p.action !== 'stats') return out_({ ok: true, service: 'canvas-stats', ver: VER });
   if (!ok_(p.user, p.pass)) return out_({ ok: false, error: 'bad' });
   return out_({ ok: true, ver: VER, events: events_(), mail: mailState_() });
@@ -98,7 +99,7 @@ function html_(c, email, name) {
   const fill = function (t) { return esc_(t).replace(/\s*\{שם\}/g, first ? ' ' + esc_(first) : '').replace(/^ /, '').replace(/\*\*([^*\n]+?)\*\*/g, '<b>$1</b>'); };
   const paras = String(c.body || '').split(/\n\s*\n/).map(function (p) { return '<p style="margin:0 0 14px;font-size:16px;line-height:1.7;color:#1F2933">' + fill(p).replace(/\n/g, '<br>') + '</p>'; }).join('');
   const url = c.url || SITE;
-  const unsub = ScriptApp.getService().getUrl() + '?action=unsub&e=' + encodeURIComponent(email) + '&t=' + token_(email);
+  const unsub = link_('unsub', email), yes = link_('consent', email);
   return '<!DOCTYPE html><html dir="rtl" lang="he"><body style="margin:0;background:#F4EFE6;font-family:Arial,Helvetica,sans-serif">'
     + '<div style="max-width:600px;margin:0 auto;padding:24px 14px" dir="rtl">'
     + '<div style="text-align:center;padding:8px 0 18px"><img src="' + SITE + 'icons/logo-mark.png" width="64" height="64" alt="" style="border-radius:16px"><div style="font-size:22px;font-weight:bold;color:#174A37;margin-top:6px">עלה סטודיו</div><div style="font-size:14px;color:#2F8A68">עיצוב גרפי אישי</div></div>'
@@ -106,21 +107,30 @@ function html_(c, email, name) {
     + (c.title ? '<h1 style="margin:0 0 16px;font-size:24px;line-height:1.35;color:#174A37">' + fill(c.title) + '</h1>' : '')
     + paras
     + (c.img ? '<img src="' + esc_(c.img) + '" alt="" style="display:block;width:100%;height:auto;border-radius:12px;margin:6px 0 18px">' : '')
-    + '<div style="text-align:center;margin:10px 0 4px"><a href="' + esc_(url) + '" style="display:inline-block;background:#2F8A68;color:#fff;text-decoration:none;font-weight:bold;font-size:17px;padding:13px 30px;border-radius:999px">' + esc_(c.btn || 'לנסות עכשיו') + '</a></div>'
+    + (c.invite
+      ? '<div style="text-align:center;margin:14px 0 6px"><a href="' + yes + '" style="display:inline-block;background:#2F8A68;color:#fff;text-decoration:none;font-weight:bold;font-size:19px;padding:16px 34px;border-radius:999px">' + esc_(c.btn || 'כן, אשמח לקבל עדכונים') + '</a></div>'
+        + '<p style="text-align:center;font-size:14px;margin:12px 0 0"><a href="' + esc_(url) + '" style="color:#2F8A68">לפתיחת עלה סטודיו</a></p>'
+      : '<div style="text-align:center;margin:10px 0 4px"><a href="' + esc_(url) + '" style="display:inline-block;background:#2F8A68;color:#fff;text-decoration:none;font-weight:bold;font-size:17px;padding:13px 30px;border-radius:999px">' + esc_(c.btn || 'לנסות עכשיו') + '</a></div>')
     + '</div>'
-    + '<p style="font-size:12px;line-height:1.6;color:#6B7280;text-align:center;margin:18px 8px 0">קיבלת את המייל הזה כי ביקשת לקבל עדכונים על עלה סטודיו.<br><a href="' + unsub + '" style="color:#6B7280">להסרה מרשימת העדכונים לחצו כאן</a></p>'
+    + (c.invite
+      ? '<p style="font-size:12px;line-height:1.6;color:#6B7280;text-align:center;margin:18px 8px 0">קיבלת את המייל הזה כי נרשמת לעלה סטודיו. זו פנייה חד-פעמית: אם לא תאשרו, לא יישלחו אליכם מיילים נוספים.<br><a href="' + unsub + '" style="color:#6B7280">לא תודה, אל תשלחו לי מיילים</a></p>'
+      : '<p style="font-size:12px;line-height:1.6;color:#6B7280;text-align:center;margin:18px 8px 0">קיבלת את המייל הזה כי ביקשת לקבל עדכונים על עלה סטודיו.<br><a href="' + unsub + '" style="color:#6B7280">להסרה מרשימת העדכונים לחצו כאן</a></p>')
     + '</div></body></html>';
 }
+function link_(action, email) { return ScriptApp.getService().getUrl() + '?action=' + action + '&e=' + encodeURIComponent(email) + '&t=' + token_(email); }
 function subject_(c) { return (c.ad ? 'פרסומת: ' : '') + String(c.subject || 'עדכון מעלה סטודיו'); }
 function plain_(c, email, name) {
   const first = String(name || '').trim().split(/\s+/)[0] || '';
-  const unsub = ScriptApp.getService().getUrl() + '?action=unsub&e=' + encodeURIComponent(email) + '&t=' + token_(email);
-  return [c.title || '', String(c.body || ''), (c.btn || 'לנסות עכשיו') + ': ' + (c.url || SITE), '', 'להסרה מרשימת העדכונים: ' + unsub].join('\n\n').replace(/\*\*([^*\n]+?)\*\*/g, '$1').replace(/\s*\{שם\}/g, first ? ' ' + first : '');
+  const unsub = link_('unsub', email);
+  const tail = c.invite ? [(c.btn || 'כן, אשמח לקבל עדכונים') + ': ' + link_('consent', email), 'לפתיחת עלה סטודיו: ' + (c.url || SITE), '', 'זו פנייה חד-פעמית. לא תודה, אל תשלחו לי מיילים: ' + unsub]
+    : [(c.btn || 'לנסות עכשיו') + ': ' + (c.url || SITE), '', 'להסרה מרשימת העדכונים: ' + unsub];
+  return [c.title || '', String(c.body || '')].concat(tail).join('\n\n').replace(/\*\*([^*\n]+?)\*\*/g, '$1').replace(/\s*\{שם\}/g, first ? ' ' + first : '');
 }
 
 function mail_(d) {
   if (!ok_(d.user, d.pass)) return out_({ ok: false, error: 'bad' });
   const c = d.c || {};
+  if (c.invite) c.id = 'invite';
   if (!c.id || !c.subject || !c.body) return out_({ ok: false, error: 'missing' });
   if (d.test) {
     const me = Session.getEffectiveUser().getEmail();
@@ -132,7 +142,7 @@ function mail_(d) {
     props_().setProperty('camp_' + c.id, JSON.stringify(c));
     const cm = consentMap_(), q = queue_(), n = q.getLastRow() - 1, have = {};
     (n > 0 ? q.getRange(2, 1, n, 2).getValues() : []).forEach(function (r) { if (r[0] === c.id) have[String(r[1]).toLowerCase()] = 1; });
-    const add = (Array.isArray(d.to) ? d.to : []).filter(function (t) { const em = String(t.email || '').toLowerCase(); return em && cm[em] === true && !have[em]; })
+    const add = (Array.isArray(d.to) ? d.to : []).filter(function (t) { const em = String(t.email || '').toLowerCase(); if (!em || have[em] || !(c.invite ? cm[em] === undefined : cm[em] === true)) return false; have[em] = 1; return true; })
       .map(function (t) { return [c.id, String(t.email).toLowerCase(), String(t.name || '').slice(0, 80), '', '']; });
     if (add.length) q.getRange(q.getLastRow() + 1, 1, add.length, 5).setValues(add);
   } finally { lock.releaseLock(); }
@@ -150,11 +160,10 @@ function sendQueue_() {
   for (let i = 0; i < rows.length; i++) {
     const r = rows[i]; if (r[3]) continue;
     const em = String(r[1]).toLowerCase();
-    if (cm[em] !== true) { q.getRange(i + 2, 4, 1, 2).setValues([['skip', Date.now()]]); continue; }
-    if (quota < 1) { pending++; continue; }
     let c = camps[r[0]];
     if (c === undefined) { try { c = JSON.parse(props_().getProperty('camp_' + r[0]) || 'null'); } catch (err) { c = null; } camps[r[0]] = c; }
-    if (!c) { q.getRange(i + 2, 4, 1, 2).setValues([['skip', Date.now()]]); continue; }
+    if (!c || (c.invite ? cm[em] !== undefined : cm[em] !== true)) { q.getRange(i + 2, 4, 1, 2).setValues([['skip', Date.now()]]); continue; }
+    if (quota < 1) { pending++; continue; }
     try {
       MailApp.sendEmail({ to: em, subject: subject_(c), htmlBody: html_(c, em, r[2]), body: plain_(c, em, r[2]), name: 'עלה סטודיו' });
       q.getRange(i + 2, 4, 1, 2).setValues([['sent', Date.now()]]); sent++; quota--;
@@ -179,6 +188,16 @@ function unsub_(p) {
     : '<h1>הקישור אינו תקין</h1><p>ייתכן שהקישור נחתך. נסו ללחוץ שוב על הקישור שבמייל.</p>';
   return HtmlService.createHtmlOutput('<div dir="rtl" style="font-family:Arial,sans-serif;max-width:520px;margin:60px auto;padding:0 18px;text-align:center;color:#1F2933">' + msg + '<p><a href="' + SITE + '" style="color:#2F8A68;font-weight:bold">לעלה סטודיו</a></p></div>')
     .setTitle('עלה סטודיו - הסרה מרשימת העדכונים');
+}
+
+function page_(title, msg) {
+  return HtmlService.createHtmlOutput('<meta name="viewport" content="width=device-width,initial-scale=1"><div dir="rtl" style="font-family:Arial,sans-serif;max-width:520px;margin:60px auto;padding:0 18px;text-align:center;color:#1F2933">' + msg + '<p><a href="' + SITE + '" style="color:#2F8A68;font-weight:bold">לעלה סטודיו</a></p></div>').setTitle(title);
+}
+function consent_(p) {
+  const em = String(p.e || '').toLowerCase(), okk = em && String(p.t || '') === token_(em);
+  if (okk && consentMap_()[em] !== true) log_('consent', em, '1', 'email');
+  return page_('עלה סטודיו - עדכונים במייל', okk ? '<h1>תודה! 🌿</h1><p>נרשמת לקבלת עדכונים מעלה סטודיו. נשלח מייל קצר כשנוסיף כלים חדשים.</p><p>בכל מייל יש קישור להסרה, ואפשר להפסיק בכל רגע.</p>'
+    : '<h1>הקישור אינו תקין</h1><p>ייתכן שהקישור נחתך. נסו ללחוץ שוב על הכפתור שבמייל.</p>');
 }
 
 /* מריצים פעם אחת מהעורך (בוחרים authorize ולוחצים "הפעלה") כדי לאשר שליחת מיילים */
