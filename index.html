@@ -6820,7 +6820,7 @@ function styApply(T, B, P, F) {
   const U = B.U, W = U.w, H = U.h, m = Math.min(W, H), sd = tHash(T.id) % 97, st = T.sty;
   let els = B.els, bg = B.bg; const pre = [], post = [];
   /* מסמכים צפופים (לוגו, קורות חיים, מכתב, חשבונית, תפריט): בלי קישוטים מעל הטקסט, רק צבעים, גופנים ועומק */
-  const lite = T.f === 'g' || /^(cv|lt|iv|mn|em|ws)/.test(T.sk);
+  const lite = T.f === 'g' || /^(cv|lt|iv|mn|em|ws|br)/.test(T.sk);
   /* מחליפים את הרקע רק כשהוא בצבע הרקע של הפלטה. אחרת הטקסט שתוכנן לרקע אחר עלול להיעלם */
   const own = !!(bg && bg.c && !bg.g && !bg.pat && normHex(bg.c) === normHex(P[0])), setBg = (o) => { if (own) bg = o; }, small = m < 380;
   const hd = (o) => { const h = styHead(els); if (h) Object.assign(h, o); };
@@ -6875,13 +6875,14 @@ const STY_K = Object.keys(STY);
 /* פריסה מועדפת לכל סגנון (לתבניות כלליות; תבניות עם תוכן מיוחד כמו רשימה או ציטוט שומרות על הפריסה שלהן) */
 const STY_SK = { modern: ['split', 'photoTop', 'photoFull'], simple: ['minimal', 'photoTop'], elegant: ['photoArch', 'border', 'photoFull'], corp: ['photoTop', 'band', 'split'], vintage: ['photoTop', 'border'], retro: ['photoTop', 'circle', 'big'], classic: ['border', 'photoArch'], aesth: ['photoArch', 'photoCard'], boho: ['photoArch', 'photoTop'], wc: ['center', 'photoArch'], bold: ['photoFull', 'big', 'band'], play: ['circle', 'photoCard'], neon: ['photoFull', 'center'], grad: ['photoCard', 'photoFull', 'center'], d3: ['center', 'circle'] };
 const STY_KEEP = (sk, c) => sk === 'list' || sk === 'testimonial' || sk === 'beforeAfter' || INFO_SK.includes(sk) || SVC_SK.includes(sk) || (sk === 'quote' && c.q) || (sk === 'sale' && c.b) || (sk === 'event' && c.day);
+const STY_IDS = new Set();
 function styAdd(bases, styles) {
   bases.forEach((T, bi) => {
     const sts = typeof styles === 'function' ? styles(T, bi) : styles;
     sts.forEach((st, si) => {
       const S_ = STY[st], h = tHash(T.id + st), X = { ...T, id: 'y' + st + ':' + T.id, v: 0, sty: st, name: T.name + ' · ' + S_.n, P: S_.pals[(h + si) % S_.pals.length], F: S_.fonts[(h >> 3) % S_.fonts.length] };
       if (T.ti >= 0) { const c0 = TTOP[T.ti][6]; if (!STY_KEEP(TTOP[T.ti][2], c0)) { const L = STY_SK[st].filter((k) => (k !== 'big' && k !== 'sale') || c0.b).concat(['center']), sk = L[tHash(T.name) % (L.length > 1 ? L.length - 1 : 1)]; X.sk = sk; X.c = tplAdapt(c0, sk, T.cat, T.name); } }
-      TPL_ALL.push(X);
+      if (STY_IDS.has(X.id)) return; STY_IDS.add(X.id); TPL_ALL.push(X);
     });
   });
 }
@@ -6902,6 +6903,16 @@ function styAdd(bases, styles) {
   const WPS = ['wc', 'aesth', 'boho', 'grad', 'neon', 'retro', 'vintage', 'modern', 'play', 'elegant', 'd3', 'bold'];
   styAdd(base.filter((T) => T.cat === 'טפטים לטלפון' || T.cat === 'טפטים למחשב'), pick(WPS, 3));
   styAdd(base.filter((T) => T.cat === 'מכתבים רשמיים'), pick(['corp', 'classic', 'elegant', 'modern', 'simple', 'wc'], 2));
+  /* שלב 4: ברושורים, אתרים, ניוזלטרים, חשבוניות, וסבב נוסף של לוגואים וכרטיסי ביקור */
+  const pickFrom = (pool, n, off) => (T, i) => Array.from({ length: n }, (_, k) => pool[(i * n + k + off) % pool.length]);
+  styAdd(base.filter((T) => T.cat === 'ברושורים'), pick(['modern', 'elegant', 'corp', 'boho', 'wc', 'classic', 'aesth', 'grad', 'simple', 'vintage', 'play', 'bold'], 6));
+  styAdd(base.filter((T) => T.cat === 'אתרים'), pick(['modern', 'simple', 'elegant', 'corp', 'grad', 'neon', 'bold', 'aesth', 'boho', 'd3', 'play', 'wc'], 6));
+  styAdd(base.filter((T) => T.cat === 'ניוזלטרים במייל'), pick(['modern', 'simple', 'elegant', 'boho', 'wc', 'play', 'aesth', 'corp', 'retro', 'grad', 'classic', 'vintage'], 6));
+  styAdd(base.filter((T) => T.cat === 'חשבוניות והצעות מחיר'), pick(['corp', 'modern', 'simple', 'elegant', 'classic', 'bold', 'grad', 'aesth'], 4));
+  styAdd(base.filter((T) => T.cat === 'לוגואים'), pickFrom(STY_K, 2, 3));
+  styAdd(base.filter((T) => T.cat === 'כרטיסי ביקור'), pickFrom(STY_K, 1, 4));
+  styAdd(base.filter((T) => T.cat === 'מכתבים רשמיים'), pickFrom(['corp', 'classic', 'elegant', 'modern', 'simple', 'wc', 'aesth', 'boho'], 1, 5));
+  styAdd(base.filter((T) => T.cat === 'תעודות'), pickFrom(['neon', 'd3', 'bold', 'retro', 'simple', 'aesth'], 1, 2));
 }
 const TPL_CATS = [...new Set(TPL_ALL.map((x) => x.cat))];
 function tplBuild(T) {
@@ -8291,7 +8302,7 @@ async function plHome() {
 }
 
 /* ---------- גרסה ועדכונים ---------- */
-const APP_VERSION = '1.55.0';
+const APP_VERSION = '1.56.0';
 const verNum = (v) => String(v).split('.').map((x) => +x || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 const UPD = { ver: null, files: null, dismissed: null, last: 0 };
