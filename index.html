@@ -6790,6 +6790,10 @@ const svPaper = (W, H, col) => { const [r, g, b] = rgb01(col); return `<svg xmln
 const svGlow = (col) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><filter id="b" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="24"/></filter><circle cx="100" cy="100" r="58" fill="${col}" filter="url(#b)"/></svg>`;
 /* טבעת ניאון זוהרת */
 const svNeon = (col, sh) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><filter id="g" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="6"/></filter>${sh === 'tri' ? `<path d="M100 24L178 166H22Z" fill="none" stroke="${col}" stroke-width="7" filter="url(#g)"/><path d="M100 24L178 166H22Z" fill="none" stroke="#FFFFFF" stroke-width="2.4" opacity="0.9"/>` : `<circle cx="100" cy="100" r="78" fill="none" stroke="${col}" stroke-width="7" filter="url(#g)"/><circle cx="100" cy="100" r="78" fill="none" stroke="#FFFFFF" stroke-width="2.4" opacity="0.9"/>`}</svg>`;
+/* צל רך אמיתי (מטושטש) מתחת לכרטיס או לצילום */
+const svShadow = (w, h, r, b, op, circ) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w + 4 * b} ${h + 4 * b}"><filter id="s" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="${b}"/></filter>${circ ? `<ellipse cx="${w / 2 + 2 * b}" cy="${h / 2 + 2 * b}" rx="${w / 2}" ry="${h / 2}"` : `<rect x="${2 * b}" y="${2 * b}" width="${w}" height="${h}" rx="${r}"`} fill="#000000" fill-opacity="${op}" filter="url(#s)"/></svg>`;
+/* הצללה מדורגת על צילום (במקום מלבן שחור שקוף) */
+const svFade = (w, h, op, dir) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><linearGradient id="g" x1="0" y1="${dir === 'up' ? 1 : 0}" x2="0" y2="${dir === 'up' ? 0 : 1}"><stop offset="0" stop-color="#000000" stop-opacity="0"/><stop offset="0.45" stop-color="#000000" stop-opacity="${op * 0.55}"/><stop offset="1" stop-color="#000000" stop-opacity="${Math.min(0.92, op * 1.5)}"/></linearGradient><rect width="${w}" height="${h}" fill="url(#g)"/></svg>`;
 const STY_G = [['נקיים ומודרניים', ['modern', 'simple', 'elegant', 'corp']], ['רטרו, נוסטלגיה ואומנות', ['vintage', 'retro', 'classic', 'aesth', 'boho', 'wc']], ['בולטים, צבעוניים וצעירים', ['bold', 'play', 'neon', 'grad', 'd3']]];
 /* פלטה: [רקע, דיו, הדגשה, רך, הדגשה שנייה] */
 const STY = {
@@ -6815,6 +6819,8 @@ const styHead = (els) => els.filter((e) => e.t === 'text' && !e.lk).sort((a, b) 
 function styApply(T, B, P, F) {
   const U = B.U, W = U.w, H = U.h, m = Math.min(W, H), sd = tHash(T.id) % 97, st = T.sty;
   let els = B.els, bg = B.bg; const pre = [], post = [];
+  /* מסמכים צפופים (לוגו, קורות חיים, מכתב, חשבונית, תפריט): בלי קישוטים מעל הטקסט, רק צבעים, גופנים ועומק */
+  const lite = T.f === 'g' || /^(cv|lt|iv|mn|em|ws)/.test(T.sk);
   /* מחליפים את הרקע רק כשהוא בצבע הרקע של הפלטה. אחרת הטקסט שתוכנן לרקע אחר עלול להיעלם */
   const own = !!(bg && bg.c && !bg.g && !bg.pat && normHex(bg.c) === normHex(P[0])), setBg = (o) => { if (own) bg = o; }, small = m < 380;
   const hd = (o) => { const h = styHead(els); if (h) Object.assign(h, o); };
@@ -6834,15 +6840,40 @@ function styApply(T, B, P, F) {
   else if (st === 'neon') { els = styBare(els); setBg({ c: P[0], pat: { k: 'grid', c2: P[2], s: 36, o: 14 } }); pre.push(tSvg(svNeon(P[2]), W - m * 0.42, -m * 0.12, m * 0.55, m * 0.55, 'טבעת ניאון'), tSvg(svNeon(P[4], 'tri'), -m * 0.1, H - m * 0.36, m * 0.42, m * 0.42, 'משולש ניאון')); hd({ color: P[1], fx: { k: 'glow', c: P[2], b: 45, o: 95 } }); }
   else if (st === 'grad') { setBg({ g: { a: 135, stops: [[P[3], 0], [P[0], 55], [mix(P[0], '#000000', 0.25), 100]] } }); els = styBare(els); pre.push(tSvg(svGlow(P[2]), -m * 0.3, -m * 0.3, m * 0.95, m * 0.95, 'אור'), tSvg(svGlow(P[4]), W - m * 0.6, H - m * 0.6, m * 0.95, m * 0.95, 'אור')); hd({ color: '#FFFFFF' }); }
   else if (st === 'd3') { pre.push(tC(W * 0.72, -m * 0.15, m * 0.5, P[3], { op: 0.6 }), tC(-m * 0.12, H - m * 0.35, m * 0.42, P[3], { op: 0.5 })); hd({ weight: 800, fx: { k: 'd3', c: '', z: 40, a: 55 } }); }
+  if (lite) { pre.length = 0; post.length = 0; bg = B.bg; }
+  /* ריאליזם: צל רך מתחת לצילומים ולכרטיסים, צל קשיח בסגנונות הנועזים, והצללה מדורגת על צילום מלא */
+  {
+    const soft = ['modern', 'corp', 'elegant', 'aesth', 'play', 'grad', 'd3', 'simple', 'wc', 'boho'].includes(st), hard = st === 'bold' || st === 'retro', A = W * H;
+    const isCard = (e) => !e.lk && ((e.t === 'frame' && e.w * e.h > A * 0.03 && e.w * e.h < A * 0.9) || (e.t === 'rect' && (e.op == null || e.op >= 0.9) && e.w * e.h > A * 0.06 && e.w * e.h < A * 0.8 && Math.min(e.w, e.h) > m * 0.14));
+    els = els.flatMap((e) => {
+      if (e.t === 'rect' && e.fill === '#000000' && e.op != null && e.op < 0.8 && e.w >= W * 0.95 && e.h > H * 0.25 && e.h < H * 0.95) return [tSvg(svFade(Math.round(e.w), Math.round(e.h), e.op, 'up'), e.x, e.y, e.w, e.h, 'הצללה')];
+      if (!isCard(e)) return [e];
+      const circ = e.t === 'frame' && e.sh === 'circle', r = circ ? 0 : e.r || 0;
+      if (hard) { const o = Math.max(5, m * 0.018); return [circ ? tC(e.x + o, e.y + o, e.w, P[1], { nm: 'צל' }) : tR(e.x + o, e.y + o, e.w, e.h, P[1], r, { nm: 'צל' }), e]; }
+      if (!soft) return [e];
+      const b = Math.max(6, m * 0.028), dy = b * 0.7;
+      return [tSvg(svShadow(Math.round(e.w), Math.round(e.h), r, b, st === 'grad' ? 0.45 : 0.22, circ), e.x - 2 * b, e.y - 2 * b + dy, e.w + 4 * b, e.h + 4 * b, 'צל'), e];
+    });
+  }
   /* שמירה על קריאות: אם הכותרת כמעט לא נראית על הרקע (רקע קבוע בהיר עם פלטה כהה, למשל), הרקע מקבל את צבע הרקע של הפלטה */
   { const h = styHead(els); if (h && bg && bg.c && !bg.g && contrast(h.color, bg.c) < 2.2 && contrast(h.color, P[0]) >= 2.2) bg = { ...bg, c: P[0] }; }
+  /* כל טקסט נבדק מול מה שנמצא מתחתיו (לוח, כרטיס או רקע). טקסט שכמעט לא נראה מקבל צבע קריא */
+  els = els.map((e, i) => {
+    if (e.t !== 'text' || e.lk || gfOn(e)) return e;
+    const cx = e.x + e.w / 2, cy = e.y + e.size * 0.6;
+    let under = null; for (let j = i - 1; j >= 0; j--) { const u = els[j]; if ((u.t === 'rect' || u.t === 'circle') && (u.op == null || u.op >= 0.85) && !u.lk && cx >= u.x && cx <= u.x + u.w && cy >= u.y && cy <= u.y + u.h) { under = u.fill; break; } if (u.t === 'frame' && cx >= u.x && cx <= u.x + u.w && cy >= u.y && cy <= u.y + u.h) { under = 'photo'; break; } }
+    if (under === 'photo') return e;
+    const b0 = under || (bg && bg.c && !bg.g ? bg.c : null); if (!b0 || !/^#/.test(b0)) return e;
+    if (contrast(e.color, b0) >= 2.2) return e;
+    return { ...e, color: [P[1], P[0], P[2], '#111827', '#FFFFFF'].sort((a, b) => contrast(b, b0) - contrast(a, b0))[0] };
+  });
   els = [...pre, ...els, ...post].map((o, i) => ({ ...o, _k: T.id + ':' + i }));
   return { U, bg, els };
 }
 /* בניית התבניות המסוגננות לפי תוכנית שלבים */
 const STY_K = Object.keys(STY);
 /* פריסה מועדפת לכל סגנון (לתבניות כלליות; תבניות עם תוכן מיוחד כמו רשימה או ציטוט שומרות על הפריסה שלהן) */
-const STY_SK = { modern: ['split', 'photoTop', 'center'], simple: ['minimal', 'center'], elegant: ['border', 'photoArch'], corp: ['band', 'photoTop', 'split'], vintage: ['border', 'center'], retro: ['big', 'center', 'circle'], classic: ['border', 'center'], aesth: ['photoArch', 'center'], boho: ['photoArch', 'center'], wc: ['center', 'minimal'], bold: ['big', 'band'], play: ['center', 'circle'], neon: ['center', 'big'], grad: ['center', 'photoCard'], d3: ['center', 'circle'] };
+const STY_SK = { modern: ['split', 'photoTop', 'photoFull'], simple: ['minimal', 'photoTop'], elegant: ['photoArch', 'border', 'photoFull'], corp: ['photoTop', 'band', 'split'], vintage: ['photoTop', 'border'], retro: ['photoTop', 'circle', 'big'], classic: ['border', 'photoArch'], aesth: ['photoArch', 'photoCard'], boho: ['photoArch', 'photoTop'], wc: ['center', 'photoArch'], bold: ['photoFull', 'big', 'band'], play: ['circle', 'photoCard'], neon: ['photoFull', 'center'], grad: ['photoCard', 'photoFull', 'center'], d3: ['center', 'circle'] };
 const STY_KEEP = (sk, c) => sk === 'list' || sk === 'testimonial' || sk === 'beforeAfter' || INFO_SK.includes(sk) || SVC_SK.includes(sk) || (sk === 'quote' && c.q) || (sk === 'sale' && c.b) || (sk === 'event' && c.day);
 function styAdd(bases, styles) {
   bases.forEach((T, bi) => {
@@ -6859,6 +6890,12 @@ function styAdd(bases, styles) {
   /* שלב 1: בריאות ואיכות חיים בכל 15 הסגנונות, וכרטיסי ביקור בארבעה סגנונות לכל עיצוב */
   styAdd(base.filter((T) => T.v === 0 && T.cat === 'בריאות ואיכות חיים'), STY_K);
   styAdd(base.filter((T) => T.cat === 'כרטיסי ביקור'), (T, i) => [0, 1, 2, 3].map((k) => STY_K[(i * 4 + k) % STY_K.length]));
+  /* שלב 2: לוגואים, תעודות, קורות חיים ותפריטים, בסגנונות שמתאימים לכל סוג */
+  const pick = (pool, n) => (T, i) => Array.from({ length: n }, (_, k) => pool[(i * n + k) % pool.length]);
+  styAdd(base.filter((T) => T.cat === 'לוגואים'), pick(STY_K, 3));
+  styAdd(base.filter((T) => T.cat === 'תעודות'), pick(['classic', 'elegant', 'vintage', 'modern', 'play', 'grad', 'corp', 'wc', 'boho', 'aesth'], 5));
+  styAdd(base.filter((T) => T.cat === 'קורות חיים'), pick(['corp', 'modern', 'simple', 'elegant', 'classic', 'wc', 'aesth', 'bold', 'grad', 'boho'], 5));
+  styAdd(base.filter((T) => T.cat === 'תפריטים ומחירונים'), pick(['vintage', 'boho', 'elegant', 'modern', 'bold', 'retro', 'wc', 'classic', 'neon', 'simple', 'aesth', 'corp'], 4));
 }
 const TPL_CATS = [...new Set(TPL_ALL.map((x) => x.cat))];
 function tplBuild(T) {
@@ -8248,7 +8285,7 @@ async function plHome() {
 }
 
 /* ---------- גרסה ועדכונים ---------- */
-const APP_VERSION = '1.53.0';
+const APP_VERSION = '1.54.0';
 const verNum = (v) => String(v).split('.').map((x) => +x || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 const UPD = { ver: null, files: null, dismissed: null, last: 0 };
