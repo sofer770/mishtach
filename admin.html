@@ -20,6 +20,7 @@
   .alert{border:1px solid #9CC36A;background:var(--gl);border-radius:14px;padding:12px 16px;margin:12px 0}
   .alert.warn{border-color:#F2C46B;background:#FFF7E6}
   .alert.bad{border-color:#F5A3A3;background:#FEF0F0}
+  .vrow>td{background:#F7F9F8;padding:10px 14px}.vlist table{margin-top:6px;font-size:13.5px;max-width:560px}.vlist{max-height:380px;overflow:auto}
   .linkbtn{background:none;border:0;padding:0;font:inherit;color:#2563EB;text-decoration:underline;cursor:pointer;font-weight:600}
   .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
   .kpis.k3{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -127,7 +128,7 @@
     if (CV.isAdminDevice()) adm[CV.deviceId()] = 1;
     const H = {}; for (const e of events) if (e[3] === 'login') { const em = String(e[4]).toLowerCase(); if (em && !(em in H)) H[em] = adminHashes.includes(await CV.emailHash(em)); }
     events = events.filter((e) => !adm[e[2]] && !(e[3] === 'login' && H[String(e[4]).toLowerCase()]));
-    const D = {}, devs = {}, srcDev = {}, users = {}, acts = {}, devTypes = {};
+    const D = {}, devs = {}, srcDev = {}, users = {}, acts = {}, devTypes = {}, opensBy = {};
     const day = (k) => D[k] || (D[k] = { vis: new Set(), neu: 0, opens: 0, icon: 0, inst: 0, reg: 0 });
     let first = Infinity;
     for (const e of events) {
@@ -137,14 +138,25 @@
         const x = day(d); x.vis.add(did); x.opens++; if (String(c).includes('i')) x.icon++; if (String(c).includes('I')) x.inst++;
         if (!devs[did]) { devs[did] = { first: d, src: a || 'direct' }; devTypes[b || '?'] = (devTypes[b || '?'] || 0) + 1; }
         if (String(c).includes('n')) x.neu++;
+        (opensBy[did] || (opensBy[did] = [])).push({ t: +t, dev: b || '', icon: String(c).includes('i') });
       } else if (type === 'install') day(d).inst++;
       else if (type === 'login') {
         const em = String(a).toLowerCase(); if (!em) continue;
-        const u = users[em] || (users[em] = { email: em, name: b, first: +t, firstDay: d, last: +t, count: 0 });
-        u.count++; u.last = Math.max(u.last, +t); if (+t < u.first) { u.first = +t; u.firstDay = d; } if (b) u.name = b;
+        const u = users[em] || (users[em] = { email: em, name: b, first: +t, firstDay: d, last: +t, count: 0, logins: [], devs: {} });
+        u.logins.push(+t); u.devs[did] = Math.min(u.devs[did] || Infinity, +t); u.last = Math.max(u.last, +t); if (+t < u.first) { u.first = +t; u.firstDay = d; } if (b) u.name = b;
       } else if (type === 'act') acts[a] = (acts[a] || 0) + 1;
     }
-    Object.values(users).forEach((u) => day(u.firstDay).reg++);
+    /* רשימת הכניסות של כל נרשם: הכניסות עם Google, ועוד כל פתיחה של האפליקציה מהמכשירים שבהם נכנס */
+    Object.values(users).forEach((u) => {
+      const L = u.logins.map((t) => ({ t, g: true, dev: '', icon: false }));
+      for (const [did, t0] of Object.entries(u.devs)) for (const o of opensBy[did] || []) {
+        if (o.t < t0 - 15 * 60 * 1000) continue;
+        const near = L.find((x) => Math.abs(x.t - o.t) < 15 * 60 * 1000); if (near) { near.dev = near.dev || o.dev; near.icon = near.icon || o.icon; continue; }
+        L.push({ t: o.t, g: false, dev: o.dev, icon: o.icon });
+      }
+      L.sort((a, b) => b.t - a.t); u.visits = L; u.count = L.length; u.last = Math.max(u.last, L.length ? L[0].t : 0);
+      day(u.firstDay).reg++;
+    });
     Object.values(devs).forEach((v) => { (srcDev[v.src] = srcDev[v.src] || []).push(v.first); });
     return { D, devs, srcDev, users, acts, devTypes, first: first === Infinity ? Date.now() : first };
   }
@@ -181,7 +193,7 @@
     const visMax = Math.max(1, ...days30.map((d) => (A.D[d] ? A.D[d].vis.size : 0)));
     const top = (o, n = 10) => Object.entries(o || {}).sort((a, b) => b[1] - a[1]).slice(0, n);
     const bars = (rows, lab) => { const m = Math.max(1, ...rows.map((r) => r[1])); return rows.length ? `<div class="bars">${rows.map(([k, v]) => `<div class="b"><span>${lab(k)}</span><span class="t"><i style="width:${v / m * 100}%"></i></span><b>${v}</b></div>`).join('')}</div>` : '<p class="muted">אין נתונים עדיין.</p>'; };
-    const userRow = (u) => `<tr data-em="${esc(u.email)}" data-st="${u.st}"><td dir="ltr" style="text-align:right">${esc(u.email)}</td><td>${esc(u.name || '')}</td><td>${fmtDot(u.firstDay)}</td><td>${fmtTime(u.last)} <span class="muted small">(${u.count === 1 ? 'כניסה אחת' : u.count + ' כניסות'})</span></td><td><span class="tag ${u.st}">${ST_HE[u.st]}</span></td></tr>`;
+    const userRow = (u) => `<tr data-em="${esc(u.email)}" data-st="${u.st}"><td dir="ltr" style="text-align:right">${esc(u.email)}</td><td>${esc(u.name || '')}</td><td>${fmtDot(u.firstDay)}</td><td>${fmtTime(u.last)} <button class="linkbtn small" data-vis="${esc(u.email)}" aria-expanded="false">(${u.count === 1 ? 'כניסה אחת' : u.count + ' כניסות'})</button></td><td><span class="tag ${u.st}">${ST_HE[u.st]}</span></td></tr>`;
     const site = location.origin + location.pathname.replace(/admin\.html$/, '');
     const firstDay = CV.dayKey(new Date(A.first));
 
@@ -211,6 +223,7 @@
      <div class="tblw"><table id="utbl"><thead><tr><th>אימייל</th><th>שם</th><th>כניסה ראשונה</th><th>כניסה אחרונה</th><th>מצב</th></tr></thead><tbody>
      ${users.length ? users.map(userRow).join('') : '<tr><td colspan="5" class="muted">עדיין אין נרשמים.</td></tr>'}
      </tbody></table></div><p class="muted small" id="ucount"></p>
+     <p class="muted small">לחיצה על מספר הכניסות מציגה את התאריכים והשעות של כל הכניסות. כניסה נספרת כשהאפליקציה נפתחת, לכל היותר פעם ב-10 דקות.</p>
      <p class="muted small">"חדש": נרשם ב-7 הימים האחרונים. "פעיל": נכנס ב-30 הימים האחרונים. "לא פעיל": לא נכנס יותר מ-30 יום.</p></div>
     <h2>שימוש באפליקציה</h2>
     <div class="two"><div class="box"><h3 style="margin-top:0">פעולות</h3>${bars(top(A.acts, 20), (k) => esc(ACT_HE[k] || k))}</div><div class="box"><h3 style="margin-top:0">סוגי מכשירים</h3>${bars(top(A.devTypes), esc)}</div></div>
@@ -239,7 +252,20 @@
      <button class="btn ghost" id="gscopy">העתקת קוד ה-Apps Script</button></details>
     <div class="btns" style="margin-top:16px"><button class="btn ghost" id="sjson">העתקת הנתונים (JSON)</button><button class="btn bad" id="sreset">מחיקת הנתונים המקומיים</button><button class="btn sec" id="sout">יציאה ממצב מנהל</button></div>`;
 
-    const flt = () => { const qv = $('#usq').value.trim().toLowerCase(); let n = 0; $$('#utbl tbody tr[data-em]').forEach((tr) => { const on = (filt === 'all' || tr.dataset.st === filt) && (!qv || tr.textContent.toLowerCase().includes(qv)); tr.hidden = !on; if (on) n++; }); $('#ucount').textContent = n + ' נרשמים מוצגים'; };
+    const flt = () => { const qv = $('#usq').value.trim().toLowerCase(); let n = 0; $$('#utbl tbody tr[data-em]').forEach((tr) => { const on = (filt === 'all' || tr.dataset.st === filt) && (!qv || tr.textContent.toLowerCase().includes(qv)); tr.hidden = !on; const dt = tr.nextElementSibling; if (dt && dt.classList.contains('vrow')) dt.hidden = !on; if (on) n++; }); $('#ucount').textContent = n + ' נרשמים מוצגים'; };
+    const WD = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'];
+    const closeVis = (row, b) => { row.parentNode.removeChild(row); b.setAttribute('aria-expanded', 'false'); };
+    $$('#utbl [data-vis]').forEach((b) => { b.onclick = () => {
+      const tr = b.closest('tr'), nx = tr.nextElementSibling;
+      if (nx && nx.classList.contains('vrow')) { closeVis(nx, b); return; }
+      const u = A.users[b.dataset.vis]; if (!u) return; b.setAttribute('aria-expanded', 'true');
+      const L = u.visits || [], how = (v) => [v.g ? 'כניסה עם Google' : '', v.icon ? 'מהאייקון' : '', v.dev].filter(Boolean).join(' · ');
+      const row = document.createElement('tr'); row.className = 'vrow';
+      row.innerHTML = `<td colspan="5"><div class="vlist"><b>הכניסות של ${esc(u.name || u.email)}</b> <span class="muted small">(${L.length})</span>
+        <table><thead><tr><th>#</th><th>תאריך</th><th>יום</th><th>שעה</th><th>פרטים</th></tr></thead><tbody>${L.slice(0, 300).map((v, i) => { const d = new Date(v.t); return `<tr><td>${L.length - i}</td><td>${fmtDot(CV.dayKey(d))}</td><td>${WD[d.getDay()]}</td><td>${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}</td><td class="muted">${esc(how(v))}</td></tr>`; }).join('')}</tbody></table>
+        ${L.length > 300 ? '<p class="muted small">מוצגות 300 הכניסות האחרונות.</p>' : ''}<button class="linkbtn small" data-close>סגירה</button></div></td>`;
+      tr.after(row); row.querySelector('[data-close]').onclick = () => { closeVis(row, b); b.focus(); };
+    }; });
     flt(); $('#usq').oninput = flt;
     $$('.segs [data-f]').forEach((b) => { b.onclick = () => { filt = b.dataset.f; $$('.segs [data-f]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); flt(); }; });
     const visible = () => users.filter((u) => { const tr = $(`#utbl tr[data-em="${CSS.escape(u.email)}"]`); return tr && !tr.hidden; });
