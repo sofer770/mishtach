@@ -533,6 +533,11 @@ dialog h2{margin:0 0 6px;font-family:Rubik,"Segoe UI",sans-serif;font-size:20px}
 @media (max-width:760px){.hhero h1{font-size:32px}.hsec{padding:14px 14px 6px}}
 #upd{position:fixed;top:66px;left:50%;transform:translateX(-50%);z-index:90;display:none;align-items:center;gap:10px;background:#fff;border-radius:14px;padding:10px 12px 10px 16px;box-shadow:0 10px 30px rgba(31,41,51,.25),0 0 0 1px var(--line);max-width:94vw}
 #upd.on{display:flex}
+#mok{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);z-index:89;display:none;align-items:center;flex-wrap:wrap;justify-content:center;gap:8px 10px;background:#fff;border-radius:16px;padding:12px 14px 12px 16px;box-shadow:0 10px 30px rgba(31,41,51,.25),0 0 0 1px var(--line);width:max-content;max-width:94vw}
+#mok.on{display:flex}
+#mok p{margin:0;font-size:14px;line-height:1.5;max-width:420px}
+#mok .mbtns{display:flex;gap:6px;align-items:center}
+@media (max-width:760px){#mok{bottom:84px}}
 #upd .dot{width:10px;height:10px;border-radius:50%;background:var(--amber);flex:0 0 auto;box-shadow:0 0 0 4px #FCEBD0}
 #upd b{font-weight:700}
 #hrail .ver{font-size:11px;color:var(--muted);margin-top:4px}
@@ -645,6 +650,7 @@ body.a-cursor,body.a-cursor *{cursor:url("data:image/svg+xml,%3Csvg xmlns='http:
 <style id="print-style"></style>
 </head>
 <body>
+<div id="mok" role="dialog" aria-label="עדכונים במייל"><p>📬 <b>רוצה לשמוע ראשון על כלים חדשים?</b><br>נשלח לך מייל מדי פעם כשנוסף משהו חדש לעלה סטודיו. אפשר להסיר בכל עת.</p><div class="mbtns"><button class="btn primary sm" data-act="mailYes">כן, אשמח</button><button class="btn sm" data-act="mailNo">לא, תודה</button><button class="updx" data-act="mailLater" aria-label="אחר כך" title="אחר כך"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div></div>
 <div id="upd" role="status" aria-live="polite"><span class="dot"></span><span>גרסה חדשה של עלה סטודיו מוכנה: <b id="updVer"></b></span><button class="btn primary sm" data-act="applyUpdate">רענון</button><button class="btn sm" data-act="laterUpdate">אחר כך</button><button class="updx" data-act="laterUpdate" aria-label="סגירה" title="סגירה"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
 <div id="home" role="region" aria-label="דף הבית">
   <nav id="hrail" aria-label="ניווט בדף הבית">
@@ -2027,7 +2033,7 @@ function mi(act, label, arg, kbd, extra) { return `<button role="menuitem" data-
 function menuHtml(k) {
   const L = (t) => `<div class="mlabel">${t}</div>`;
   const e = selEl(), dis = e ? '' : 'disabled';
-  if (k === 'file') return mi('showHome', 'דף הבית') + ((installEvt || (IS_IOS && IS_HTTP)) && !IS_APP ? mi('installApp', IS_IOS ? 'התקנה במסך הבית' : 'התקנה כאפליקציה במחשב') : '') + mi('newDesign', 'עיצוב חדש…') + mi('openFile', 'פתיחת קובץ עיצוב…') + mi('importPptx', 'ייבוא מצגת PowerPoint…') + mi('designs', 'העיצובים שלי') + '<hr>' + L('תיקיית עבודה') + (FS.dir ? (FS.ok ? `<p class="note" style="padding:0 10px;margin:2px 0 4px">שומר אוטומטית ל: <b>${esc(FS.name)}</b></p>` : mi('connectFolder', 'חיבור לתיקייה "' + esc(FS.name) + '"')) + mi('pickFolder', 'החלפת תיקיית העבודה…') + mi('disconnectFolder', 'ניתוק תיקיית העבודה') : mi('pickFolder', 'בחירת תיקיית עבודה…')) + '<hr>' + mi('saveFile', 'שמירה לקובץ', null, 'Ctrl+S') + mi('help', 'עזרה ומדריכים') + mi('verOpen', 'היסטוריית גרסאות…') + mi('plOpen', 'לוח תכנון תוכן…') + mi('plAddCur', 'הוספת העיצוב ללוח התוכן…') + mi('saveAs', 'שמירה בשם…') + '<hr>' + mi('openExport', 'הורדה (PNG, JPEG, PDF)…') + mi('printAll', 'הדפסה…') + '<hr>' + mi('openResize', 'שינוי גודל…') + mi('bkOpen', 'יצירה מרובה מטבלה…') + mi('mkOpen', 'הדמיות (Mockup)…') + '<hr>' + (window.CV && CV.user() ? `<p class="note" style="padding:0 10px;margin:2px 0 4px">מחובר כ: <b dir="ltr">${esc(CV.user().email)}</b></p>` + mi('signOut', 'התנתקות') : '') + mi('adminOpen', 'כניסת מנהל') + `<hr><div class="ver">עלה סטודיו · גרסה ${APP_VERSION}</div>`;
+  if (k === 'file') return mi('showHome', 'דף הבית') + ((installEvt || (IS_IOS && IS_HTTP)) && !IS_APP ? mi('installApp', IS_IOS ? 'התקנה במסך הבית' : 'התקנה כאפליקציה במחשב') : '') + mi('newDesign', 'עיצוב חדש…') + mi('openFile', 'פתיחת קובץ עיצוב…') + mi('importPptx', 'ייבוא מצגת PowerPoint…') + mi('designs', 'העיצובים שלי') + '<hr>' + L('תיקיית עבודה') + (FS.dir ? (FS.ok ? `<p class="note" style="padding:0 10px;margin:2px 0 4px">שומר אוטומטית ל: <b>${esc(FS.name)}</b></p>` : mi('connectFolder', 'חיבור לתיקייה "' + esc(FS.name) + '"')) + mi('pickFolder', 'החלפת תיקיית העבודה…') + mi('disconnectFolder', 'ניתוק תיקיית העבודה') : mi('pickFolder', 'בחירת תיקיית עבודה…')) + '<hr>' + mi('saveFile', 'שמירה לקובץ', null, 'Ctrl+S') + mi('help', 'עזרה ומדריכים') + mi('verOpen', 'היסטוריית גרסאות…') + mi('plOpen', 'לוח תכנון תוכן…') + mi('plAddCur', 'הוספת העיצוב ללוח התוכן…') + mi('saveAs', 'שמירה בשם…') + '<hr>' + mi('openExport', 'הורדה (PNG, JPEG, PDF)…') + mi('printAll', 'הדפסה…') + '<hr>' + mi('openResize', 'שינוי גודל…') + mi('bkOpen', 'יצירה מרובה מטבלה…') + mi('mkOpen', 'הדמיות (Mockup)…') + '<hr>' + (window.CV && CV.user() ? `<p class="note" style="padding:0 10px;margin:2px 0 4px">מחובר כ: <b dir="ltr">${esc(CV.user().email)}</b></p>` + mi('mailToggle', CV.st.get('mailOk') === 1 ? 'עדכונים במייל: פעיל (להסרה)' : 'קבלת עדכונים במייל על כלים חדשים') + mi('signOut', 'התנתקות') : '') + mi('adminOpen', 'כניסת מנהל') + `<hr><div class="ver">עלה סטודיו · גרסה ${APP_VERSION}</div>`;
   if (k === 'edit') return mi('spellOpen', 'בדיקת איות…') + mi('cmOpen', 'הערות על העיצוב…') + '<hr>' + mi('undo', 'ביטול', null, 'Ctrl+Z', S.past.length ? '' : 'disabled') + mi('redo', 'חידוש', null, 'Ctrl+Shift+Z', S.future.length ? '' : 'disabled') + '<hr>' + mi('copySel', 'העתקה', null, 'Ctrl+C', dis) + mi('pasteClip', 'הדבקה', null, 'Ctrl+V', S.clip ? '' : 'disabled') + mi('dup', 'שכפול', null, 'Ctrl+D', selIds().length ? '' : 'disabled') + mi('del', 'מחיקה', null, 'Delete', selIds().length ? '' : 'disabled') + '<hr>' + mi('selectAll', 'בחירת הכול', null, 'Ctrl+A') + (isPic(e) ? '<hr>' + mi('openImgEdit', 'עריכת תמונה…') + mi('openMagic', 'שכבות קסם…') : '') + mi('groupSel', 'קיבוץ', null, 'Ctrl+G', S.ms.length > 1 ? '' : 'disabled') + mi('ungroup', 'פירוק קבוצה', null, 'Ctrl+Shift+G', e && e.t === 'group' ? '' : 'disabled') + '<hr>' + viewMenuHtml(L) + '<hr>' + mi(S.propsOpen ? 'closeProps' : 'openProps', S.propsOpen ? 'הסתרת חלונית המאפיינים' : 'הצגת חלונית המאפיינים') + mi('help', 'עזרה ומדריכים');
   if (k === 'present') return L('הצגה במסך מלא') + mi('present', 'מהדף הנוכחי', 'cur') + mi('present', 'מההתחלה', 'start') + mi('present', 'עם הערות לדובר', 'notes') + mi('present', 'הצגה אוטומטית', 'auto') + `<p class="note" style="padding:0 10px;margin:4px 0">את זמן ההצגה של כל דף קובעים ב"משך זמן" שבתחתית.</p>`;
   if (k === 'share') return L('הכול נשאר במחשב שלך') + mi('openExport', 'הורדה (PNG, JPEG, PDF)…') + mi('saveFile', 'שמירה לקובץ עיצוב', null, 'Ctrl+S') + mi('printAll', 'הדפסה…') + '<hr>' + mi('present', 'הצגה במסך מלא', 'start');
@@ -7454,6 +7460,22 @@ if (IS_HTTP) {
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 if (window.CV) CV.visit();
+/* הסכמה לקבלת עדכונים במייל: שואלים פעם אחת את מי שנכנס עם Google. ההחלטה נשמרת בגיליון */
+const mailUser = () => (window.CV && CV.user() && CV.user().email ? CV.user() : null);
+function mailAsk() {
+  const u = mailUser(); if (!u || CV.isAdminDevice()) return;
+  const v = CV.st.get('mailOk'); if (v === 1 || v === 0) return;
+  if (Date.now() - CV.st.get('mailLater', 0) < 3 * 864e5) return;
+  setTimeout(() => { if (!document.querySelector('dialog[open]')) $('#mok').classList.add('on'); else setTimeout(mailAsk, 60000); }, 20000);
+}
+function mailSet(on) { const u = mailUser(); if (!u) return; CV.st.set('mailOk', on ? 1 : 0); CV.log('consent', String(u.email).toLowerCase(), on ? '1' : '0', ''); $('#mok').classList.remove('on'); }
+Object.assign(A, {
+  mailYes: () => { mailSet(true); toast('תודה! נעדכן אותך במייל כשיתווספו כלים חדשים.'); },
+  mailNo: () => { mailSet(false); toast('בסדר, לא יישלחו עדכונים. אפשר לשנות בכל עת בתפריט קובץ.'); },
+  mailLater: () => { CV.st.set('mailLater', Date.now()); $('#mok').classList.remove('on'); },
+  mailToggle: () => { closeMenu(); const on = CV.st.get('mailOk') !== 1; mailSet(on); toast(on ? 'נרשמת לעדכונים במייל על כלים חדשים.' : 'הוסרת מרשימת העדכונים במייל.'); }
+});
+mailAsk();
 function updInstallUi() { const b = $('#hInstall'); if (b) b.style.display = IS_APP ? 'none' : ''; }
 updInstallUi();
 /* אייפון: בקשה לשמור את העיצובים לאורך זמן, והסבר התקנה חד-פעמי */
@@ -8139,7 +8161,7 @@ async function plHome() {
 }
 
 /* ---------- גרסה ועדכונים ---------- */
-const APP_VERSION = '1.51.1';
+const APP_VERSION = '1.52.0';
 const verNum = (v) => String(v).split('.').map((x) => +x || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 const UPD = { ver: null, files: null, dismissed: null, last: 0 };

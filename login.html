@@ -20,6 +20,8 @@
   li b{color:#2E7D63}
   .cta{font-weight:600;margin:18px 0 10px}
   #gbtn{display:flex;justify-content:center;min-height:48px}
+  .mok{display:flex;gap:10px;align-items:flex-start;text-align:right;max-width:330px;margin:4px auto 14px;font-size:14px;line-height:1.5;color:#3E4C59;cursor:pointer}
+  .mok input{width:18px;height:18px;margin:2px 0 0;flex:0 0 auto;accent-color:#2F8A68;cursor:pointer}
   .alert{background:#FFF7E6;border:1px solid #F2C46B;border-radius:12px;padding:12px 14px;text-align:right;margin:12px 0;line-height:1.55}
   .btn{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:999px;padding:10px 18px;font:600 15px Heebo,sans-serif;cursor:pointer;background:#1F2933;color:#fff;text-decoration:none;margin:4px}
   .btn.ghost{background:#EEF0F2;color:#1F2933}
@@ -65,8 +67,10 @@
     return;
   }
   const standalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
-  act.innerHTML = '<p class="cta">כניסה מהירה עם חשבון Google, בלחיצה אחת:</p><div id="gbtn"></div><p id="err" class="muted" role="alert"></p>'
+  act.innerHTML = '<label class="mok"><input type="checkbox" id="mok"' + (sessionStorage.getItem('canvas:mok') === '1' ? ' checked' : '') + '><span>אשמח לקבל במייל עדכונים על כלים חדשים בעלה סטודיו. אפשר להסיר בכל עת.</span></label>'
+    + '<p class="cta">כניסה מהירה עם חשבון Google, בלחיצה אחת:</p><div id="gbtn"></div><p id="err" class="muted" role="alert"></p>'
     + '<p class="muted" style="margin-top:10px">' + (isIOS && standalone ? 'באפליקציה המותקנת באייפון, אם הכפתור לא מגיב:' : 'החלון של Google לא נפתח?') + '</p><button class="btn ghost" id="gred">כניסה בדרך חלופית</button>';
+  $('#mok').onchange = (e) => sessionStorage.setItem('canvas:mok', e.target.checked ? '1' : '0');
   /* כניסה חלופית: מעבר לדף של Google וחזרה לכאן, בלי חלון קופץ (מתאים לאייפון ולאפליקציה מותקנת) */
   $('#gred').onclick = () => {
     const nonce = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
@@ -80,7 +84,13 @@
     if (!p || p.aud !== CV.CFG.GOOGLE_CLIENT_ID || !p.email) { $('#err').textContent = 'ההתחברות נכשלה. נסו שוב.'; return; }
     CV.st.set('user', { sub: p.sub, name: p.name || '', email: p.email, pic: p.picture || '', at: Date.now() });
     if (await CV.isAdminEmail(p.email)) { if (!CV.isAdminDevice()) CV.setAdminDevice(true); }
-    else CV.log('login', p.email.toLowerCase(), p.name || '', String(p.sub || '').slice(-10));
+    else {
+      CV.log('login', p.email.toLowerCase(), p.name || '', String(p.sub || '').slice(-10));
+      /* הסכמה לעדכונים במייל: נרשמת רק כשסימנו את התיבה, כך שכניסה ממכשיר נוסף לא מבטלת הסכמה קודמת */
+      const mk = $('#mok'), yes = mk ? mk.checked : sessionStorage.getItem('canvas:mok') === '1';
+      CV.st.set('mailOk', yes ? 1 : 0); if (yes) CV.log('consent', p.email.toLowerCase(), '1', 'signup');
+      sessionStorage.removeItem('canvas:mok');
+    }
     CV.flush();
     setTimeout(() => location.replace(next()), 150);
   }

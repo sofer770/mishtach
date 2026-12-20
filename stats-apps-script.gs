@@ -1,13 +1,17 @@
 /**
- * עלה סטודיו | שרת סטטיסטיקה בגיליון Google
+ * עלה סטודיו | שרת סטטיסטיקה ועדכונים במייל, בגיליון Google
  * הוראות: הרחבות ← Apps Script, מוחקים את הקוד שמופיע, מדביקים את הקוד הזה ושומרים.
  * ואז: פריסה ← פריסה חדשה ← אפליקציית אינטרנט (הפעלה בתור: אני, גישה: כל אחד).
  * את כתובת ה-exec מדביקים ב-STATS_URL בקובץ config.js.
+ * עדכון קוד קיים: פריסה ← ניהול פריסות ← עריכה (סמל העיפרון) ← גרסה: "גרסה חדשה" ← פריסה. הכתובת לא משתנה.
  * שם המשתמש והסיסמה ההתחלתיים: admin / 1234 (מחליפים מיד מתוך דף המנהל).
  */
+const VER = 2;
 const SHEET = 'events';
+const QUEUE = 'mail_queue';
 const HEAD = ['time', 'day', 'device', 'type', 'a', 'b', 'c'];
-const TYPES = ['open', 'install', 'login', 'act', 'admin', 'unadmin'];
+const TYPES = ['open', 'install', 'login', 'act', 'admin', 'unadmin', 'consent'];
+const SITE = 'https://sofer770.github.io/mishtach/';
 
 function sheet_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -15,11 +19,37 @@ function sheet_() {
   if (!sh) { sh = ss.insertSheet(SHEET); sh.appendRow(HEAD); sh.setFrozenRows(1); }
   return sh;
 }
+function queue_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName(QUEUE);
+  if (!sh) { sh = ss.insertSheet(QUEUE); sh.appendRow(['campaign', 'email', 'name', 'status', 'time']); sh.setFrozenRows(1); }
+  return sh;
+}
 function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function props_() { return PropertiesService.getScriptProperties(); }
 function user_() { return props_().getProperty('ADMIN_USER') || 'admin'; }
 function pass_() { return props_().getProperty('ADMIN_PASS') || '1234'; }
 function ok_(u, p) { return String(u || '').trim().toLowerCase() === user_().toLowerCase() && String(p) === pass_(); }
+function secret_() {
+  let s = props_().getProperty('UNSUB_SECRET');
+  if (!s) { s = Utilities.getUuid() + Utilities.getUuid(); props_().setProperty('UNSUB_SECRET', s); }
+  return s;
+}
+function token_(email) {
+  const b = Utilities.computeHmacSha256Signature(String(email).toLowerCase(), secret_());
+  return b.map(function (x) { return ('0' + (x & 255).toString(16)).slice(-2); }).join('').slice(0, 32);
+}
+function esc_(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function events_() { const sh = sheet_(), n = sh.getLastRow() - 1; return n > 0 ? sh.getRange(2, 1, n, 7).getValues() : []; }
+function log_(type, a, b) { sheet_().appendRow([Date.now(), Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd'), 'server', type, a || '', b || '', '']); }
+
+/* מי הסכים לקבל עדכונים: ההחלטה האחרונה של כל מייל קובעת. הסרה מהמייל = לא מסכים */
+function consentMap_() {
+  const ev = events_().filter(function (e) { return e[3] === 'consent' || e[3] === 'unsub'; }).sort(function (a, b) { return a[0] - b[0]; });
+  const m = {};
+  ev.forEach(function (e) { const em = String(e[4]).toLowerCase(); if (em) m[em] = e[3] === 'consent' && String(e[5]) === '1'; });
+  return m;
+}
 
 function doPost(e) {
   let d = {};
@@ -31,6 +61,7 @@ function doPost(e) {
     props_().setProperty('ADMIN_PASS', String(d.newpass));
     return out_({ ok: true });
   }
+  if (d.action === 'mail') return mail_(d);
   const rows = (Array.isArray(d.batch) ? d.batch : []).slice(0, 200)
     .filter(function (r) { return Array.isArray(r) && r.length === 7 && TYPES.indexOf(String(r[3])) >= 0; })
     .map(function (r) { return r.map(function (v, i) { return i === 0 ? Number(v) || Date.now() : String(v).slice(0, 120); }); });
@@ -43,9 +74,112 @@ function doPost(e) {
 
 function doGet(e) {
   const p = e.parameter || {};
-  if (p.action !== 'stats') return out_({ ok: true, service: 'canvas-stats' });
+  if (p.action === 'unsub') return unsub_(p);
+  if (p.action !== 'stats') return out_({ ok: true, service: 'canvas-stats', ver: VER });
   if (!ok_(p.user, p.pass)) return out_({ ok: false, error: 'bad' });
-  const sh = sheet_(), n = sh.getLastRow() - 1;
-  const events = n > 0 ? sh.getRange(2, 1, n, 7).getValues() : [];
-  return out_({ ok: true, events: events });
+  return out_({ ok: true, ver: VER, events: events_(), mail: mailState_() });
 }
+
+/* ---------- עדכונים במייל ---------- */
+function mailState_() {
+  const q = queue_(), n = q.getLastRow() - 1, rows = n > 0 ? q.getRange(2, 1, n, 5).getValues() : [];
+  const camps = {};
+  rows.forEach(function (r) {
+    const c = camps[r[0]] || (camps[r[0]] = { id: r[0], subject: '', sent: 0, pending: 0, skip: 0, last: 0, to: [] });
+    if (r[3] === 'sent') { c.sent++; c.last = Math.max(c.last, Number(r[4]) || 0); c.to.push(String(r[1])); } else if (r[3] === 'skip') c.skip++; else c.pending++;
+  });
+  Object.keys(camps).forEach(function (id) { const s = props_().getProperty('camp_' + id); if (s) { try { camps[id].subject = JSON.parse(s).subject; } catch (err) { /* */ } } });
+  let quota = -1; try { quota = MailApp.getRemainingDailyQuota(); } catch (err) { /* עוד לא אושרה הרשאה */ }
+  return { quota: quota, owner: Session.getEffectiveUser().getEmail(), campaigns: Object.keys(camps).map(function (k) { return camps[k]; }) };
+}
+
+function html_(c, email, name) {
+  const first = String(name || '').trim().split(/\s+/)[0] || '';
+  const fill = function (t) { return esc_(t).replace(/\s*\{שם\}/g, first ? ' ' + esc_(first) : '').replace(/^ /, ''); };
+  const paras = String(c.body || '').split(/\n\s*\n/).map(function (p) { return '<p style="margin:0 0 14px;font-size:16px;line-height:1.7;color:#1F2933">' + fill(p).replace(/\n/g, '<br>') + '</p>'; }).join('');
+  const url = c.url || SITE;
+  const unsub = ScriptApp.getService().getUrl() + '?action=unsub&e=' + encodeURIComponent(email) + '&t=' + token_(email);
+  return '<!DOCTYPE html><html dir="rtl" lang="he"><body style="margin:0;background:#F4EFE6;font-family:Arial,Helvetica,sans-serif">'
+    + '<div style="max-width:600px;margin:0 auto;padding:24px 14px" dir="rtl">'
+    + '<div style="text-align:center;padding:8px 0 18px"><img src="' + SITE + 'icons/logo-mark.png" width="64" height="64" alt="" style="border-radius:16px"><div style="font-size:22px;font-weight:bold;color:#174A37;margin-top:6px">עלה סטודיו</div><div style="font-size:14px;color:#2F8A68">עיצוב גרפי אישי</div></div>'
+    + '<div style="background:#fff;border-radius:16px;padding:26px 24px;text-align:right">'
+    + (c.title ? '<h1 style="margin:0 0 16px;font-size:24px;line-height:1.35;color:#174A37">' + fill(c.title) + '</h1>' : '')
+    + paras
+    + (c.img ? '<img src="' + esc_(c.img) + '" alt="" style="display:block;width:100%;height:auto;border-radius:12px;margin:6px 0 18px">' : '')
+    + '<div style="text-align:center;margin:10px 0 4px"><a href="' + esc_(url) + '" style="display:inline-block;background:#2F8A68;color:#fff;text-decoration:none;font-weight:bold;font-size:17px;padding:13px 30px;border-radius:999px">' + esc_(c.btn || 'לנסות עכשיו') + '</a></div>'
+    + '</div>'
+    + '<p style="font-size:12px;line-height:1.6;color:#6B7280;text-align:center;margin:18px 8px 0">קיבלת את המייל הזה כי ביקשת לקבל עדכונים על עלה סטודיו.<br><a href="' + unsub + '" style="color:#6B7280">להסרה מרשימת העדכונים לחצו כאן</a></p>'
+    + '</div></body></html>';
+}
+function subject_(c) { return (c.ad ? 'פרסומת: ' : '') + String(c.subject || 'עדכון מעלה סטודיו'); }
+function plain_(c, email, name) {
+  const first = String(name || '').trim().split(/\s+/)[0] || '';
+  const unsub = ScriptApp.getService().getUrl() + '?action=unsub&e=' + encodeURIComponent(email) + '&t=' + token_(email);
+  return [c.title || '', String(c.body || ''), (c.btn || 'לנסות עכשיו') + ': ' + (c.url || SITE), '', 'להסרה מרשימת העדכונים: ' + unsub].join('\n\n').replace(/\s*\{שם\}/g, first ? ' ' + first : '');
+}
+
+function mail_(d) {
+  if (!ok_(d.user, d.pass)) return out_({ ok: false, error: 'bad' });
+  const c = d.c || {};
+  if (!c.id || !c.subject || !c.body) return out_({ ok: false, error: 'missing' });
+  if (d.test) {
+    const me = Session.getEffectiveUser().getEmail();
+    MailApp.sendEmail({ to: me, subject: '[ניסיון] ' + subject_(c), htmlBody: html_(c, me, d.name || ''), body: plain_(c, me, d.name || ''), name: 'עלה סטודיו' });
+    return out_({ ok: true, test: me, mail: mailState_() });
+  }
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    props_().setProperty('camp_' + c.id, JSON.stringify(c));
+    const cm = consentMap_(), q = queue_(), n = q.getLastRow() - 1, have = {};
+    (n > 0 ? q.getRange(2, 1, n, 2).getValues() : []).forEach(function (r) { if (r[0] === c.id) have[String(r[1]).toLowerCase()] = 1; });
+    const add = (Array.isArray(d.to) ? d.to : []).filter(function (t) { const em = String(t.email || '').toLowerCase(); return em && cm[em] === true && !have[em]; })
+      .map(function (t) { return [c.id, String(t.email).toLowerCase(), String(t.name || '').slice(0, 80), '', '']; });
+    if (add.length) q.getRange(q.getLastRow() + 1, 1, add.length, 5).setValues(add);
+  } finally { lock.releaseLock(); }
+  const r = sendQueue_();
+  ensureTrigger_(r.pending > 0);
+  return out_({ ok: true, sent: r.sent, pending: r.pending, mail: mailState_() });
+}
+
+/* שולח מהתור עד שנגמרת המכסה היומית. מה שנשאר נשלח אוטומטית למחרת */
+function sendQueue_() {
+  const q = queue_(), n = q.getLastRow() - 1;
+  if (n < 1) return { sent: 0, pending: 0 };
+  const rows = q.getRange(2, 1, n, 5).getValues(), cm = consentMap_(), camps = {};
+  let sent = 0, pending = 0, quota = MailApp.getRemainingDailyQuota();
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i]; if (r[3]) continue;
+    const em = String(r[1]).toLowerCase();
+    if (cm[em] !== true) { q.getRange(i + 2, 4, 1, 2).setValues([['skip', Date.now()]]); continue; }
+    if (quota < 1) { pending++; continue; }
+    let c = camps[r[0]];
+    if (c === undefined) { try { c = JSON.parse(props_().getProperty('camp_' + r[0]) || 'null'); } catch (err) { c = null; } camps[r[0]] = c; }
+    if (!c) { q.getRange(i + 2, 4, 1, 2).setValues([['skip', Date.now()]]); continue; }
+    try {
+      MailApp.sendEmail({ to: em, subject: subject_(c), htmlBody: html_(c, em, r[2]), body: plain_(c, em, r[2]), name: 'עלה סטודיו' });
+      q.getRange(i + 2, 4, 1, 2).setValues([['sent', Date.now()]]); sent++; quota--;
+    } catch (err) { pending++; quota = 0; }
+  }
+  return { sent: sent, pending: pending };
+}
+function resume_() { const r = sendQueue_(); ensureTrigger_(r.pending > 0); }
+function ensureTrigger_(need) {
+  const ts = ScriptApp.getProjectTriggers().filter(function (t) { return t.getHandlerFunction() === 'resume_'; });
+  if (need && !ts.length) ScriptApp.newTrigger('resume_').timeBased().everyHours(6).create();
+  if (!need) ts.forEach(function (t) { ScriptApp.deleteTrigger(t); });
+}
+
+function unsub_(p) {
+  const em = String(p.e || '').toLowerCase(), okk = em && String(p.t || '') === token_(em);
+  if (okk) {
+    const cm = consentMap_();
+    if (cm[em] !== false) log_('unsub', em, '');
+  }
+  const msg = okk ? '<h1>הוסרת מרשימת העדכונים</h1><p>לא נשלח אליך יותר מייל עדכונים מעלה סטודיו.</p><p>האפליקציה ממשיכה לעבוד כרגיל. אם תתחרט, אפשר להירשם שוב מתפריט <b>קובץ</b> באפליקציה.</p>'
+    : '<h1>הקישור אינו תקין</h1><p>ייתכן שהקישור נחתך. נסו ללחוץ שוב על הקישור שבמייל.</p>';
+  return HtmlService.createHtmlOutput('<div dir="rtl" style="font-family:Arial,sans-serif;max-width:520px;margin:60px auto;padding:0 18px;text-align:center;color:#1F2933">' + msg + '<p><a href="' + SITE + '" style="color:#2F8A68;font-weight:bold">לעלה סטודיו</a></p></div>')
+    .setTitle('עלה סטודיו - הסרה מרשימת העדכונים');
+}
+
+/* מריצים פעם אחת מהעורך (בוחרים authorize ולוחצים "הפעלה") כדי לאשר שליחת מיילים */
+function authorize() { MailApp.getRemainingDailyQuota(); ScriptApp.getProjectTriggers(); secret_(); Logger.log('ההרשאות אושרו. נותרו היום ' + MailApp.getRemainingDailyQuota() + ' מיילים.'); }
