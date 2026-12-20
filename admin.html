@@ -184,7 +184,7 @@
   const draft = () => { const d = CV.st.get('mailDraft', null); return d && d.id ? d : DRAFT0(); };
   function mailHtml(c, name) {
     const first = String(name || '').trim().split(/\s+/)[0] || '';
-    const fill = (t) => esc(t).replace(/\s*\{שם\}/g, first ? ' ' + esc(first) : '').replace(/^ /, '');
+    const fill = (t) => esc(t).replace(/\s*\{שם\}/g, first ? ' ' + esc(first) : '').replace(/^ /, '').replace(/\*\*([^*\n]+?)\*\*/g, '<b>$1</b>');
     const paras = String(c.body || '').split(/\n\s*\n/).map((x) => '<p style="margin:0 0 14px;font-size:16px;line-height:1.7;color:#1F2933">' + fill(x).replace(/\n/g, '<br>') + '</p>').join('');
     return '<!DOCTYPE html><html dir="rtl" lang="he"><body style="margin:0;background:#F4EFE6;font-family:Arial,Helvetica,sans-serif"><div style="max-width:600px;margin:0 auto;padding:24px 14px" dir="rtl">'
       + '<div style="text-align:center;padding:8px 0 18px"><img src="' + SITE + 'icons/logo-mark.png" width="64" height="64" alt="" style="border-radius:16px"><div style="font-size:22px;font-weight:bold;color:#174A37;margin-top:6px">עלה סטודיו</div><div style="font-size:14px;color:#2F8A68">עיצוב גרפי אישי</div></div>'
@@ -211,12 +211,12 @@
       <label class="f" for="msub" style="margin-top:0">נושא המייל</label><input id="msub" class="inp" data-m="subject" value="${esc(c.subject)}">
       <label class="chk"><input type="checkbox" id="mad" ${c.ad ? 'checked' : ''}><span>להוסיף "פרסומת:" בתחילת הנושא (מומלץ לפי חוק הספאם כשהתוכן שיווקי)</span></label>
       <label class="f" for="mtitle">כותרת בתוך המייל</label><input id="mtitle" class="inp" data-m="title" value="${esc(c.title)}">
-      <label class="f" for="mbody">תוכן</label><textarea id="mbody" class="inp" data-m="body">${esc(c.body)}</textarea>
-      <p class="muted small" style="margin:4px 0 0">{שם} מוחלף בשם הפרטי של כל נמען. שורה ריקה מתחילה פסקה חדשה.</p>
+      <div style="display:flex;align-items:flex-end;gap:8px"><label class="f" for="mbody" style="flex:1">תוכן</label><button type="button" class="btn ghost" id="mbold" title="הדגשה" style="padding:4px 14px;font-weight:800">B הדגשה</button></div><textarea id="mbody" class="inp" data-m="body">${esc(c.body)}</textarea>
+      <p class="muted small" style="margin:4px 0 0">{שם} מוחלף בשם הפרטי של כל נמען. שורה ריקה מתחילה פסקה חדשה. להדגשה: מסמנים מילים ולוחצים "B הדגשה" (או Ctrl+B). המילים יופיעו בין כוכביות **כך** ובמייל יוצגו מודגשות.</p>
       <label class="f" for="mimg">קישור לתמונה (לא חובה)</label><input id="mimg" class="inp" dir="ltr" data-m="img" placeholder="https://..." value="${esc(c.img)}">
       <p class="muted small" style="margin:4px 0 0">קישור לתמונה שכבר נמצאת באינטרנט, למשל תמונה מהאתר שלך.</p>
       <div class="two" style="gap:10px"><div><label class="f" for="mbtn">טקסט הכפתור</label><input id="mbtn" class="inp" data-m="btn" value="${esc(c.btn)}"></div><div><label class="f" for="murl">קישור הכפתור</label><input id="murl" class="inp" dir="ltr" data-m="url" value="${esc(c.url)}"></div></div>
-      <div class="f">נמענים <span class="muted small" id="mcnt"></span></div>
+      ${ver < 3 ? '<div class="alert warn small" style="margin-top:12px">כדי שההדגשה תופיע גם במייל שנשלח, צריך לעדכן את הקוד בגיליון פעם אחת: <button type="button" class="linkbtn" id="gscopy3">העתקת הקוד החדש</button>, להדביק ב-Apps Script במקום הקוד הקיים, לשמור, ואז פריסה ← ניהול פריסות ← עיפרון ← גרסה חדשה ← פריסה. בלי העדכון הכוכביות יופיעו במייל כמו שהן.</div>' : ''}<div class="f">נמענים <span class="muted small" id="mcnt"></span></div>
       <div class="btns">${[['all', 'כל המסכימים'], ['new', 'חדשים'], ['act', 'פעילים'], ['none', 'ניקוי']].map(([k, l]) => `<button class="btn ghost" data-rsel="${k}" aria-pressed="${k === 'all' && yes.length ? 'true' : 'false'}">${l}</button>`).join('')}</div>
       <div class="rlist">${yes.length ? yes.map((u) => `<label class="${got.has(u.email) ? 'done' : ''}"><input type="checkbox" data-r="${esc(u.email)}" data-n="${esc(u.name || '')}" data-st="${u.st}" ${got.has(u.email) ? 'disabled' : 'checked'}><span dir="ltr">${esc(u.email)}</span><span>${esc(u.name || '')}</span>${got.has(u.email) ? '<span class="tag act" style="margin-inline-start:auto">נשלח</span>' : ''}</label>`).join('') : '<p class="muted small">עדיין אף אחד לא אישר לקבל עדכונים.</p>'}</div>
       <div class="btns" style="margin-top:12px"><button class="btn sec" id="mtest">שליחת מייל ניסיון אליי</button><button class="btn" id="msend">שליחה</button><button class="btn ghost" id="mnew">עדכון חדש</button></div>
@@ -229,11 +229,23 @@
   }
   function mailWire(c) {
     const gs2 = $('#gscopy2'); if (gs2) gs2.onclick = () => fetch('stats-apps-script.gs', { cache: 'no-store' }).then((r) => r.text()).then(copy).catch(() => toast('לא ניתן לטעון את הקוד'));
+    const gs3 = $('#gscopy3'); if (gs3) gs3.onclick = () => fetch('stats-apps-script.gs', { cache: 'no-store' }).then((r) => r.text()).then(copy).catch(() => toast('לא ניתן לטעון את הקוד'));
     if (!$('#mprev')) return;
     const cur = () => { const d = draft(); $$('[data-m]').forEach((el) => { d[el.dataset.m] = el.value; }); d.ad = $('#mad').checked; return d; };
     const prev = () => { const d = cur(); CV.st.set('mailDraft', d); $('#mprev').srcdoc = mailHtml(d, 'דנה'); };
     const cnt = () => { $('#mcnt').textContent = '(' + $$('[data-r]:checked').length + ' נבחרו)'; $('#msend').textContent = 'שליחה ל-' + $$('[data-r]:checked').length + ' נמענים'; };
     let tm = 0; $$('[data-m]').forEach((el) => { el.oninput = () => { clearTimeout(tm); tm = setTimeout(prev, 250); }; }); $('#mad').onchange = prev;
+    const bold = () => {
+      const t = $('#mbody'), a = t.selectionStart, b = t.selectionEnd, v = t.value;
+      if (a === b) { toast('קודם מסמנים את המילים להדגשה'); t.focus(); return; }
+      const sel = v.slice(a, b), on = /^\*\*[\s\S]*\*\*$/.test(sel), pre = v.slice(Math.max(0, a - 2), a) === '**' && v.slice(b, b + 2) === '**';
+      if (pre) { t.value = v.slice(0, a - 2) + sel + v.slice(b + 2); t.setSelectionRange(a - 2, b - 2); }
+      else if (on) { const x = sel.slice(2, -2); t.value = v.slice(0, a) + x + v.slice(b); t.setSelectionRange(a, a + x.length); }
+      else { const m = sel.match(/^(\s*)([\s\S]*?)(\s*)$/); t.value = v.slice(0, a) + m[1] + '**' + m[2] + '**' + m[3] + v.slice(b); t.setSelectionRange(a + m[1].length, a + m[1].length + m[2].length + 4); }
+      t.focus(); prev();
+    };
+    $('#mbold').onclick = bold;
+    $('#mbody').addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && (e.key === 'b' || e.key === 'B' || e.key === 'נ')) { e.preventDefault(); bold(); } });
     $$('[data-r]').forEach((el) => { el.onchange = cnt; });
     $$('[data-rsel]').forEach((b) => { b.onclick = () => {
       const k = b.dataset.rsel, box = $$('[data-r]:not(:disabled)');

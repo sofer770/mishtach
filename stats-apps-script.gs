@@ -6,7 +6,7 @@
  * עדכון קוד קיים: פריסה ← ניהול פריסות ← עריכה (סמל העיפרון) ← גרסה: "גרסה חדשה" ← פריסה. הכתובת לא משתנה.
  * שם המשתמש והסיסמה ההתחלתיים: admin / 1234 (מחליפים מיד מתוך דף המנהל).
  */
-const VER = 2;
+const VER = 3;
 const SHEET = 'events';
 const QUEUE = 'mail_queue';
 const HEAD = ['time', 'day', 'device', 'type', 'a', 'b', 'c'];
@@ -95,7 +95,7 @@ function mailState_() {
 
 function html_(c, email, name) {
   const first = String(name || '').trim().split(/\s+/)[0] || '';
-  const fill = function (t) { return esc_(t).replace(/\s*\{שם\}/g, first ? ' ' + esc_(first) : '').replace(/^ /, ''); };
+  const fill = function (t) { return esc_(t).replace(/\s*\{שם\}/g, first ? ' ' + esc_(first) : '').replace(/^ /, '').replace(/\*\*([^*\n]+?)\*\*/g, '<b>$1</b>'); };
   const paras = String(c.body || '').split(/\n\s*\n/).map(function (p) { return '<p style="margin:0 0 14px;font-size:16px;line-height:1.7;color:#1F2933">' + fill(p).replace(/\n/g, '<br>') + '</p>'; }).join('');
   const url = c.url || SITE;
   const unsub = ScriptApp.getService().getUrl() + '?action=unsub&e=' + encodeURIComponent(email) + '&t=' + token_(email);
@@ -115,7 +115,7 @@ function subject_(c) { return (c.ad ? 'פרסומת: ' : '') + String(c.subject 
 function plain_(c, email, name) {
   const first = String(name || '').trim().split(/\s+/)[0] || '';
   const unsub = ScriptApp.getService().getUrl() + '?action=unsub&e=' + encodeURIComponent(email) + '&t=' + token_(email);
-  return [c.title || '', String(c.body || ''), (c.btn || 'לנסות עכשיו') + ': ' + (c.url || SITE), '', 'להסרה מרשימת העדכונים: ' + unsub].join('\n\n').replace(/\s*\{שם\}/g, first ? ' ' + first : '');
+  return [c.title || '', String(c.body || ''), (c.btn || 'לנסות עכשיו') + ': ' + (c.url || SITE), '', 'להסרה מרשימת העדכונים: ' + unsub].join('\n\n').replace(/\*\*([^*\n]+?)\*\*/g, '$1').replace(/\s*\{שם\}/g, first ? ' ' + first : '');
 }
 
 function mail_(d) {
