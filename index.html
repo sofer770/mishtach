@@ -29,7 +29,7 @@
 <meta property="og:locale" content="he_IL">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://sofer770.github.io/mishtach/icons/og2.jpg">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&family=Rubik:wght@400;700;800&family=Frank+Ruhl+Libre:wght@400;700&family=Secular+One&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&family=Rubik:wght@400;700;800&family=Frank+Ruhl+Libre:wght@400;700&family=Secular+One&family=Assistant:wght@400;700;800&family=Varela+Round&family=Suez+One&family=David+Libre:wght@400;700&family=Bellefair&family=Amatic+SC:wght@400;700&family=Karantina:wght@400;700&display=swap">
 <style>
 :root{--ink:#1F2933;--amber:#F2A541;--paper:#ECEAE4;--line:#D8D4CA;--soft:#F5F3EE;--muted:#52606D;--blue:#2563EB}
 *{box-sizing:border-box}
@@ -894,7 +894,7 @@ const uid = () => Math.random().toString(36).slice(2, 10);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const r1 = (v) => Math.round(v * 10) / 10;
 const LH = 1.25;
-const WEBFONTS = ['Heebo', 'Rubik', 'Frank Ruhl Libre', 'Secular One'];
+const WEBFONTS = ['Heebo', 'Rubik', 'Frank Ruhl Libre', 'Secular One', 'Assistant', 'Varela Round', 'Suez One', 'David Libre', 'Bellefair', 'Amatic SC', 'Karantina'];
 const fontCss = (f) => `"${f}", Heebo, "Segoe UI", Arial, sans-serif`;
 const SW = ['#1F2933', '#FFFFFF', '#F2A541', '#E4572E', '#2563EB', '#2E7D63', '#F7F1E3', '#FDE2E4', '#7C5CBF', '#9AA5B1'];
 const BGS = ['#FFFFFF', '#ECEAE4', '#F7F1E3', '#1F2933', '#F2A541', '#FDE2E4', '#E3F2EE', '#DCE7FB', '#3E2C63', '#2E7D63'];
@@ -1370,8 +1370,10 @@ async function drawEl(ctx, e) {
   else if (e.t === 'circle') { ctx.fillStyle = e.fill; ctx.beginPath(); ctx.ellipse(e.x + e.w / 2, e.y + e.h / 2, e.w / 2, e.h / 2, 0, 0, Math.PI * 2); ctx.fill(); }
   else if (e.t === 'text') { if (e.imgFill && !e.curve) await drawTextImg(ctx, e); else drawText(ctx, e); }
   else if (e.t === 'image' && e.src) {
-    const img = await loadImg(e.src); rr(ctx, e.x, e.y, e.w, e.h, e.r || 0); ctx.clip();
-    const nw = img.naturalWidth, nh = img.naturalHeight, c = effCrop(e, nw, nh), f = e.flip || [1, 1];
+    let img = await loadImg(e.src); rr(ctx, e.x, e.y, e.w, e.h, e.r || 0); ctx.clip();
+    /* SVG עם פילטרים (צבעי מים, ניאון) לא מצויר בדפדפן כשהוא חורג מקצה הדף, לכן מציירים אותו קודם על משטח נפרד */
+    if (/^data:image\/svg/.test(e.src)) { const T = ctx.getTransform(), k = Math.sqrt(Math.abs(T.a * T.d - T.b * T.c)) || 1, rc = cnv(Math.min(4000, e.w * k), Math.min(4000, e.h * k)); rc.getContext('2d').drawImage(img, 0, 0, rc.width, rc.height); img = rc; }
+    const nw = img.naturalWidth || img.width, nh = img.naturalHeight || img.height, c = effCrop(e, nw, nh), f = e.flip || [1, 1];
     if (e.flip) { const cx = e.x + e.w / 2, cy = e.y + e.h / 2; ctx.translate(cx, cy); ctx.scale(f[0], f[1]); ctx.translate(-cx, -cy); }
     ctx.drawImage(img, (f[0] < 0 ? 1 - c.x - c.w : c.x) * nw, (f[1] < 0 ? 1 - c.y - c.h : c.y) * nh, c.w * nw, c.h * nh, e.x, e.y, e.w, e.h);
   } else if (e.t === 'video') {
@@ -6776,20 +6778,103 @@ Object.assign(TSK, TKSK);
   add('ניוזלטרים במייל', 'e', ['emA', 'emB', 'emC'], EM_TOP, ['יער ירוק', 'ורוד', 'תפוז', 'כחול לבן', 'קרם קפה', 'לבנדר'], (c) => 'ניוזלטר: ' + c.t, 3);
   add('אתרים', 't', ['wsA', 'wsB', 'wsC'], WS_TOP, ['יער ירוק', 'כחול לבן', 'קרם קפה', 'טורקיז', 'יוקרה', 'אבן וחול'], (c) => 'אתר: ' + c.n, 3);
 }
+/* ---------- סגנונות עיצוב לתבניות: אותה תבנית בסגנון אחר לגמרי (צבעים, גופנים, רקע ואפקט לכותרת) ---------- */
+const svgUri = (s) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s);
+const tSvg = (s, x, y, w, h, nm, o = {}) => ({ t: 'image', x, y, w, h, src: svgUri(s), nm, ...o });
+const rgb01 = (c) => [1, 3, 5].map((i) => (parseInt(normHex(c).slice(i, i + 2), 16) / 255).toFixed(3));
+/* כתם צבעי מים: עיגולים שקופים עם שוליים "נוזליים" */
+const svWc = (col, seed) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><filter id="f" x="-30%" y="-30%" width="160%" height="160%"><feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="3" seed="${seed}"/><feDisplacementMap in="SourceGraphic" scale="42"/><feGaussianBlur stdDeviation="2.5"/></filter><g filter="url(#f)"><circle cx="100" cy="100" r="64" fill="${col}" fill-opacity="0.42"/><circle cx="114" cy="90" r="42" fill="${col}" fill-opacity="0.32"/><circle cx="84" cy="116" r="30" fill="${col}" fill-opacity="0.25"/></g></svg>`;
+/* מרקם נייר ישן: רעש עדין והכהיה בשוליים */
+const svPaper = (W, H, col) => { const [r, g, b] = rgb01(col); return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="7"/><feColorMatrix values="0 0 0 0 ${r} 0 0 0 0 ${g} 0 0 0 0 ${b} 0 0 0 0.55 0"/></filter><radialGradient id="v" cx="50%" cy="50%" r="72%"><stop offset="60%" stop-color="${col}" stop-opacity="0"/><stop offset="100%" stop-color="${col}" stop-opacity="0.32"/></radialGradient><rect width="${W}" height="${H}" filter="url(#n)" opacity="0.28"/><rect width="${W}" height="${H}" fill="url(#v)"/></svg>`; };
+/* כתם אור מטושטש (למעברי צבע) */
+const svGlow = (col) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><filter id="b" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="24"/></filter><circle cx="100" cy="100" r="58" fill="${col}" filter="url(#b)"/></svg>`;
+/* טבעת ניאון זוהרת */
+const svNeon = (col, sh) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><filter id="g" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="6"/></filter>${sh === 'tri' ? `<path d="M100 24L178 166H22Z" fill="none" stroke="${col}" stroke-width="7" filter="url(#g)"/><path d="M100 24L178 166H22Z" fill="none" stroke="#FFFFFF" stroke-width="2.4" opacity="0.9"/>` : `<circle cx="100" cy="100" r="78" fill="none" stroke="${col}" stroke-width="7" filter="url(#g)"/><circle cx="100" cy="100" r="78" fill="none" stroke="#FFFFFF" stroke-width="2.4" opacity="0.9"/>`}</svg>`;
+const STY_G = [['נקיים ומודרניים', ['modern', 'simple', 'elegant', 'corp']], ['רטרו, נוסטלגיה ואומנות', ['vintage', 'retro', 'classic', 'aesth', 'boho', 'wc']], ['בולטים, צבעוניים וצעירים', ['bold', 'play', 'neon', 'grad', 'd3']]];
+/* פלטה: [רקע, דיו, הדגשה, רך, הדגשה שנייה] */
+const STY = {
+  modern: { n: 'מודרני', pals: [['#F7F8FA', '#111827', '#2563EB', '#DBEAFE', '#F59E0B'], ['#FFFFFF', '#0F172A', '#0D9488', '#CCFBF1', '#F97316'], ['#F5F5F4', '#1C1917', '#E11D48', '#FFE4E6', '#0EA5E9'], ['#F8FAFC', '#1E293B', '#7C3AED', '#EDE9FE', '#22C55E']], fonts: [['Assistant', 'Assistant'], ['Rubik', 'Assistant'], ['Heebo', 'Heebo']] },
+  simple: { n: 'פשוט', pals: [['#FFFFFF', '#1F2933', '#2E7D63', '#E3F2EE', '#F2A541'], ['#FAFAF9', '#292524', '#57534E', '#E7E5E4', '#D97706'], ['#FFFFFF', '#111827', '#2563EB', '#EFF6FF', '#111827'], ['#F9FAFB', '#1F2937', '#DB2777', '#FCE7F3', '#1F2937']], fonts: [['Assistant', 'Assistant'], ['Heebo', 'Heebo'], ['Varela Round', 'Assistant']] },
+  elegant: { n: 'אלגנטי', pals: [['#FAF7F2', '#2B2622', '#B08D57', '#EDE4D6', '#6B5B4B'], ['#F4F1EC', '#1F2A2E', '#8A7650', '#E2DCCF', '#55625F'], ['#FBF8F6', '#3A2E2E', '#A97C73', '#F0E4E0', '#7A6A62'], ['#1C1C1E', '#F4EFE6', '#C8A96A', '#2C2C2E', '#E8DCC2']], fonts: [['Bellefair', 'Assistant'], ['Frank Ruhl Libre', 'Assistant'], ['David Libre', 'Heebo']] },
+  corp: { n: 'מקצועי', pals: [['#FFFFFF', '#0B2545', '#13315C', '#E8EEF6', '#1D7874'], ['#F7F9FC', '#1F2937', '#1E40AF', '#E0E7FF', '#64748B'], ['#FFFFFF', '#14213D', '#FCA311', '#E5E5E5', '#14213D'], ['#F5F7F6', '#163029', '#0F766E', '#D9EDE8', '#475569']], fonts: [['Assistant', 'Assistant'], ['Heebo', 'Assistant'], ['Rubik', 'Heebo']] },
+  vintage: { n: 'וינטג׳', pals: [['#F1E6CF', '#3B2B1E', '#9C4A2F', '#DCC9A3', '#5D6B4E'], ['#EFE3C8', '#2F2A24', '#7B5E3B', '#D6C39A', '#8C3B2E'], ['#F3E8D2', '#2A3B38', '#2F5D58', '#D9CBAA', '#A0522D'], ['#EDE0C4', '#402218', '#B5651D', '#D9C39B', '#4A5D3A']], fonts: [['Suez One', 'David Libre'], ['David Libre', 'David Libre'], ['Frank Ruhl Libre', 'David Libre']] },
+  retro: { n: 'רטרו', pals: [['#FFF1D6', '#3A1F12', '#E4572E', '#F2B134', '#2A9D8F'], ['#F8E9D2', '#2D1E2F', '#D9480F', '#F59F00', '#5C7CFA'], ['#FDF0E1', '#33261D', '#C8553D', '#F2A541', '#588B8B'], ['#FCEBD5', '#1D3557', '#E63946', '#F4A261', '#2A9D8F']], fonts: [['Suez One', 'Rubik'], ['Karantina', 'Rubik'], ['Secular One', 'Varela Round']] },
+  classic: { n: 'קלאסי', pals: [['#FBF8F1', '#1B2A41', '#A67C2E', '#EDE5D3', '#7A1F2B'], ['#F8F5EE', '#3D0C11', '#B08D3C', '#EADFCB', '#1B2A41'], ['#FFFFFF', '#102A43', '#9F7A2E', '#EEF2F6', '#334E68'], ['#F6F3EA', '#233023', '#A2843A', '#E3DCC8', '#5B3A29']], fonts: [['Frank Ruhl Libre', 'David Libre'], ['David Libre', 'Frank Ruhl Libre'], ['Bellefair', 'David Libre']] },
+  aesth: { n: 'אסתטי', pals: [['#FBF3F0', '#5B4B49', '#D8A7A0', '#F3DCD6', '#B8C4A8'], ['#F6F4FB', '#4B4763', '#A99BD6', '#E6E0F5', '#F2C6C2'], ['#F7F5EF', '#4A5048', '#A3B18A', '#E5E8D8', '#E8C4A8'], ['#FDF6EE', '#5A4636', '#E2B48F', '#F6E3D1', '#A7C7C9']], fonts: [['Bellefair', 'Varela Round'], ['Varela Round', 'Assistant'], ['Bellefair', 'Assistant']] },
+  boho: { n: 'בוהו', pals: [['#F5EDE1', '#4A3426', '#C46A45', '#E3CDB4', '#8A9A6B'], ['#F3EBDD', '#3E3328', '#B5835A', '#DFCCB0', '#7D8F69'], ['#F6EEE6', '#4B2E2A', '#A65B45', '#E8D2C0', '#C49A5A'], ['#EFE8DC', '#3B3A2F', '#9C6644', '#D9CBB0', '#6B7F5E']], fonts: [['Bellefair', 'Assistant'], ['Suez One', 'Assistant'], ['David Libre', 'Assistant']] },
+  wc: { n: 'צבעי מים', pals: [['#FFFFFF', '#2E3A4B', '#5B8DB8', '#A7C7E7', '#E8A5B8'], ['#FFFDFB', '#3D3A4B', '#C97B9A', '#F4C2D3', '#9BC4AE'], ['#FFFFFF', '#2F3E36', '#6A9C78', '#B9DBC4', '#F2C38B'], ['#FFFEFA', '#40354A', '#9B7FC6', '#D3C4EE', '#F5B48E']], fonts: [['Bellefair', 'Heebo'], ['Frank Ruhl Libre', 'Assistant'], ['Varela Round', 'Assistant']] },
+  bold: { n: 'נועז', pals: [['#FFD60A', '#111111', '#E63946', '#FFF3B0', '#111111'], ['#111111', '#FFFFFF', '#FF3B30', '#2B2B2B', '#FFD60A'], ['#FF4D2E', '#FFFFFF', '#111111', '#FF8A73', '#FFE14D'], ['#F1F1F1', '#0A0A0A', '#2F3BFF', '#DADDFF', '#FF2E63']], fonts: [['Rubik', 'Heebo'], ['Secular One', 'Heebo'], ['Suez One', 'Heebo']] },
+  play: { n: 'צבעוני ושובב', pals: [['#FFF8E7', '#2B2D42', '#FF5D8F', '#FFD166', '#06D6A0'], ['#F0F9FF', '#1E2A3A', '#FF7A00', '#8BD3FF', '#B15CFF'], ['#FFF5F7', '#2F2440', '#7C4DFF', '#FFC6D9', '#00C2A8'], ['#FDFFF0', '#263238', '#FF4F5A', '#C5F277', '#3D9BFF']], fonts: [['Varela Round', 'Varela Round'], ['Secular One', 'Varela Round'], ['Rubik', 'Varela Round']] },
+  neon: { n: 'ניאון', pals: [['#0B0B1A', '#F5F3FF', '#FF2E97', '#1C1838', '#21E6F2'], ['#070D17', '#E6FBFF', '#00E5FF', '#14213A', '#B14CFF'], ['#0E0716', '#FFF0FB', '#B14CFF', '#221433', '#39FF88'], ['#05110D', '#EBFFF5', '#39FF88', '#10261E', '#FFE600']], fonts: [['Karantina', 'Rubik'], ['Rubik', 'Rubik'], ['Secular One', 'Heebo']] },
+  grad: { n: 'מעברי צבע', pals: [['#2A1B5C', '#FFFFFF', '#FF6FA9', '#6D5BD0', '#3BC9DB'], ['#0F2C5C', '#FFFFFF', '#FFB547', '#2F6FD6', '#00C2B8'], ['#3B1240', '#FFFFFF', '#FFD166', '#C2348C', '#FF7A59'], ['#0E3B3A', '#FFFFFF', '#F9F871', '#1FA38A', '#4C6FFF']], fonts: [['Rubik', 'Heebo'], ['Assistant', 'Assistant'], ['Secular One', 'Assistant']] },
+  d3: { n: 'תלת־ממד', pals: [['#EEF4FF', '#1E2A4A', '#4F7CFF', '#C9D9FF', '#FF8A5B'], ['#FFF4EC', '#3A2418', '#FF7A45', '#FFD2B8', '#3FB6A8'], ['#F1FBF6', '#173A2E', '#22B07D', '#BDEBD7', '#FFB020'], ['#F7F1FF', '#2E1F4A', '#8B5CF6', '#DDD0FF', '#F472B6']], fonts: [['Rubik', 'Heebo'], ['Secular One', 'Varela Round'], ['Varela Round', 'Varela Round']] }
+};
+/* מסירים קישוטים קיימים, כדי שהסגנון יקבע את המראה */
+const styBare = (els) => els.filter((e) => e.t !== 'deco' && !(e.t === 'circle' && e.op != null && e.op < 0.7 && !e.nm));
+const styHead = (els) => els.filter((e) => e.t === 'text' && !e.lk).sort((a, b) => b.size - a.size)[0];
+function styApply(T, B, P, F) {
+  const U = B.U, W = U.w, H = U.h, m = Math.min(W, H), sd = tHash(T.id) % 97, st = T.sty;
+  let els = B.els, bg = B.bg; const pre = [], post = [];
+  /* מחליפים את הרקע רק כשהוא בצבע הרקע של הפלטה. אחרת הטקסט שתוכנן לרקע אחר עלול להיעלם */
+  const own = !!(bg && bg.c && !bg.g && !bg.pat && normHex(bg.c) === normHex(P[0])), setBg = (o) => { if (own) bg = o; }, small = m < 380;
+  const hd = (o) => { const h = styHead(els); if (h) Object.assign(h, o); };
+  const frame = (c, op, k = 0.035) => small || [[k * 0.6, Math.max(2, m * 0.006)], [k, Math.max(1, m * 0.0025)]].forEach(([q, t]) => { const g = m * q; post.push(tR(g, g, W - 2 * g, t, c, 0, { op, nm: 'מסגרת' }), tR(g, H - g - t, W - 2 * g, t, c, 0, { op, nm: 'מסגרת' }), tR(g, g, t, H - 2 * g, c, 0, { op, nm: 'מסגרת' }), tR(W - g - t, g, t, H - 2 * g, c, 0, { op, nm: 'מסגרת' })); });
+  if (st === 'modern') { pre.push(tC(W * 0.68, -m * 0.2, m * 0.62, P[3], { op: 0.55 }), tR(0, H - 8, W * 0.38, 8, P[2]), tR(W * 0.38, H - 8, W * 0.62, 8, P[4], 0, { op: 0.8 })); hd({ weight: 800 }); }
+  else if (st === 'simple') { els = styBare(els); }
+  else if (st === 'elegant') { els = styBare(els); frame(P[2], 0.75); hd({ weight: 400, ls: 2 }); }
+  else if (st === 'corp') { els = styBare(els); pre.push(tR(0, 0, W, 7, P[1]), tR(0, 7, W * 0.3, 4, P[2]), tR(0, H - 7, W, 7, P[1])); hd({ weight: 800 }); }
+  else if (st === 'vintage') { els = styBare(els); pre.push(tSvg(svPaper(W, H, P[1]), 0, 0, W, H, 'מרקם נייר')); frame(P[1], 0.55, 0.03); hd({ fx: { k: 'shadow', c: P[3], d: 14, a: 45, b: 0, o: 100 } }); }
+  else if (st === 'retro') { pre.push(tD('sun', W * 0.5, -m * 0.3, m * 0.8, m * 0.8, P[3], { op: 0.55 }), tR(0, H - 30, W, 10, P[2]), tR(0, H - 20, W, 10, P[3]), tR(0, H - 10, W, 10, P[4])); hd({ fx: { k: 'long', c: P[2], z: 35, a: 45, o: 85 } }); }
+  else if (st === 'classic') { els = styBare(els); frame(P[2], 0.8, 0.028); const d = m * 0.13, k = m * 0.055; [[k, k, 0], [W - k - d, k, 90], [W - k - d, H - k - d, 180], [k, H - k - d, 270]].forEach(([x, y, r]) => post.push(tD('corner', x, y, d, d, P[2], { rot: r, nm: 'פינה' }))); hd({ weight: 700 }); }
+  else if (st === 'aesth') { els = styBare(els); pre.push(tR(W * 0.1, H * 0.07, W * 0.8, H * 0.86, P[3], W * 0.4, { op: 0.5, nm: 'קשת' }), tSvg(svWc(P[4], sd), -m * 0.15, H - m * 0.4, m * 0.55, m * 0.55, 'כתם'), tSvg(svWc(P[2], sd + 3), W - m * 0.38, -m * 0.12, m * 0.5, m * 0.5, 'כתם')); post.push(tD('sparkle1', W * 0.83, H * 0.12, m * 0.07, m * 0.07, P[2])); }
+  else if (st === 'boho') { els = styBare(els); setBg({ c: P[0], pat: { k: 'leaves', c2: P[3], s: 48, o: 35 } }); pre.push(tD('halfc', -m * 0.08, H - m * 0.3, m * 0.42, m * 0.34, P[2], { op: 0.85 }), tD('halfc', W - m * 0.3, H - m * 0.22, m * 0.3, m * 0.24, P[4], { op: 0.8 }), tD('laurel', W / 2 - m * 0.09, m * 0.03, m * 0.18, m * 0.12, P[4], { op: 0.7 })); }
+  else if (st === 'wc') { els = styBare(els); pre.push(tSvg(svWc(P[2], sd), -m * 0.22, -m * 0.2, m * 0.75, m * 0.75, 'צבעי מים'), tSvg(svWc(P[3], sd + 5), W - m * 0.5, H - m * 0.55, m * 0.75, m * 0.75, 'צבעי מים'), tSvg(svWc(P[4], sd + 9), W - m * 0.35, -m * 0.1, m * 0.42, m * 0.42, 'צבעי מים')); }
+  else if (st === 'bold') { const b = Math.max(8, m * 0.025); post.push(tR(0, 0, W, b, P[1]), tR(0, H - b, W, b, P[1]), tR(0, 0, b, H, P[1]), tR(W - b, 0, b, H, P[1])); hd({ weight: 800, fx: { k: 'shadow', c: P[4] === P[1] ? P[2] : P[4], d: 12, a: 45, b: 0, o: 100 } }); }
+  else if (st === 'play') { pre.push(tD('confetti', W * 0.03, H * 0.03, m * 0.3, m * 0.3, P[2]), tD('confetti', W - m * 0.33, H - m * 0.33, m * 0.3, m * 0.3, P[4]), tC(W - m * 0.2, -m * 0.12, m * 0.4, P[3], { op: 0.75 }), tD('squig', -m * 0.02, H * 0.55, m * 0.22, m * 0.14, P[4], { op: 0.8 })); hd({ fx: { k: 'echo', c: P[2], d: 30, a: 45 } }); }
+  else if (st === 'neon') { els = styBare(els); setBg({ c: P[0], pat: { k: 'grid', c2: P[2], s: 36, o: 14 } }); pre.push(tSvg(svNeon(P[2]), W - m * 0.42, -m * 0.12, m * 0.55, m * 0.55, 'טבעת ניאון'), tSvg(svNeon(P[4], 'tri'), -m * 0.1, H - m * 0.36, m * 0.42, m * 0.42, 'משולש ניאון')); hd({ color: P[1], fx: { k: 'glow', c: P[2], b: 45, o: 95 } }); }
+  else if (st === 'grad') { setBg({ g: { a: 135, stops: [[P[3], 0], [P[0], 55], [mix(P[0], '#000000', 0.25), 100]] } }); els = styBare(els); pre.push(tSvg(svGlow(P[2]), -m * 0.3, -m * 0.3, m * 0.95, m * 0.95, 'אור'), tSvg(svGlow(P[4]), W - m * 0.6, H - m * 0.6, m * 0.95, m * 0.95, 'אור')); hd({ color: '#FFFFFF' }); }
+  else if (st === 'd3') { pre.push(tC(W * 0.72, -m * 0.15, m * 0.5, P[3], { op: 0.6 }), tC(-m * 0.12, H - m * 0.35, m * 0.42, P[3], { op: 0.5 })); hd({ weight: 800, fx: { k: 'd3', c: '', z: 40, a: 55 } }); }
+  /* שמירה על קריאות: אם הכותרת כמעט לא נראית על הרקע (רקע קבוע בהיר עם פלטה כהה, למשל), הרקע מקבל את צבע הרקע של הפלטה */
+  { const h = styHead(els); if (h && bg && bg.c && !bg.g && contrast(h.color, bg.c) < 2.2 && contrast(h.color, P[0]) >= 2.2) bg = { ...bg, c: P[0] }; }
+  els = [...pre, ...els, ...post].map((o, i) => ({ ...o, _k: T.id + ':' + i }));
+  return { U, bg, els };
+}
+/* בניית התבניות המסוגננות לפי תוכנית שלבים */
+const STY_K = Object.keys(STY);
+/* פריסה מועדפת לכל סגנון (לתבניות כלליות; תבניות עם תוכן מיוחד כמו רשימה או ציטוט שומרות על הפריסה שלהן) */
+const STY_SK = { modern: ['split', 'photoTop', 'center'], simple: ['minimal', 'center'], elegant: ['border', 'photoArch'], corp: ['band', 'photoTop', 'split'], vintage: ['border', 'center'], retro: ['big', 'center', 'circle'], classic: ['border', 'center'], aesth: ['photoArch', 'center'], boho: ['photoArch', 'center'], wc: ['center', 'minimal'], bold: ['big', 'band'], play: ['center', 'circle'], neon: ['center', 'big'], grad: ['center', 'photoCard'], d3: ['center', 'circle'] };
+const STY_KEEP = (sk, c) => sk === 'list' || sk === 'testimonial' || sk === 'beforeAfter' || INFO_SK.includes(sk) || SVC_SK.includes(sk) || (sk === 'quote' && c.q) || (sk === 'sale' && c.b) || (sk === 'event' && c.day);
+function styAdd(bases, styles) {
+  bases.forEach((T, bi) => {
+    const sts = typeof styles === 'function' ? styles(T, bi) : styles;
+    sts.forEach((st, si) => {
+      const S_ = STY[st], h = tHash(T.id + st), X = { ...T, id: 'y' + st + ':' + T.id, v: 0, sty: st, name: T.name + ' · ' + S_.n, P: S_.pals[(h + si) % S_.pals.length], F: S_.fonts[(h >> 3) % S_.fonts.length] };
+      if (T.ti >= 0) { const c0 = TTOP[T.ti][6]; if (!STY_KEEP(TTOP[T.ti][2], c0)) { const L = STY_SK[st].filter((k) => (k !== 'big' && k !== 'sale') || c0.b).concat(['center']), sk = L[tHash(T.name) % (L.length > 1 ? L.length - 1 : 1)]; X.sk = sk; X.c = tplAdapt(c0, sk, T.cat, T.name); } }
+      TPL_ALL.push(X);
+    });
+  });
+}
+{
+  const base = TPL_ALL.slice();
+  /* שלב 1: בריאות ואיכות חיים בכל 15 הסגנונות, וכרטיסי ביקור בארבעה סגנונות לכל עיצוב */
+  styAdd(base.filter((T) => T.v === 0 && T.cat === 'בריאות ואיכות חיים'), STY_K);
+  styAdd(base.filter((T) => T.cat === 'כרטיסי ביקור'), (T, i) => [0, 1, 2, 3].map((k) => STY_K[(i * 4 + k) % STY_K.length]));
+}
 const TPL_CATS = [...new Set(TPL_ALL.map((x) => x.cat))];
 function tplBuild(T) {
-  const U = TFMT[T.f], P = TPAL[T.pal] || PRESET_PALS[0][1], F = TFONT[T.fnt] || TFONT[0];
-  if (T.bgf) { const els = TSK[T.sk](T.c, P, F, U).filter(Boolean).map((o, i) => ({ ...o, _k: T.id + ':' + i })); return { U, bg: T.bgf(P), els }; }
+  const U = TFMT[T.f], P = T.P || TPAL[T.pal] || PRESET_PALS[0][1], F = T.F || TFONT[T.fnt] || TFONT[0];
+  if (T.bgf) { const els = TSK[T.sk](T.c, P, F, U).filter(Boolean).map((o, i) => ({ ...o, _k: T.id + ':' + i })), B = { U, bg: T.bgf(P), els }; return T.sty ? styApply(T, B, P, F) : B; }
   const bgc = T.sk === 'svcSlant' ? svDk(P) : T.sk === 'band' || T.sk === 'circle' ? P[0] : T.sk === 'card' || T.sk === 'sale' ? P[2] : T.sk === 'dark' ? P[1] : T.sk === 'border' ? P[2] : T.sk === 'testimonial' ? P[3] : P[0];
   /* אינפוגרפיקה: תמיד בגרסה עם צילומים לכל שלב */
   let els = TSK[INFO_SK.includes(T.sk) ? T.sk + 'P' : T.sk](T.c, P, F, U).filter(Boolean);
   /* עיצוב צילומי: במקום איורי תלת מימד - צילום אמיתי. בתבנית שכבר יש בה צילום, האיור פשוט יורד */
   {
     const hasPh = els.some((e) => e.t === 'frame'), q = T.c.ph || TPH_Q[T.name] || CAT_PH[T.cat] || 'nature';
-    els = els.flatMap((e) => (!e.o3 ? [e] : hasPh || e.w < 90 ? [] : [tC(e.x - e.w * 0.05, e.y - e.w * 0.05, e.w * 1.1, P[0], { nm: 'מסגרת לצילום' }), tPH(e.x, e.y, e.w, e.h, P[3], q, 'circle')]));
+    els = els.flatMap((e) => (!e.o3 || T.sty === 'd3' ? [e] : hasPh || e.w < 90 ? [] : [tC(e.x - e.w * 0.05, e.y - e.w * 0.05, e.w * 1.1, P[0], { nm: 'מסגרת לצילום' }), tPH(e.x, e.y, e.w, e.h, P[3], q, 'circle')]));
   }
   els = els.map((o, i) => ({ ...o, _k: T.id + ':' + i }));
-  return { U, bg: { c: bgc }, els };
+  const B = { U, bg: { c: bgc }, els };
+  return T.sty ? styApply(T, B, P, F) : B;
 }
 /* תמונות אמיתיות מ-Openverse לתבניות (נשמרות בזיכרון הדפדפן לשבוע) */
 const TPH = { cache: lsJson('mishtach:tplph2', {}), busy: new Set(), queue: [] };
@@ -6833,7 +6918,8 @@ const docFmt = () => { const kd = tplKind(); if (kd) return kd.f; const a = S.do
 function tplList() {
   const f = S.tplFmt && S.tplFmt !== 'auto' ? S.tplFmt : docFmt(), q = (S.tplQ || '').trim(), cat = S.tplCat || '';
   const kd = tplKind(), cs = !cat && kd && (!S.tplFmt || S.tplFmt === 'auto' || S.tplFmt === kd.f) ? kd.cats : null;
-  return TPL_ALL.filter((T) => T.f === f && (!cat || T.cat === cat) && (!cs || cs.includes(T.cat)) && (!q || (T.name + ' ' + T.cat + ' ' + (T.c.t || '') + ' ' + (T.c.k || '')).includes(q)));
+  const sy = S.tplSty || '';
+  return TPL_ALL.filter((T) => T.f === f && (!sy || T.sty === sy) && (!cat || T.cat === cat) && (!cs || cs.includes(T.cat)) && (!q || (T.name + ' ' + T.cat + ' ' + (T.c.t || '') + ' ' + (T.c.k || '')).includes(q)));
 }
 function tplGridHtml() {
   const l = tplList(), lim = S.tplLim || 24;
@@ -6849,6 +6935,7 @@ function templatesHtml() {
     <div class="segs" style="margin-top:8px;flex-wrap:wrap"><button class="btn sm" data-act="tplFmt" data-arg="auto" aria-pressed="${f === 'auto'}">מתאים לעיצוב (${TFMT[auto].n})</button>${Object.entries(TFMT).filter(([k, v]) => !v.k || k === auto).map(([k, v]) => `<button class="btn sm" data-act="tplFmt" data-arg="${k}" aria-pressed="${f === k}">${v.n}</button>`).join('')}</div>
     <button class="btn wide tplcatbtn" data-act="tplCatsT" aria-expanded="${!!S.tplCatsOpen}">${svg('M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z')}<span>קטגוריות</span><b>${esc(S.tplCat || (tplKind() ? 'מתאים ל' + tplKind().n : 'הכול'))}</b>${svg(S.tplCatsOpen ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6')}</button>
     ${S.tplCatsOpen ? `<div class="tplcatpop" role="group" aria-label="קטגוריות תבניות">${['', ...TPL_CATS].map((c) => { return `<button class="chip" data-act="tplCat" data-arg="${esc(c)}" aria-pressed="${(S.tplCat || '') === c}" title="${esc(c || 'הכול')}"><span>${c || (tplKind() ? 'מתאים ל' + tplKind().n : 'הכול')}</span></button>`; }).join('')}</div>` : ''}
+    <label class="lbl" for="tplsty" style="margin-top:8px">סגנון</label><select id="tplsty" class="field" data-in="tplSty"><option value="">כל הסגנונות</option>${STY_G.map(([g, ks]) => `<optgroup label="${esc(g)}">${ks.map((k) => `<option value="${k}"${S.tplSty === k ? ' selected' : ''}>${esc(STY[k].n)}</option>`).join('')}</optgroup>`).join('')}</select>
     <p class="note" style="margin:0 0 6px">לחיצה מחליפה את הדף הנוכחי (Ctrl+Z מבטל). "+" מוסיף כדף חדש. הצילומים מ-Openverse ברישיון CC0 או נחלת הכלל, בלי חובת ייחוס (או מ-Pexels / Pixabay אם הוזן מפתח בלשונית התמונות).</p>
     <div id="tplwrap">${tplGridHtml()}</div>`;
 }
@@ -6882,7 +6969,7 @@ Object.assign(A, {
   tplAll: (v) => { S.tplAll = v === '1'; S.tplCat = ''; S.tplFmt = 'auto'; S.tplLim = 24; render(); },
   tplMore: () => { S.tplLim = (S.tplLim || 24) + 24; tplRefresh(); }
 });
-Object.assign(IN, { tplQ: (v) => { S.tplQ = v; S.tplLim = 24; tplRefresh(); } });
+Object.assign(IN, { tplQ: (v) => { S.tplQ = v; S.tplLim = 24; tplRefresh(); }, tplSty: (v) => { S.tplSty = v; S.tplLim = 24; tplRefresh(); } });
 
 /* ---------- ייבוא PowerPoint (.pptx) - הכול נקרא במחשב, שום דבר לא נשלח ---------- */
 async function unzipIndex(buf) {
@@ -8161,7 +8248,7 @@ async function plHome() {
 }
 
 /* ---------- גרסה ועדכונים ---------- */
-const APP_VERSION = '1.52.2';
+const APP_VERSION = '1.53.0';
 const verNum = (v) => String(v).split('.').map((x) => +x || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 const UPD = { ver: null, files: null, dismissed: null, last: 0 };
