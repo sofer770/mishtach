@@ -8422,7 +8422,7 @@ async function plHome() {
 }
 
 /* ---------- גרסה ועדכונים ---------- */
-const APP_VERSION = '1.62.1';
+const APP_VERSION = '1.62.2';
 const verNum = (v) => String(v).split('.').map((x) => +x || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 const UPD = { ver: null, files: null, dismissed: null, last: 0 };
@@ -8432,11 +8432,25 @@ async function checkUpdate() {
   try {
     const r = await fetch('index.html?v-check=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
     const txt = await r.text(); const m = txt.match(/const APP_VERSION = '([\d.]+)'/); if (!m || !newer(m[1], APP_VERSION) || UPD.dismissed === m[1]) return;
-    UPD.ver = m[1]; UPD.html = txt; $('#updVer').textContent = m[1]; $('#upd').classList.add('on');
+    UPD.ver = m[1]; UPD.html = txt;
+    /* בפתיחת האפליקציה, כשעוד לא התחילו לעבוד: מתעדכנים לבד בלי לשאול (פעם אחת לכל גרסה, כדי שלא תהיה לולאה) */
+    if (performance.now() < 90000 && S.home && !document.querySelector('dialog[open]') && sessionStorage.getItem('mishtach:autoUpd') !== m[1]) { sessionStorage.setItem('mishtach:autoUpd', m[1]); A.applyUpdate(); return; }
+    $('#updVer').textContent = m[1]; $('#upd').classList.add('on');
   } catch (e) { /* השרת המקומי כבוי: אין מה לבדוק, וזה המצב הרגיל */ }
 }
 A.applyUpdate = async () => {
   const b = $('#upd .btn.primary'); b.disabled = true; b.textContent = 'מעדכן…';
+  /* רשת ביטחון: אם כבר ניסינו להתעדכן לגרסה הזו והגרסה הישנה עדיין עולה, מוחקים את העותק השמור לגמרי וטוענים מהשרת */
+  if (localStorage.getItem('mishtach:updTried') === UPD.ver) {
+    try {
+      if (savePending || saveTimer) await saveNow();
+      const regs = navigator.serviceWorker ? await navigator.serviceWorker.getRegistrations() : []; for (const r of regs) await r.unregister();
+      if (window.caches) for (const n of await caches.keys()) if (/^mishtach-v/.test(n)) await caches.delete(n);
+    } catch (e) { /* ממשיכים לטעינה מחדש */ }
+    try { sessionStorage.setItem('mishtach:updDone', UPD.ver); } catch (e) { /* */ }
+    location.replace(location.pathname + '?fresh=' + Date.now()); return;
+  }
+  try { localStorage.setItem('mishtach:updTried', UPD.ver); } catch (e) { /* */ }
   try {
     if (savePending || saveTimer) await saveNow();
     if (window.caches) {
@@ -8447,11 +8461,15 @@ A.applyUpdate = async () => {
     }
     const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (reg) await reg.update().catch(() => {});
   } catch (e) { /* גם אם העדכון של המטמון נכשל, הרענון יביא את הגרסה מהשרת */ }
+  try { sessionStorage.setItem('mishtach:updDone', UPD.ver); } catch (e) { /* */ }
   location.reload();
 };
 A.laterUpdate = () => { UPD.dismissed = UPD.ver; $('#upd').classList.remove('on'); };
 window.addEventListener('focus', () => checkUpdate());
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
+setTimeout(() => checkUpdate(), 2500);
+if (/[?&]fresh=/.test(location.search)) history.replaceState(null, '', location.pathname + location.hash);
+{ const done = sessionStorage.getItem('mishtach:updDone'); if (done) { sessionStorage.removeItem('mishtach:updDone'); if (done === APP_VERSION) setTimeout(() => toast('עלה סטודיו עודכן לגרסה ' + APP_VERSION + '.'), 1200); } }
 
 (async function init() {
   /* דף הבית מוצג מיד בטעינה, כדי שהעורך לא יבזיק לפניו */

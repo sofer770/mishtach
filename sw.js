@@ -1,5 +1,5 @@
 /* עלה סטודיו: עובד גם בלי השרת המקומי, מהעותק השמור */
-const V = 'mishtach-v97';
+const V = 'mishtach-v98';
 const VEND = 'mishtach-vendor-1';
 const FONTS = 'mishtach-fonts';
 const CORE = ['./', './index.html', './ai-worker.js', './canvas.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/logo-mark.png', './icons/favicon-64.png', './icons/apple-touch-icon.png', './icons/tabler.json', './config.js', './track.js'];
@@ -34,7 +34,9 @@ self.addEventListener('fetch', (e) => {
   }
   if (u.origin === location.origin) {
     const key = req.mode === 'navigate' ? './index.html' : req;
-    const net = fetch(req).then(async (r) => {
+    /* הדף והקוד נבדקים תמיד מול השרת (no-cache: בדיקה קלה, 304 כשאין שינוי), כדי שעותק ישן ממטמון הדפדפן לא ידרוס גרסה חדשה */
+    const fresh = req.mode === 'navigate' ? new Request('./index.html', { cache: 'no-cache' }) : /\.(html|js|json|webmanifest)$/.test(u.pathname) ? new Request(req, { cache: 'no-cache' }) : req;
+    const net = fetch(fresh).then(async (r) => {
       if (r.ok) { const c = await caches.open(V); await c.put(key, r.clone()); }
       return r;
     }).catch(() => null);
