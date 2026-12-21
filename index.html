@@ -7721,7 +7721,7 @@ function mailAsk() {
   const u = mailUser(); if (!u || CV.isAdminDevice()) return;
   const v = CV.st.get('mailOk'); if (v === 1 || v === 0) return;
   if (Date.now() - CV.st.get('mailLater', 0) < 3 * 864e5) return;
-  setTimeout(() => { if (!document.querySelector('dialog[open]')) $('#mok').classList.add('on'); else setTimeout(mailAsk, 60000); }, 20000);
+  setTimeout(() => { if (!document.querySelector('dialog[open]')) { $('#mok').classList.add('on'); if (!CV.st.get('mailAsked')) { CV.st.set('mailAsked', 1); CV.log('act', 'mailAsk', String(u.email).toLowerCase()); } } else setTimeout(mailAsk, 60000); }, 5000);
 }
 function mailSet(on) { const u = mailUser(); if (!u) return; CV.st.set('mailOk', on ? 1 : 0); CV.log('consent', String(u.email).toLowerCase(), on ? '1' : '0', ''); $('#mok').classList.remove('on'); }
 Object.assign(A, {
@@ -8422,7 +8422,7 @@ async function plHome() {
 }
 
 /* ---------- גרסה ועדכונים ---------- */
-const APP_VERSION = '1.62.0';
+const APP_VERSION = '1.62.1';
 const verNum = (v) => String(v).split('.').map((x) => +x || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 const UPD = { ver: null, files: null, dismissed: null, last: 0 };
