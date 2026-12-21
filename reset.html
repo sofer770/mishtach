@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>עלה סטודיו - בדיקת עדכון</title>
+<style>
+  body{font-family:Arial,sans-serif;background:#F6F4EE;color:#1F2933;margin:0;padding:24px 16px;line-height:1.6}
+  .box{max-width:520px;margin:0 auto;background:#fff;border-radius:14px;padding:20px;box-shadow:0 2px 10px rgba(0,0,0,.06)}
+  h1{font-size:21px;margin:0 0 6px}
+  table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px}
+  td{padding:7px 4px;border-bottom:1px solid #EEE;vertical-align:top}
+  td:first-child{color:#52606D;width:48%}
+  b.ok{color:#2F8A68} b.bad{color:#B45309}
+  button,a.btn{display:block;width:100%;box-sizing:border-box;text-align:center;font:bold 17px Arial,sans-serif;padding:13px;border-radius:10px;border:0;background:#2F8A68;color:#fff;cursor:pointer;text-decoration:none;margin-top:10px}
+  a.btn{background:#E8EFE6;color:#1F2933}
+  .note{font-size:13px;color:#52606D}
+</style>
+</head>
+<body>
+<div class="box">
+  <h1>בדיקת עדכון של עלה סטודיו</h1>
+  <p class="note">הדף בודק איזו גרסה שמורה במכשיר הזה ואיזו גרסה יש בשרת. העיצובים שלכם לא נמחקים ולא משתנים.</p>
+  <table id="t"><tr><td>בודק…</td><td></td></tr></table>
+  <button id="go">ניקוי העותק השמור וטעינה מחדש</button>
+  <a class="btn" href="./">חזרה לעלה סטודיו</a>
+  <p class="note" id="msg"></p>
+</div>
+<script>
+(async () => {
+  const T = document.getElementById('t'), rows = [];
+  const ver = (txt) => { const m = String(txt || '').match(/const APP_VERSION = '([\d.]+)'/); return m ? m[1] : null; };
+  const add = (k, v) => rows.push('<tr><td>' + k + '</td><td>' + v + '</td></tr>');
+  let server = null;
+  try { server = ver(await (await fetch('index.html?v-check=' + Date.now(), { cache: 'no-store' })).text()); } catch (e) { /* */ }
+  add('הגרסה בשרת', server ? '<b>' + server + '</b>' : 'לא נבדקה (אין חיבור?)');
+  const cached = [];
+  try {
+    if (window.caches) for (const n of await caches.keys()) {
+      if (!/^mishtach-v/.test(n)) continue;
+      const c = await caches.open(n), r = (await c.match('./index.html')) || (await c.match('./'));
+      cached.push([n, r ? ver(await r.text()) : null]);
+    }
+  } catch (e) { /* */ }
+  add('הגרסה השמורה במכשיר', cached.length ? cached.map(([n, v]) => '<b class="' + (v && v === server ? 'ok' : 'bad') + '">' + (v || 'לא נמצאה') + '</b> <span class="note">(' + n + ')</span>').join('<br>') : 'אין עותק שמור');
+  let regs = [];
+  try { regs = navigator.serviceWorker ? await navigator.serviceWorker.getRegistrations() : []; } catch (e) { /* */ }
+  const sw = regs[0] && (regs[0].active || regs[0].waiting || regs[0].installing);
+  let swv = '';
+  if (sw) { try { const m = (await (await fetch(sw.scriptURL + '?v-check=' + Date.now(), { cache: 'no-store' })).text()).match(/const V = '([^']+)'/); swv = m ? m[1] : ''; } catch (e) { /* */ } }
+  add('מנגנון העבודה בלי אינטרנט', regs.length ? 'פעיל' + (regs[0].waiting ? ' (יש גרסה שמחכה)' : '') + (swv ? ' <span class="note">(בשרת: ' + swv + ')</span>' : '') : 'לא פעיל');
+  const app = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const ua = navigator.userAgent, dev = /iPhone|iPad|iPod/.test(ua) ? 'אייפון / אייפד' : /Android/.test(ua) ? 'אנדרואיד' : 'מחשב';
+  add('מכשיר', dev + (app ? ', אפליקציה מותקנת' : ', דפדפן'));
+  try { add('תוקן לגרסה (ניסיון אחרון)', localStorage.getItem('mishtach:updTried') || 'אין'); } catch (e) { /* */ }
+  T.innerHTML = rows.join('');
+  document.getElementById('go').onclick = async () => {
+    const b = document.getElementById('go'); b.disabled = true; b.textContent = 'מנקה…';
+    try { for (const r of regs) await r.unregister(); } catch (e) { /* */ }
+    try { if (window.caches) for (const n of await caches.keys()) if (/^mishtach-v/.test(n)) await caches.delete(n); } catch (e) { /* */ }
+    try { localStorage.removeItem('mishtach:updTried'); } catch (e) { /* */ }
+    document.getElementById('msg').textContent = 'נוקה. טוען את הגרסה החדשה…';
+    setTimeout(() => location.replace('./?fresh=' + Date.now()), 600);
+  };
+})();
+</script>
+</body>
+</html>

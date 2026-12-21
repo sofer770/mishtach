@@ -24,7 +24,7 @@ self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const u = new URL(req.url);
-  if (u.origin === location.origin && /\/(login|admin)\.html$|\.gs$/.test(u.pathname)) return; // דפי הכניסה והמנהל: ישר מהשרת, בלי בידוד
+  if (u.origin === location.origin && /\/(login|admin|reset)\.html$|\.gs$/.test(u.pathname)) return; // דפי הכניסה והמנהל: ישר מהשרת, בלי בידוד
   if (u.origin === location.origin && /\.webmanifest$/.test(u.pathname)) { e.respondWith(fetch(req, { cache: 'no-cache' }).catch(() => caches.match(req, { ignoreSearch: true }))); return; }
   if (u.origin === location.origin && /\/config\.js$/.test(u.pathname)) { e.respondWith(fetch(req).then(async (r) => { if (r.ok) { const c = await caches.open(V); await c.put('./config.js', r.clone()); } return r; }).catch(() => caches.match('./config.js'))); return; }
   if (u.origin === location.origin && u.searchParams.has('v-check')) return; // בדיקת גרסה: ישר מהשרת
