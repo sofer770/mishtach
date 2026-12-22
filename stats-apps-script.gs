@@ -6,7 +6,7 @@
  * עדכון קוד קיים: פריסה ← ניהול פריסות ← עריכה (סמל העיפרון) ← גרסה: "גרסה חדשה" ← פריסה. הכתובת לא משתנה.
  * שם המשתמש והסיסמה ההתחלתיים: admin / 1234 (מחליפים מיד מתוך דף המנהל).
  */
-const VER = 4;
+const VER = 5;
 const SHEET = 'events';
 const QUEUE = 'mail_queue';
 const HEAD = ['time', 'day', 'device', 'type', 'a', 'b', 'c'];
@@ -97,16 +97,16 @@ function mailState_() {
 function html_(c, email, name) {
   const first = String(name || '').trim().split(/\s+/)[0] || '';
   const fill = function (t) { return esc_(t).replace(/\s*\{שם\}/g, first ? ' ' + esc_(first) : '').replace(/^ /, '').replace(/\*\*([^*\n]+?)\*\*/g, '<b>$1</b>'); };
-  const paras = String(c.body || '').split(/\n\s*\n/).map(function (p) { return '<p style="margin:0 0 14px;font-size:16px;line-height:1.7;color:#1F2933">' + fill(p).replace(/\n/g, '<br>') + '</p>'; }).join('');
+  const paras = rich_(c.body, fill);
   const url = c.url || SITE;
   const unsub = link_('unsub', email), yes = link_('consent', email);
-  return '<!DOCTYPE html><html dir="rtl" lang="he"><body style="margin:0;background:#F4EFE6;font-family:Arial,Helvetica,sans-serif">'
+  return '<!DOCTYPE html><html dir="rtl" lang="he"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;700;800&display=swap" rel="stylesheet"><style>body,table,td,p,h1,h2,a,div,span,b{font-family:\'Heebo\',Arial,Helvetica,sans-serif}</style></head><body style="margin:0;background:#F4EFE6;font-family:\'Heebo\',Arial,Helvetica,sans-serif">'
     + '<div style="max-width:600px;margin:0 auto;padding:24px 14px" dir="rtl">'
-    + '<div style="text-align:center;padding:8px 0 18px"><img src="' + SITE + 'icons/logo-mark.png" width="64" height="64" alt="" style="border-radius:16px"><div style="font-size:22px;font-weight:bold;color:#174A37;margin-top:6px">עלה סטודיו</div><div style="font-size:14px;color:#2F8A68">עיצוב גרפי אישי</div></div>'
+    + '<div style="text-align:center;padding:8px 0 18px"><img src="' + SITE + 'icons/logo-mark.png" width="64" height="64" alt="" style="border-radius:16px"><div style="font-size:22px;font-weight:800;color:#174A37;margin-top:6px">עלה סטודיו</div><div style="font-size:14px;color:#2F8A68">עיצוב גרפי אישי</div></div>'
     + '<div style="background:#fff;border-radius:16px;padding:26px 24px;text-align:right">'
-    + (c.title ? '<h1 style="margin:0 0 16px;font-size:24px;line-height:1.35;color:#174A37">' + fill(c.title) + '</h1>' : '')
+    + (c.img ? '<img src="' + esc_(c.img) + '" alt="" style="display:block;width:100%;height:auto;border-radius:12px;margin:0 0 22px">' : '')
+    + (c.title ? '<h1 style="margin:0 0 16px;font-size:26px;font-weight:800;line-height:1.3;color:#174A37">' + fill(c.title) + '</h1>' : '')
     + paras
-    + (c.img ? '<img src="' + esc_(c.img) + '" alt="" style="display:block;width:100%;height:auto;border-radius:12px;margin:6px 0 18px">' : '')
     + (c.invite
       ? '<div style="text-align:center;margin:14px 0 6px"><a href="' + yes + '" style="display:inline-block;background:#2F8A68;color:#fff;text-decoration:none;font-weight:bold;font-size:19px;padding:16px 34px;border-radius:999px">' + esc_(c.btn || 'כן, אשמח לקבל עדכונים') + '</a></div>'
         + '<p style="text-align:center;font-size:14px;margin:12px 0 0"><a href="' + esc_(url) + '" style="color:#2F8A68">לפתיחת עלה סטודיו</a></p>'
@@ -117,6 +117,18 @@ function html_(c, email, name) {
       : '<p style="font-size:12px;line-height:1.6;color:#6B7280;text-align:center;margin:18px 8px 0">קיבלת את המייל הזה כי ביקשת לקבל עדכונים על עלה סטודיו.<br><a href="' + unsub + '" style="color:#6B7280">להסרה מרשימת העדכונים לחצו כאן</a></p>')
     + '</div></body></html>';
 }
+function rich_(body, fill) {
+  var F = "font-family:'Heebo',Arial,Helvetica,sans-serif;";
+  return String(body || '').split(/\n\s*\n/).map(function (b) {
+    var t = b.trim(), m; if (!t) return '';
+    if (t === '---') return '<hr style="border:0;border-top:1px solid #E4E7EB;margin:22px 0">';
+    if ((m = t.match(/^!\[[^\]]*\]\((https?:\/\/[^\s)]+)\)$/)) || (m = t.match(/^(https?:\/\/\S+\.(?:png|jpe?g|gif|webp))$/i))) return '<img src="' + esc_(m[1]) + '" alt="" style="display:block;width:100%;height:auto;border-radius:12px;margin:4px 0 18px">';
+    var L = t.split('\n');
+    if (/^##\s+/.test(L[0])) { var rest = L.slice(1).join('\n'); return '<h2 style="margin:26px 0 10px;' + F + 'font-size:20px;font-weight:800;line-height:1.35;color:#174A37;border-right:4px solid #2F8A68;padding-right:10px">' + fill(L[0].replace(/^##\s+/, '')) + '</h2>' + (rest.trim() ? rich_(rest, fill) : ''); }
+    if (L.every(function (l) { return /^\s*[-•]\s+/.test(l); })) return '<table role="presentation" dir="rtl" cellpadding="0" cellspacing="0" style="margin:0 0 14px;border-collapse:collapse">' + L.map(function (l) { return '<tr><td style="vertical-align:top;padding:0 0 6px 10px;color:#2F8A68;font-size:13px;line-height:27px">●</td><td style="padding:0 0 6px;' + F + 'font-size:16px;line-height:1.7;color:#1F2933">' + fill(l.replace(/^\s*[-•]\s+/, '')) + '</td></tr>'; }).join('') + '</table>';
+    return '<p style="margin:0 0 14px;' + F + 'font-size:16px;line-height:1.7;color:#1F2933">' + fill(t).replace(/\n/g, '<br>') + '</p>';
+  }).join('');
+}
 function link_(action, email) { return ScriptApp.getService().getUrl() + '?action=' + action + '&e=' + encodeURIComponent(email) + '&t=' + token_(email); }
 function subject_(c) { return (c.ad ? 'פרסומת: ' : '') + String(c.subject || 'עדכון מעלה סטודיו'); }
 function plain_(c, email, name) {
@@ -124,7 +136,8 @@ function plain_(c, email, name) {
   const unsub = link_('unsub', email);
   const tail = c.invite ? [(c.btn || 'כן, אשמח לקבל עדכונים') + ': ' + link_('consent', email), 'לפתיחת עלה סטודיו: ' + (c.url || SITE), '', 'זו פנייה חד-פעמית. לא תודה, אל תשלחו לי מיילים: ' + unsub]
     : [(c.btn || 'לנסות עכשיו') + ': ' + (c.url || SITE), '', 'להסרה מרשימת העדכונים: ' + unsub];
-  return [c.title || '', String(c.body || '')].concat(tail).join('\n\n').replace(/\*\*([^*\n]+?)\*\*/g, '$1').replace(/\s*\{שם\}/g, first ? ' ' + first : '');
+  const body = String(c.body || '').replace(/^##\s+/gm, '').replace(/^!\[[^\]]*\]\([^)]*\)\s*$/gm, '').replace(/^https?:\/\/\S+\.(png|jpe?g|gif|webp)\s*$/gim, '').replace(/^---$/gm, '').replace(/^\s*•\s+/gm, '- ').replace(/\n{3,}/g, '\n\n');
+  return [c.title || '', body].concat(tail).join('\n\n').replace(/\*\*([^*\n]+?)\*\*/g, '$1').replace(/\s*\{שם\}/g, first ? ' ' + first : '');
 }
 
 function mail_(d) {
