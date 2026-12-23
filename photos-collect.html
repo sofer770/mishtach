@@ -53,6 +53,11 @@
   const API = 'https://api.openverse.org/v1/', PER = 3, MAXS = 900, PART = 20 * 1024 * 1024;
   const $ = (id) => document.getElementById(id);
   let Q = [], run = false, busy = false;
+  /* מפתח גישה זמני (נשלח בקישור, אחרי #, ולא נשמר בקוד): מאפשר הרבה יותר חיפושים בלי הפסקות */
+  const hm = location.hash.match(/[#&]t=([A-Za-z0-9_-]+)/);
+  if (hm) { sessionStorage.setItem('ovt', hm[1]); history.replaceState(null, '', location.pathname); }
+  const TOK = sessionStorage.getItem('ovt');
+  const AUTH = (u) => (TOK && u.startsWith(API) ? { headers: { Authorization: 'Bearer ' + TOK } } : undefined);
   /* אחסון התקדמות ב-IndexedDB, כדי שסגירת הלשונית לא תמחק את מה שנאסף */
   const db = new Promise((res, rej) => { const r = indexedDB.open('mishtach-photo-collect', 1); r.onupgradeneeded = () => r.result.createObjectStore('q'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
   const tx = async (mode, fn) => { const d = await db; return new Promise((res, rej) => { const t = d.transaction('q', mode), s = t.objectStore('q'), r = fn(s); t.oncomplete = () => res(r && r.result); t.onerror = () => rej(t.error); }); };
@@ -66,8 +71,9 @@
   }
   async function api(url) {
     for (let a = 0; a < 12; a++) {
-      let r; try { r = await fetch(url); } catch (e) { await waitFor(Math.min(60 * (a + 1), 300), 'Openverse מבקש הפסקה קצרה (זה תקין).'); if (!run) throw new Error('stop'); continue; }
+      let r; try { r = await fetch(url, AUTH(url)); } catch (e) { await waitFor(Math.min(60 * (a + 1), 300), 'Openverse מבקש הפסקה קצרה (זה תקין).'); if (!run) throw new Error('stop'); continue; }
       if (r.ok) return r.json();
+      if (r.status === 401 && TOK) { sessionStorage.removeItem('ovt'); $('wait').textContent = 'תוקף הקישור המיוחד פג. מה שנאסף נשמר. בקשו קישור חדש בצ\'אט.'; run = false; throw new Error('stop'); }
       if (r.status === 429 || r.status === 403) {
         let sec = 60 * (a + 1); try { const m = (await r.json()).detail.match(/(\d+) seconds/); if (m) sec = +m[1] + 3; } catch (e) { /* */ }
         if (sec > 3 * 3600) { $('wait').textContent = 'Openverse הגביל את מספר החיפושים להיום. מה שנאסף נשמר. אפשר להוריד את הקבצים עכשיו, או להשאיר את הדף פתוח והוא ימשיך לבד כשהמגבלה תסתיים.'; }
@@ -89,7 +95,7 @@
     if (r.url && (!r.filesize || r.filesize < 4e6)) tries.push(r.url);
     if (r.thumbnail) tries.push(r.thumbnail);
     for (const u of tries) {
-      try { const x = await fetch(u, { mode: 'cors', referrerPolicy: 'no-referrer' }); if (!x.ok) continue; const b = await x.blob(); if (!b.type.startsWith('image/')) continue; const s = await shrink(b); if (Math.min(s.w, s.h) >= 300) return s; } catch (e) { /* מנסים את הבא */ }
+      try { const x = await fetch(u, { mode: 'cors', referrerPolicy: 'no-referrer', ...(AUTH(u) || {}) }); if (!x.ok) continue; const b = await x.blob(); if (!b.type.startsWith('image/')) continue; const s = await shrink(b); if (Math.min(s.w, s.h) >= 300) return s; } catch (e) { /* מנסים את הבא */ }
     }
     return null;
   }
@@ -114,6 +120,7 @@
     $('bar').style.width = (Q.length ? n / Q.length * 100 : 0) + '%';
     $('st').innerHTML = 'נאספו <b>' + n + '</b> מתוך <b>' + Q.length + '</b> מילות חיפוש.';
     $('zip').disabled = !n || busy;
+    if (TOK) $('st').innerHTML += ' <span style="color:#2F8A68">· מצב מהיר פעיל</span>';
     if (n >= Q.length && Q.length) { $('done').style.display = ''; $('go').disabled = true; $('pause').disabled = true; }
     else $('go').textContent = n ? 'המשך' : 'התחלה';
     return k;
@@ -126,7 +133,7 @@
         if (have.has(i)) continue;
         $('st').innerHTML = 'מחפש: <b dir="ltr">' + Q[i].q + '</b> (' + (have.size + 1) + ' מתוך ' + Q.length + ')';
         try { await one(i); have.add(i); } catch (e) { if (e.message === 'stop') break; }
-        await status(); await sleep(7000);
+        await status(); await sleep(TOK ? 1500 : 7000);
       }
     } finally { run = false; $('go').disabled = false; $('pause').disabled = true; await status(); }
   }
