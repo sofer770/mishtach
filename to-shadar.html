@@ -27,7 +27,23 @@ const SHADAR = 'https://shadar-beam.hasofer7.workers.dev', $ = (i) => document.g
 const say = (h, p) => { $('h').textContent = h; $('p').textContent = p; };
 const db = () => new Promise((ok, no) => { const r = indexedDB.open('shadar-bridge', 1); r.onupgradeneeded = () => r.result.createObjectStore('d'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
 const store = async (mode, f) => { const d = await db(); return new Promise((ok, no) => { const t = d.transaction('d', mode), q = f(t.objectStore('d')); t.oncomplete = () => { d.close(); ok(q.result); }; t.onerror = () => no(t.error); }); };
+/* הכיוון השני: תבנית שהגיעה משדר. שומרים אותה במחשב ופותחים את האפליקציה */
+const receive = () => {
+  if (!window.opener) return say('אין תבנית', 'חוזרים לשדר, ולוחצים מתחת לתבנית "עריכה בעלה סטודיו".');
+  say('פותחים את התבנית…', 'זה לוקח כמה שניות. החלון של שדר צריך להישאר פתוח.'); let got = false;
+  const ask = () => { try { opener.postMessage({ type: 'studio-ready' }, SHADAR); } catch (e) { /* החלון נסגר */ } }, t = setInterval(ask, 700), late = setTimeout(() => { clearInterval(t); say('התבנית לא הגיעה', 'סוגרים את הדף הזה, ובשדר לוחצים שוב "עריכה בעלה סטודיו".'); }, 60000);
+  addEventListener('message', async (e) => {
+    if (got || e.origin !== SHADAR || e.source !== opener || !e.data || e.data.type !== 'shadar-design') return; got = true; clearInterval(t); clearTimeout(late);
+    try { await store('readwrite', (s) => s.put(e.data, 'in')); } catch (x) { return say('התבנית לא נשמרה', 'ייתכן שאין מקום פנוי בדפדפן. מפנים מקום ומנסים שוב.'); }
+    opener.postMessage({ type: 'studio-got' }, SHADAR);
+    /* מי שיש לו עותק שמור ישן של האפליקציה מקבל קודם את החדש, אחרת התבנית לא תיפתח */
+    try { const r = await fetch('index.html?v-check=' + Date.now(), { cache: 'no-store' }), html = r.ok && await r.text(); if (html) for (const k of await caches.keys()) if (/^mishtach-v\d/.test(k)) { const c = await caches.open(k); for (const u of ['./index.html', './']) await c.put(u, new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8' } })); } } catch (x) { /* ממשיכים */ }
+    location.replace('./#shadar');
+  });
+  ask();
+};
 (async () => {
+  if (location.hash === '#in') return receive();
   let data; try { data = await store('readonly', (s) => s.get('last')); } catch (e) { /* מטופל למטה */ }
   if (!data) return say('אין עיצוב להעברה', 'חוזרים לעלה סטודיו, ובתפריט "שיתוף והורדה" בוחרים "שליחה לשדר".');
   say('"' + (data.name || 'העיצוב') + '" מוכן', 'שדר ייפתח בחלון חדש, והעיצוב יחכה בו כטיוטה. שום מייל לא יוצא בלי אישור שלך.'); $('b').hidden = false; $('b').focus();
