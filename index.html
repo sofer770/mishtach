@@ -2038,7 +2038,7 @@ function menuHtml(k) {
   if (k === 'file') return mi('showHome', 'דף הבית') + ((installEvt || (IS_IOS && IS_HTTP)) && !IS_APP ? mi('installApp', IS_IOS ? 'התקנה במסך הבית' : 'התקנה כאפליקציה במחשב') : '') + mi('newDesign', 'עיצוב חדש…') + mi('openFile', 'פתיחת קובץ עיצוב…') + mi('importPptx', 'ייבוא מצגת PowerPoint…') + mi('designs', 'העיצובים שלי') + '<hr>' + L('תיקיית עבודה') + (FS.dir ? (FS.ok ? `<p class="note" style="padding:0 10px;margin:2px 0 4px">שומר אוטומטית ל: <b>${esc(FS.name)}</b></p>` : mi('connectFolder', 'חיבור לתיקייה "' + esc(FS.name) + '"')) + mi('pickFolder', 'החלפת תיקיית העבודה…') + mi('disconnectFolder', 'ניתוק תיקיית העבודה') : mi('pickFolder', 'בחירת תיקיית עבודה…')) + '<hr>' + mi('saveFile', 'שמירה לקובץ', null, 'Ctrl+S') + mi('help', 'עזרה ומדריכים') + mi('verOpen', 'היסטוריית גרסאות…') + mi('plOpen', 'לוח תכנון תוכן…') + mi('plAddCur', 'הוספת העיצוב ללוח התוכן…') + mi('saveAs', 'שמירה בשם…') + '<hr>' + mi('openExport', 'הורדה (PNG, JPEG, PDF)…') + mi('printAll', 'הדפסה…') + '<hr>' + mi('openResize', 'שינוי גודל…') + mi('bkOpen', 'יצירה מרובה מטבלה…') + mi('mkOpen', 'הדמיות (Mockup)…') + '<hr>' + (window.CV && CV.user() ? `<p class="note" style="padding:0 10px;margin:2px 0 4px">מחובר כ: <b dir="ltr">${esc(CV.user().email)}</b></p>` + mi('mailToggle', CV.st.get('mailOk') === 1 ? 'עדכונים במייל: פעיל (להסרה)' : 'קבלת עדכונים במייל על כלים חדשים') + mi('signOut', 'התנתקות') : '') + mi('adminOpen', 'כניסת מנהל') + `<hr><div class="ver">עלה סטודיו · גרסה ${APP_VERSION}</div>`;
   if (k === 'edit') return mi('spellOpen', 'בדיקת איות…') + mi('cmOpen', 'הערות על העיצוב…') + '<hr>' + mi('undo', 'ביטול', null, 'Ctrl+Z', S.past.length ? '' : 'disabled') + mi('redo', 'חידוש', null, 'Ctrl+Shift+Z', S.future.length ? '' : 'disabled') + '<hr>' + mi('copySel', 'העתקה', null, 'Ctrl+C', dis) + mi('pasteClip', 'הדבקה', null, 'Ctrl+V', S.clip ? '' : 'disabled') + mi('dup', 'שכפול', null, 'Ctrl+D', selIds().length ? '' : 'disabled') + mi('del', 'מחיקה', null, 'Delete', selIds().length ? '' : 'disabled') + '<hr>' + mi('selectAll', 'בחירת הכול', null, 'Ctrl+A') + (isPic(e) ? '<hr>' + mi('openImgEdit', 'עריכת תמונה…') + mi('openMagic', 'שכבות קסם…') : '') + mi('groupSel', 'קיבוץ', null, 'Ctrl+G', S.ms.length > 1 ? '' : 'disabled') + mi('ungroup', 'פירוק קבוצה', null, 'Ctrl+Shift+G', e && e.t === 'group' ? '' : 'disabled') + '<hr>' + viewMenuHtml(L) + '<hr>' + mi(S.propsOpen ? 'closeProps' : 'openProps', S.propsOpen ? 'הסתרת חלונית המאפיינים' : 'הצגת חלונית המאפיינים') + mi('help', 'עזרה ומדריכים');
   if (k === 'present') return L('הצגה במסך מלא') + mi('present', 'מהדף הנוכחי', 'cur') + mi('present', 'מההתחלה', 'start') + mi('present', 'עם הערות לדובר', 'notes') + mi('present', 'הצגה אוטומטית', 'auto') + `<p class="note" style="padding:0 10px;margin:4px 0">את זמן ההצגה של כל דף קובעים ב"משך זמן" שבתחתית.</p>`;
-  if (k === 'share') return L('הכול נשאר במחשב שלך') + mi('openExport', 'הורדה (PNG, JPEG, PDF)…') + mi('saveFile', 'שמירה לקובץ עיצוב', null, 'Ctrl+S') + mi('printAll', 'הדפסה…') + '<hr>' + mi('present', 'הצגה במסך מלא', 'start');
+  if (k === 'share') return L('הכול נשאר במחשב שלך') + mi('openExport', 'הורדה (PNG, JPEG, PDF)…') + mi('saveFile', 'שמירה לקובץ עיצוב', null, 'Ctrl+S') + mi('printAll', 'הדפסה…') + '<hr>' + mi('toShadar', '<b>שליחה לשדר</b> (ניוזלטר)') + mi('present', 'הצגה במסך מלא', 'start');
   if (k === 'addpage') return mi('addPage', 'דף ריק') + mi('dupPage', 'שכפול הדף הנוכחי') + mi('delPage', 'מחיקת הדף הנוכחי', null, null, S.doc.pages.length < 2 ? 'disabled' : '') + '<hr>' + L('דף חדש מפריסה') + LAYOUTS.map((l, i) => mi('layout', l.name, i)).join('');
   if (k === 'pos' && S.ms.length > 1) { const n3 = S.ms.length < 3 ? 'disabled' : ''; return L('יישור זה לזה') + mi('alignSel', 'ימין', 'r') + mi('alignSel', 'מרכז (אופקי)', 'c') + mi('alignSel', 'שמאל', 'l') + mi('alignSel', 'למעלה', 't') + mi('alignSel', 'אמצע (אנכי)', 'm') + mi('alignSel', 'למטה', 'b') + '<hr>' + L('פיזור שווה') + mi('distSel', 'אופקי', 'h', null, n3) + mi('distSel', 'אנכי', 'v', null, n3) + '<hr>' + L('סדר') + mi('order', 'הבאה לחזית', 'front') + mi('order', 'קדימה', '1') + mi('order', 'אחורה', '-1') + mi('order', 'שליחה לרקע', 'back') + '<hr>' + mi('groupSel', 'קיבוץ', null, 'Ctrl+G') + mi('toggleSelLock', selEls().every((x) => x.locked) ? 'ביטול נעילה' : 'נעילה'); }
   if (k === 'pos') { if (!e) return ''; return L('יישור לדף') + mi('alignTo', 'ימין', 'r') + mi('alignTo', 'מרכז (אופקי)', 'c') + mi('alignTo', 'שמאל', 'l') + mi('alignTo', 'למעלה', 't') + mi('alignTo', 'אמצע (אנכי)', 'm') + mi('alignTo', 'למטה', 'b') + '<hr>' + L('סדר') + mi('order', 'הבאה לחזית', 'front') + mi('order', 'קדימה', '1') + mi('order', 'אחורה', '-1') + mi('order', 'שליחה לרקע', 'back') + '<hr>' + mi('toggleSelLock', e.locked ? 'ביטול נעילה' : 'נעילה'); }
@@ -7862,6 +7862,9 @@ const GUIDES = [
     s: ['כפתור <b>הצגה</b> בכותרת העליונה.', 'מעבר דפים: חצים או רווח. N מציג הערות, A הצגה אוטומטית, Esc יציאה.', 'את ההערות לכל דף כותבים בכפתור <b>הערות</b> שבתחתית העורך.'] },
   { id: 'export', c: 'out', t: 'הורדה ושיתוף', k: 'הורדה ייצוא שמירה כתמונה png jpg pdf שיתוף וואטסאפ מייל', d: 'מורידים כתמונה, PDF, מצגת PowerPoint או סרטון.',
     s: ['<b>שיתוף והורדה</b> ← <b>הורדה</b>.', 'בוחרים סוג: PNG (איכות), JPEG (קובץ קטן), PDF (להדפסה), PowerPoint או סרטון.', 'בוחרים גודל, והאם להוריד את הדף הנוכחי או את כל הדפים.', '<b>לוואטסאפ ולמייל</b> יוצר קובץ קטן לשליחה.'], show: { act: 'openExport' } },
+  { id: 'shadar', c: 'out', t: 'שליחה לשדר (ניוזלטר)', k: 'שדר דיוור ניוזלטר מייל שליחה תפוצה beam', d: 'מעבירים את העיצוב לשדר, מערכת הדיוור, וממשיכים שם לערוך אותו כמייל.',
+    s: ['<b>שיתוף והורדה</b> ← <b>שליחה לשדר</b>.', 'בדף שנפתח לוחצים <b>פתיחה בשדר</b>.', 'בשדר בוחרים מייל עם טקסט לעריכה או תמונה אחת, ולוחצים <b>המשך לעריכה</b>.'],
+    tip: 'הכי מתאים לתבניות בגודל "ניוזלטר מלא במייל". העיצוב נשמר כטיוטה, ושום מייל לא נשלח לבד.', show: { act: 'toShadar' } },
   { id: 'watermark', c: 'out', t: 'סימן מים', k: 'סימן מים לוגו הגנה זכויות', d: 'מוסיף את הלוגו או טקסט על הקובץ שמורד, בלי לשנות את העיצוב עצמו.',
     s: ['בחלונית ההורדה, באזור <b>סימן מים</b>.', 'בוחרים לוגו (מערכת המותג) או טקסט, ומורידים.'], show: { act: 'openExport' } },
   { id: 'print', c: 'out', t: 'הדפסה', k: 'הדפסה מדפסת', d: 'הדפסה ישירה מהדפדפן.',
@@ -8240,6 +8243,11 @@ ${body}</main>
   return { blob: new Blob([html], { type: 'text/html' }), miss };
 }
 /* שליחה לשדר: מכינים רשימה פשוטה של טקסטים, תמונות וכפתורים, ודף המעבר מעביר אותה לחלון של שדר */
+/* מהתפריט: שולחים מיד את כל העמודים, בלי לעבור בחלון ההורדה */
+A.toShadar = async () => {
+  closeMenu(); toast('מכינים את העיצוב לשדר…'); window.CV && CV.act('export');
+  try { await sendShadar(wmPages(S.doc.pages), { textContent: '', disabled: false }); } catch (e) { toast('השליחה לשדר נכשלה: ' + e.message + '. העיצוב לא השתנה, אפשר לנסות שוב.'); }
+};
 async function sendShadar(pages, b) {
   const win = window.open('about:blank', '_blank'), W = S.doc.w, H = S.doc.h, sc = Math.min(3, 1200 / W), out = [];
   const blob = (c) => new Promise((r) => c.toBlob(r, 'image/jpeg', 0.9)), hx = (v) => (/^#[0-9a-f]{6}/i.test(v || '') ? v.slice(0, 7) : '');
@@ -8451,7 +8459,7 @@ async function plHome() {
 }
 
 /* ---------- גרסה ועדכונים ---------- */
-const APP_VERSION = '1.64.0';
+const APP_VERSION = '1.65.0';
 const verNum = (v) => String(v).split('.').map((x) => +x || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 const UPD = { ver: null, files: null, dismissed: null, last: 0 };

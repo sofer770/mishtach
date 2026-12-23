@@ -29,7 +29,7 @@ const db = () => new Promise((ok, no) => { const r = indexedDB.open('shadar-brid
 const store = async (mode, f) => { const d = await db(); return new Promise((ok, no) => { const t = d.transaction('d', mode), q = f(t.objectStore('d')); t.oncomplete = () => { d.close(); ok(q.result); }; t.onerror = () => no(t.error); }); };
 (async () => {
   let data; try { data = await store('readonly', (s) => s.get('last')); } catch (e) { /* מטופל למטה */ }
-  if (!data) return say('אין עיצוב להעברה', 'חוזרים לעלה סטודיו, ובחלון הייצוא בוחרים "שליחה לשדר".');
+  if (!data) return say('אין עיצוב להעברה', 'חוזרים לעלה סטודיו, ובתפריט "שיתוף והורדה" בוחרים "שליחה לשדר".');
   say('"' + (data.name || 'העיצוב') + '" מוכן', 'שדר ייפתח בחלון חדש, והעיצוב יחכה בו כטיוטה. שום מייל לא יוצא בלי אישור שלך.'); $('b').hidden = false; $('b').focus();
   let win = null;
   $('b').onclick = () => { win = window.open(SHADAR + '/#mail/studio', '_blank'); if (!win) return say('החלון נחסם', 'מאשרים לדפדפן לפתוח חלונות קופצים מהדף הזה, ולוחצים שוב.'); say('שולחים את העיצוב…', 'משאירים את הדף הזה פתוח. אם צריך, מתחברים קודם לשדר עם גוגל.'); };
