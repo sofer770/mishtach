@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>שליחה לשדר</title>
+<link rel="icon" href="icons/favicon-64.png">
+<style>
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:#F4F1EA;color:#1F3B2D;font:18px/1.6 Heebo,Arial,sans-serif}
+main{max-width:460px;padding:24px;text-align:center}
+h1{font-size:28px;margin:0 0 8px}
+button{font:inherit;font-weight:700;padding:12px 28px;border:0;border-radius:12px;background:#1F3B2D;color:#fff;cursor:pointer;margin-top:12px}
+button:focus-visible{outline:3px solid #E9B44C;outline-offset:3px}
+button[hidden]{display:none}
+</style>
+</head>
+<body>
+<main>
+<h1 id="h">מכינים את העיצוב…</h1>
+<p id="p" role="status"></p>
+<button id="b" hidden>פתיחה בשדר</button>
+</main>
+<script>
+/* דף מעבר: האפליקציה עצמה רצה מבודדת מחלונות אחרים, ולכן ההעברה לשדר נעשית מכאן. העיצוב עובר ישירות בין החלונות בדפדפן. */
+const SHADAR = 'https://shadar-beam.hasofer7.workers.dev', $ = (i) => document.getElementById(i);
+const say = (h, p) => { $('h').textContent = h; $('p').textContent = p; };
+const db = () => new Promise((ok, no) => { const r = indexedDB.open('shadar-bridge', 1); r.onupgradeneeded = () => r.result.createObjectStore('d'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+const store = async (mode, f) => { const d = await db(); return new Promise((ok, no) => { const t = d.transaction('d', mode), q = f(t.objectStore('d')); t.oncomplete = () => { d.close(); ok(q.result); }; t.onerror = () => no(t.error); }); };
+(async () => {
+  let data; try { data = await store('readonly', (s) => s.get('last')); } catch (e) { /* מטופל למטה */ }
+  if (!data) return say('אין עיצוב להעברה', 'חוזרים לעלה סטודיו, ובחלון הייצוא בוחרים "שליחה לשדר".');
+  say('"' + (data.name || 'העיצוב') + '" מוכן', 'שדר ייפתח בחלון חדש, והעיצוב יחכה בו כטיוטה. שום מייל לא יוצא בלי אישור שלך.'); $('b').hidden = false; $('b').focus();
+  let win = null;
+  $('b').onclick = () => { win = window.open(SHADAR + '/#mail/studio', '_blank'); if (!win) return say('החלון נחסם', 'מאשרים לדפדפן לפתוח חלונות קופצים מהדף הזה, ולוחצים שוב.'); say('שולחים את העיצוב…', 'משאירים את הדף הזה פתוח. אם צריך, מתחברים קודם לשדר עם גוגל.'); };
+  addEventListener('message', (e) => {
+    if (e.origin !== SHADAR || !win || e.source !== win) return;
+    if (e.data && e.data.type === 'shadar-ready') win.postMessage(data, SHADAR);
+    if (e.data && e.data.type === 'shadar-got') { store('readwrite', (s) => s.delete('last')).catch(() => {}); say('העיצוב בשדר', 'אפשר לסגור את הדף הזה.'); $('b').hidden = true; }
+  });
+})();
+</script>
+</body>
+</html>
