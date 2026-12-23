@@ -28,7 +28,7 @@
 <body>
 <div class="box">
   <h1>איסוף צילומים לתבניות של עלה סטודיו</h1>
-  <p class="note">הדף מחפש ב-Openverse צילומים חופשיים (CC0 או נחלת הכלל) לכל מילת חיפוש של התבניות, ושומר אותם במחשב. משאירים את הדף פתוח עד הסוף. אפשר לעבוד במחשב בינתיים, רק לא לסגור את הלשונית. אם היא נסגרה, פותחים שוב ולוחצים "המשך": מה שכבר נאסף נשמר. </p><p class="note"><b>לא צריך להשאיר את המחשב פתוח.</b> Openverse מגביל כמה חיפושים אפשר לעשות ברצף, ולכן האיסוף מתקדם לאט ועוצר לפעמים להפסקות קצרות. אפשר לעבוד בכמה סבבים: משאירים פתוח כמה שנוח, סוגרים, ובפעם הבאה שפותחים את המחשב פותחים את הדף שוב ולוחצים <b>המשך</b>. כל מה שנאסף נשמר.</p>
+  <p class="note">הדף מחפש ב-Wikimedia Commons צילומים חופשיים (CC0, נחלת הכלל או CC BY) לכל מילת חיפוש של התבניות, ושומר אותם במחשב. משאירים את הדף פתוח עד הסוף. אפשר לעבוד במחשב בינתיים, רק לא לסגור את הלשונית. אם היא נסגרה, פותחים שוב ולוחצים "המשך": מה שכבר נאסף נשמר. </p><p class="note"><b>לא צריך להשאיר את המחשב פתוח.</b> Openverse מגביל כמה חיפושים אפשר לעשות ברצף, ולכן האיסוף מתקדם לאט ועוצר לפעמים להפסקות קצרות. אפשר לעבוד בכמה סבבים: משאירים פתוח כמה שנוח, סוגרים, ובפעם הבאה שפותחים את המחשב פותחים את הדף שוב ולוחצים <b>המשך</b>. כל מה שנאסף נשמר.</p>
   <div class="bar"><i id="bar"></i></div>
   <div id="st">טוען…</div>
   <div id="wait"></div>
@@ -71,13 +71,13 @@
   }
   async function api(url) {
     for (let a = 0; a < 12; a++) {
-      let r; try { r = await fetch(url, AUTH(url)); } catch (e) { await waitFor(Math.min(60 * (a + 1), 300), 'Openverse מבקש הפסקה קצרה (זה תקין).'); if (!run) throw new Error('stop'); continue; }
+      let r; try { r = await fetch(url, AUTH(url)); } catch (e) { await waitFor(Math.min(60 * (a + 1), 300), 'השרת מבקש הפסקה קצרה (זה תקין).'); if (!run) throw new Error('stop'); continue; }
       if (r.ok) return r.json();
       if (r.status === 401 && TOK) { sessionStorage.removeItem('ovt'); $('wait').textContent = 'תוקף הקישור המיוחד פג. מה שנאסף נשמר. בקשו קישור חדש בצ\'אט.'; run = false; throw new Error('stop'); }
       if (r.status === 429 || r.status === 403) {
         let sec = 60 * (a + 1); try { const m = (await r.json()).detail.match(/(\d+) seconds/); if (m) sec = +m[1] + 3; } catch (e) { /* */ }
         if (sec > 3 * 3600) { $('wait').textContent = 'Openverse הגביל את מספר החיפושים להיום. מה שנאסף נשמר. אפשר להוריד את הקבצים עכשיו, או להשאיר את הדף פתוח והוא ימשיך לבד כשהמגבלה תסתיים.'; }
-        await waitFor(Math.min(sec, 6 * 3600), 'Openverse מבקש להאט.'); if (!run) throw new Error('stop'); continue;
+        await waitFor(Math.min(sec, 6 * 3600), 'השרת מבקש להאט.'); if (!run) throw new Error('stop'); continue;
       }
       if (r.status >= 500) { await waitFor(15, 'שגיאה זמנית בשרת.'); continue; }
       return null;
@@ -99,16 +99,31 @@
     }
     return null;
   }
+  /* Wikimedia Commons: מאגר חופשי ופתוח, בלי הגבלות חיפוש נוקשות. רק צילומים ברישיון CC0, נחלת הכלל או CC BY (עם קרדיט) */
+  const LIC_OK = /^(cc0|public domain|pd\b|pd-|cc[ -]by \d)/i, BAD = /\b(map|logo|diagram|drawing|painting|illustration|poster|scan|chart|stamp|coat of arms|flag|sign|text|book|page|engraving|lithograph|postcard|svg)\b/i;
+  const strip = (h) => { const d = document.createElement('div'); d.innerHTML = h || ''; return (d.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 80); };
+  async function commons(q) {
+    const u = 'https://commons.wikimedia.org/w/api.php?' + new URLSearchParams({ action: 'query', format: 'json', origin: '*', generator: 'search', gsrnamespace: 6, gsrlimit: 40, gsrsearch: q + ' filetype:bitmap', prop: 'imageinfo', iiprop: 'url|size|mime|extmetadata', iiurlwidth: 960, iiextmetadatafilter: 'LicenseShortName|Artist' });
+    const j = await api(u), pages = Object.values((j && j.query && j.query.pages) || {}).sort((a, b) => a.index - b.index);
+    const out = [];
+    for (const pg of pages) {
+      const ii = pg.imageinfo && pg.imageinfo[0]; if (!ii || ii.mime !== 'image/jpeg' || ii.width < 1000 || ii.height < 600) continue;
+      const m = ii.extmetadata || {}, lic = (m.LicenseShortName && m.LicenseShortName.value) || '';
+      if (!LIC_OK.test(lic) || /sa\b/i.test(lic) || BAD.test(pg.title)) continue;
+      out.push({ id: 'wm:' + pg.pageid, width: ii.width, height: ii.height, url: ii.thumburl, thumbnail: null, creator: strip(m.Artist && m.Artist.value), license: lic, title: pg.title.replace(/^File:|\.jpe?g$/gi, ''), foreign_landing_url: ii.descriptionurl, source: 'wikimedia' });
+      if (out.length >= 14) break;
+    }
+    return out;
+  }
   async function one(i) {
-    const o = Q[i], j = await api(API + 'images/?' + new URLSearchParams({ q: o.q, license: 'cc0,pdm', category: 'photograph', page_size: 20, mature: 'false' }));
-    let res = ((j && j.results) || []).filter((r) => (r.width || 0) >= 640 && (r.height || 0) >= 400).slice(0, 12);
+    const o = Q[i]; let res = await commons(o.q);
     const fit = (r) => Math.abs((r.height || 1) / (r.width || 1) - o.ratio) > 0.45;
     res = res.map((r, k) => [r, k]).sort((a, b) => (fit(a[0]) - fit(b[0])) || a[1] - b[1]).map((x) => x[0]);
     const items = [];
     for (const r of res) {
       if (items.length >= PER || !run) break;
       const s = await img(r); if (!s) continue;
-      items.push({ file: 'cand/' + String(i).padStart(3, '0') + '-' + items.length + '.jpg', blob: s.blob, id: r.id, w: s.w, h: s.h, creator: r.creator || '', license: String(r.license || '').toUpperCase(), title: r.title || '', page: r.foreign_landing_url || '', source: r.source || '' });
+      items.push({ file: 'cand/' + String(i).padStart(3, '0') + '-' + items.length + '.jpg', blob: s.blob, id: r.id, w: s.w, h: s.h, creator: r.creator || '', license: String(r.license || ''), title: r.title || '', page: r.foreign_landing_url || '', source: r.source || '' });
       const im = new Image(); im.src = URL.createObjectURL(s.blob); im.title = o.q; $('grid').prepend(im); while ($('grid').children.length > 24) $('grid').lastChild.remove();
       await sleep(800);
     }
@@ -133,7 +148,7 @@
         if (have.has(i)) continue;
         $('st').innerHTML = 'מחפש: <b dir="ltr">' + Q[i].q + '</b> (' + (have.size + 1) + ' מתוך ' + Q.length + ')';
         try { await one(i); have.add(i); } catch (e) { if (e.message === 'stop') break; }
-        await status(); await sleep(TOK ? 1500 : 7000);
+        await status(); await sleep(1500);
       }
     } finally { run = false; $('go').disabled = false; $('pause').disabled = true; await status(); }
   }
