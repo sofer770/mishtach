@@ -1,5 +1,5 @@
 /* עלה סטודיו: עובד גם בלי השרת המקומי, מהעותק השמור */
-const V = 'mishtach-v103';
+const V = 'mishtach-v104';
 const VEND = 'mishtach-vendor-1';
 const FONTS = 'mishtach-fonts';
 const CORE = ['./', './index.html', './ai-worker.js', './canvas.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/logo-mark.png', './icons/favicon-64.png', './icons/apple-touch-icon.png', './icons/tabler.json', './config.js', './track.js'];
@@ -28,7 +28,7 @@ self.addEventListener('fetch', (e) => {
   if (u.origin === location.origin && /\.webmanifest$/.test(u.pathname)) { e.respondWith(fetch(req, { cache: 'no-cache' }).catch(() => caches.match(req, { ignoreSearch: true }))); return; }
   if (u.origin === location.origin && /\/config\.js$/.test(u.pathname)) { e.respondWith(fetch(req).then(async (r) => { if (r.ok) { const c = await caches.open(V); await c.put('./config.js', r.clone()); } return r; }).catch(() => caches.match('./config.js'))); return; }
   if (u.origin === location.origin && u.searchParams.has('v-check')) return; // בדיקת גרסה: ישר מהשרת
-  if (u.origin === location.origin && u.pathname.includes('/vendor/')) {
+  if (u.origin === location.origin && (u.pathname.includes('/vendor/') || /\/photos\/[^/]+\.(jpe?g|webp)$/.test(u.pathname))) { // רכיבים וצילומים שלא משתנים: נשמרים פעם אחת
     e.respondWith((async () => { const c = await caches.open(VEND); const hit = await c.match(req, { ignoreSearch: true }); if (hit) return iso(hit); const r = await fetch(req); if (r.ok) await c.put(req, r.clone()); return iso(r); })());
     return;
   }
