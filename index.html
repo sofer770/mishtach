@@ -2745,7 +2745,7 @@ function expBody() {
   const H3 = (t) => `<h3 style="margin:12px 0 6px;font-size:14px">${t}</h3>`;
   $('#expBody').innerHTML = H3('תמונה') + o('fmt', 'png', 'PNG', 'איכות מלאה, מתאים לרשתות') + o('fmt', 'jpg', 'JPEG', 'קובץ קטן לשליחה') + o('fmt', 'webp', 'WebP', 'הכי קטן, מתאים לאתר')
     + H3('מסמך') + o('fmt', 'pdf', 'PDF', 'להדפסה, טקסט וקטורי וגופנים מוטמעים') + o('fmt', 'pptx', 'PowerPoint', 'מצגת לעריכה ב-PowerPoint')
-    + H3('אתר') + o('fmt', 'html', 'דף אינטרנט (HTML)', 'דף קישורים לחיץ, ל"לינק בביו"') + (toShadar ? H3('דיוור') + o('fmt', 'shadar', 'שליחה לשדר', 'פותח את העיצוב כניוזלטר במערכת הדיוור') : '') + H3('תנועה') + o('fmt', 'video', 'סרטון ' + (vidMime().startsWith('video/mp4') ? 'MP4' : 'WebM'), anim ? 'עם ההנפשות' : 'מצגת של הדפים') + o('fmt', 'gif', 'GIF מונפש', 'לוואטסאפ ולמייל')
+    + H3('אתר') + o('fmt', 'html', 'דף אינטרנט (HTML)', 'דף קישורים לחיץ, ל"לינק בביו"') + H3('דיוור') + o('fmt', 'shadar', 'שליחה לשדר', 'פותח את העיצוב כניוזלטר במערכת הדיוור') + H3('תנועה') + o('fmt', 'video', 'סרטון ' + (vidMime().startsWith('video/mp4') ? 'MP4' : 'WebM'), anim ? 'עם ההנפשות' : 'מצגת של הדפים') + o('fmt', 'gif', 'GIF מונפש', 'לוואטסאפ ולמייל')
     + H3('עמודים') + `<div class="row">${o('pages', 'all', 'כל העמודים', S.doc.pages.length)}${o('pages', 'cur', 'העמוד הנוכחי', S.cur + 1)}</div>`
     + (['png', 'jpg', 'webp'].includes(f) ? H3('גודל') + `<div class="row">${o('scale', 1, 'רגיל', S.doc.w + '×' + S.doc.h)}${o('scale', 2, 'כפול', S.doc.w * 2 + '×' + S.doc.h * 2)}</div>` : '')
     + (f === 'html' ? `<p class="note">קובץ אחד (index.html) שאפשר להעלות לאינטרנט בחינם. כל עמוד הופך לתמונה, וכל אלמנט שחיברתם אליו קישור (בחלונית ההגדרות ← <b>קישור</b>) הופך לכפתור לחיץ. מתאים במיוחד לעיצוב בגודל סטורי או <b>דף קישורים</b>.</p>` : '')
@@ -8240,8 +8240,6 @@ ${body}</main>
   return { blob: new Blob([html], { type: 'text/html' }), miss };
 }
 /* שליחה לשדר: מכינים רשימה פשוטה של טקסטים, תמונות וכפתורים, ודף המעבר מעביר אותה לחלון של שדר */
-let toShadar = false; // מוצג רק למנהל, כל עוד שדר לא פתוחה לכולם
-if (window.CV) { const u = CV.user(); toShadar = CV.isAdminDevice(); CV.isAdminEmail(u && u.email).then((y) => { toShadar = toShadar || y; }).catch(() => {}); }
 async function sendShadar(pages, b) {
   const win = window.open('about:blank', '_blank'), W = S.doc.w, H = S.doc.h, sc = Math.min(3, 1200 / W), out = [];
   const blob = (c) => new Promise((r) => c.toBlob(r, 'image/jpeg', 0.9)), hx = (v) => (/^#[0-9a-f]{6}/i.test(v || '') ? v.slice(0, 7) : '');
@@ -8453,7 +8451,7 @@ async function plHome() {
 }
 
 /* ---------- גרסה ועדכונים ---------- */
-const APP_VERSION = '1.63.0';
+const APP_VERSION = '1.64.0';
 const verNum = (v) => String(v).split('.').map((x) => +x || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 const UPD = { ver: null, files: null, dismissed: null, last: 0 };
