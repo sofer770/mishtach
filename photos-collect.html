@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>עלה סטודיו - איסוף צילומים לתבניות</title>
+<style>
+  body{font-family:Arial,sans-serif;background:#F6F4EE;color:#1F2933;margin:0;padding:24px 16px;line-height:1.6}
+  .box{max-width:760px;margin:0 auto;background:#fff;border-radius:14px;padding:22px;box-shadow:0 2px 10px rgba(0,0,0,.06)}
+  h1{font-size:22px;margin:0 0 6px;color:#174A37}
+  .note{font-size:14px;color:#52606D}
+  .bar{height:14px;background:#E8EFE6;border-radius:99px;overflow:hidden;margin:16px 0 6px}
+  .bar i{display:block;height:100%;width:0;background:#2F8A68;transition:width .3s}
+  .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+  button{font:bold 16px Arial,sans-serif;padding:12px 20px;border-radius:10px;border:0;background:#2F8A68;color:#fff;cursor:pointer}
+  button.sec{background:#E8EFE6;color:#1F2933}
+  button:disabled{opacity:.5;cursor:default}
+  #st{font-size:15px;margin-top:8px;min-height:24px}
+  #st b{color:#174A37}
+  #wait{color:#B45309;font-size:14px;min-height:20px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin-top:16px}
+  .grid img{width:100%;height:80px;object-fit:cover;border-radius:8px;background:#eee}
+  ol{padding-inline-start:20px;margin:8px 0}
+  #out a{display:inline-block;margin:6px 0 0 10px;font-weight:bold;color:#2F8A68}
+</style>
+</head>
+<body>
+<div class="box">
+  <h1>איסוף צילומים לתבניות של עלה סטודיו</h1>
+  <p class="note">הדף מחפש ב-Openverse צילומים חופשיים (CC0 או נחלת הכלל) לכל מילת חיפוש של התבניות, ושומר אותם במחשב. משאירים את הדף פתוח עד הסוף. אפשר לעבוד במחשב בינתיים, רק לא לסגור את הלשונית. אם היא נסגרה, פותחים שוב ולוחצים "המשך": מה שכבר נאסף נשמר. Openverse מגביל את מספר החיפושים ביום, ולכן ייתכן שהאיסוף יימשך יותר משעה או יתפרס על יומיים. הדף מחכה וממשיך לבד.</p>
+  <div class="bar"><i id="bar"></i></div>
+  <div id="st">טוען…</div>
+  <div id="wait"></div>
+  <div class="row">
+    <button id="go">התחלה</button>
+    <button id="pause" class="sec" disabled>השהיה</button>
+    <button id="zip" class="sec" disabled>הורדת הקבצים</button>
+  </div>
+  <div id="out"></div>
+  <div id="done" style="display:none;margin-top:16px;background:#EAF3EC;border-radius:10px;padding:12px 16px">
+    <b>האיסוף הסתיים 🎉</b> עכשיו:
+    <ol>
+      <li>לוחצים <b>הורדת הקבצים</b>. יורדים כמה קבצי zip.</li>
+      <li>פותחים את <a href="https://github.com/sofer770/mishtach/upload/main/incoming" target="_blank" rel="noopener">דף ההעלאה ב-GitHub</a>, גוררים אליו את כל קבצי ה-zip, ולוחצים למטה <b>Commit changes</b>.</li>
+      <li>כותבים לי בצ'אט שהעלית.</li>
+    </ol>
+  </div>
+  <div class="grid" id="grid"></div>
+</div>
+<script>
+(() => {
+  const API = 'https://api.openverse.org/v1/', PER = 3, MAXS = 900, PART = 20 * 1024 * 1024;
+  const $ = (id) => document.getElementById(id);
+  let Q = [], run = false, busy = false;
+  /* אחסון התקדמות ב-IndexedDB, כדי שסגירת הלשונית לא תמחק את מה שנאסף */
+  const db = new Promise((res, rej) => { const r = indexedDB.open('mishtach-photo-collect', 1); r.onupgradeneeded = () => r.result.createObjectStore('q'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+  const tx = async (mode, fn) => { const d = await db; return new Promise((res, rej) => { const t = d.transaction('q', mode), s = t.objectStore('q'), r = fn(s); t.oncomplete = () => res(r && r.result); t.onerror = () => rej(t.error); }); };
+  const put = (k, v) => tx('readwrite', (s) => s.put(v, k));
+  const keys = () => tx('readonly', (s) => s.getAllKeys());
+  const get = (k) => tx('readonly', (s) => s.get(k));
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  async function waitFor(sec, why) {
+    for (let s = Math.ceil(sec); s > 0 && run; s--) { $('wait').textContent = why + ' ממשיך בעוד ' + (s >= 120 ? Math.ceil(s / 60) + ' דקות' : s + ' שניות') + '…'; await sleep(1000); }
+    $('wait').textContent = '';
+  }
+  async function api(url) {
+    for (let a = 0; a < 12; a++) {
+      let r; try { r = await fetch(url); } catch (e) { await waitFor(20 + a * 10, 'אין חיבור לרגע.'); if (!run) throw new Error('stop'); continue; }
+      if (r.ok) return r.json();
+      if (r.status === 429 || r.status === 403) {
+        let sec = 60 * (a + 1); try { const m = (await r.json()).detail.match(/(\d+) seconds/); if (m) sec = +m[1] + 3; } catch (e) { /* */ }
+        if (sec > 3 * 3600) { $('wait').textContent = 'Openverse הגביל את מספר החיפושים להיום. מה שנאסף נשמר. אפשר להוריד את הקבצים עכשיו, או להשאיר את הדף פתוח והוא ימשיך לבד כשהמגבלה תסתיים.'; }
+        await waitFor(Math.min(sec, 6 * 3600), 'Openverse מבקש להאט.'); if (!run) throw new Error('stop'); continue;
+      }
+      if (r.status >= 500) { await waitFor(15, 'שגיאה זמנית בשרת.'); continue; }
+      return null;
+    }
+    return null;
+  }
+  /* מקטינים כל צילום ל-900 פיקסלים בצד הארוך, כדי שהקבצים יהיו קטנים */
+  async function shrink(blob) {
+    const bmp = await createImageBitmap(blob), k = Math.min(1, MAXS / Math.max(bmp.width, bmp.height)), c = document.createElement('canvas');
+    c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k); c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    const out = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.84)); return { blob: out, w: c.width, h: c.height };
+  }
+  async function img(r) {
+    const tries = [];
+    if (r.url && (!r.filesize || r.filesize < 4e6)) tries.push(r.url);
+    if (r.thumbnail) tries.push(r.thumbnail);
+    for (const u of tries) {
+      try { const x = await fetch(u, { mode: 'cors', referrerPolicy: 'no-referrer' }); if (!x.ok) continue; const b = await x.blob(); if (!b.type.startsWith('image/')) continue; const s = await shrink(b); if (Math.min(s.w, s.h) >= 300) return s; } catch (e) { /* מנסים את הבא */ }
+    }
+    return null;
+  }
+  async function one(i) {
+    const o = Q[i], j = await api(API + 'images/?' + new URLSearchParams({ q: o.q, license: 'cc0,pdm', category: 'photograph', page_size: 20, mature: 'false' }));
+    let res = ((j && j.results) || []).filter((r) => (r.width || 0) >= 640 && (r.height || 0) >= 400).slice(0, 12);
+    const fit = (r) => Math.abs((r.height || 1) / (r.width || 1) - o.ratio) > 0.45;
+    res = res.map((r, k) => [r, k]).sort((a, b) => (fit(a[0]) - fit(b[0])) || a[1] - b[1]).map((x) => x[0]);
+    const items = [];
+    for (const r of res) {
+      if (items.length >= PER || !run) break;
+      const s = await img(r); if (!s) continue;
+      items.push({ file: 'cand/' + String(i).padStart(3, '0') + '-' + items.length + '.jpg', blob: s.blob, id: r.id, w: s.w, h: s.h, creator: r.creator || '', license: String(r.license || '').toUpperCase(), title: r.title || '', page: r.foreign_landing_url || '', source: r.source || '' });
+      const im = new Image(); im.src = URL.createObjectURL(s.blob); im.title = o.q; $('grid').prepend(im); while ($('grid').children.length > 24) $('grid').lastChild.remove();
+      await sleep(800);
+    }
+    if (!run && !items.length) return;
+    await put(i, { q: o.q, items });
+  }
+  async function status() {
+    const k = new Set(await keys()), n = k.size;
+    $('bar').style.width = (Q.length ? n / Q.length * 100 : 0) + '%';
+    $('st').innerHTML = 'נאספו <b>' + n + '</b> מתוך <b>' + Q.length + '</b> מילות חיפוש.';
+    $('zip').disabled = !n || busy;
+    if (n >= Q.length && Q.length) { $('done').style.display = ''; $('go').disabled = true; $('pause').disabled = true; }
+    else $('go').textContent = n ? 'המשך' : 'התחלה';
+    return k;
+  }
+  async function loop() {
+    run = true; $('go').disabled = true; $('pause').disabled = false;
+    try {
+      const have = await status();
+      for (let i = 0; i < Q.length && run; i++) {
+        if (have.has(i)) continue;
+        $('st').innerHTML = 'מחפש: <b dir="ltr">' + Q[i].q + '</b> (' + (have.size + 1) + ' מתוך ' + Q.length + ')';
+        try { await one(i); have.add(i); } catch (e) { if (e.message === 'stop') break; }
+        await status(); await sleep(2500);
+      }
+    } finally { run = false; $('go').disabled = false; $('pause').disabled = true; await status(); }
+  }
+  /* zip בלי דחיסה (תמונות JPG כבר דחוסות), מחולק לקבצים של עד 20MB כדי שאפשר יהיה להעלות ל-GitHub */
+  const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  const crc32 = (u) => { let c = 0xFFFFFFFF; for (let i = 0; i < u.length; i++) c = CRC[(c ^ u[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+  function zipStore(files) {
+    const te = new TextEncoder(), parts = [], cd = []; let off = 0;
+    for (const f of files) {
+      const name = te.encode(f.name), data = typeof f.data === 'string' ? te.encode(f.data) : f.data, crc = crc32(data);
+      const h = new DataView(new ArrayBuffer(30)); h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(12, 0x21, true); h.setUint32(14, crc, true); h.setUint32(18, data.length, true); h.setUint32(22, data.length, true); h.setUint16(26, name.length, true);
+      parts.push(new Uint8Array(h.buffer), name, data);
+      const c = new DataView(new ArrayBuffer(46)); c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(14, 0x21, true); c.setUint32(16, crc, true); c.setUint32(20, data.length, true); c.setUint32(24, data.length, true); c.setUint16(28, name.length, true); c.setUint32(42, off, true);
+      cd.push(new Uint8Array(c.buffer), name); off += 30 + name.length + data.length;
+    }
+    const cdSize = cd.reduce((s, u) => s + u.length, 0), e = new DataView(new ArrayBuffer(22)); e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, cdSize, true); e.setUint32(16, off, true);
+    return new Blob([...parts, ...cd, new Uint8Array(e.buffer)], { type: 'application/zip' });
+  }
+  async function download() {
+    busy = true; $('zip').disabled = true; $('out').textContent = 'מכין את הקבצים…';
+    try {
+      const ks = (await keys()).sort((a, b) => a - b), meta = {}, zips = []; let cur = [], size = 0;
+      for (const k of ks) {
+        const v = await get(k); if (!v) continue;
+        meta[v.q] = v.items.map(({ blob, ...m }) => m);
+        for (const it of v.items) {
+          const u = new Uint8Array(await it.blob.arrayBuffer());
+          if (size + u.length > PART && cur.length) { zips.push(cur); cur = []; size = 0; }
+          cur.push({ name: it.file, data: u }); size += u.length;
+        }
+      }
+      cur.push({ name: 'cand.json', data: JSON.stringify(meta) }); zips.push(cur);
+      $('out').innerHTML = '';
+      zips.forEach((z, i) => {
+        const a = document.createElement('a'), name = 'photos-' + (i + 1) + '-of-' + zips.length + '.zip';
+        a.href = URL.createObjectURL(zipStore(z)); a.download = name; a.textContent = '⬇ ' + name; $('out').appendChild(a);
+        setTimeout(() => a.click(), 400 * i);
+      });
+      const p = document.createElement('p'); p.className = 'note'; p.textContent = 'אם ההורדה לא התחילה לבד, לוחצים על כל קישור. סה"כ ' + zips.length + ' קבצים.'; $('out').appendChild(p);
+    } finally { busy = false; await status(); }
+  }
+  $('go').onclick = () => { if (!run) loop(); };
+  $('pause').onclick = () => { run = false; $('wait').textContent = ''; $('st').textContent = 'עוצר אחרי הצילום הנוכחי…'; };
+  $('zip').onclick = download;
+  fetch('photos/queries.json', { cache: 'no-store' }).then((r) => r.json()).then(async (q) => { Q = q; await status(); }).catch(() => { $('st').textContent = 'לא הצלחתי לטעון את רשימת החיפושים. רעננו את הדף.'; });
+})();
+</script>
+</body>
+</html>
