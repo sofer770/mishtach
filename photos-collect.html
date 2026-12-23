@@ -28,7 +28,7 @@
 <body>
 <div class="box">
   <h1>איסוף צילומים לתבניות של עלה סטודיו</h1>
-  <p class="note">הדף מחפש ב-Openverse צילומים חופשיים (CC0 או נחלת הכלל) לכל מילת חיפוש של התבניות, ושומר אותם במחשב. משאירים את הדף פתוח עד הסוף. אפשר לעבוד במחשב בינתיים, רק לא לסגור את הלשונית. אם היא נסגרה, פותחים שוב ולוחצים "המשך": מה שכבר נאסף נשמר. Openverse מגביל את מספר החיפושים ביום, ולכן ייתכן שהאיסוף יימשך יותר משעה או יתפרס על יומיים. הדף מחכה וממשיך לבד.</p>
+  <p class="note">הדף מחפש ב-Openverse צילומים חופשיים (CC0 או נחלת הכלל) לכל מילת חיפוש של התבניות, ושומר אותם במחשב. משאירים את הדף פתוח עד הסוף. אפשר לעבוד במחשב בינתיים, רק לא לסגור את הלשונית. אם היא נסגרה, פותחים שוב ולוחצים "המשך": מה שכבר נאסף נשמר. </p><p class="note"><b>לא צריך להשאיר את המחשב פתוח.</b> Openverse מגביל כמה חיפושים אפשר לעשות ברצף, ולכן האיסוף מתקדם לאט ועוצר לפעמים להפסקות קצרות. אפשר לעבוד בכמה סבבים: משאירים פתוח כמה שנוח, סוגרים, ובפעם הבאה שפותחים את המחשב פותחים את הדף שוב ולוחצים <b>המשך</b>. כל מה שנאסף נשמר.</p>
   <div class="bar"><i id="bar"></i></div>
   <div id="st">טוען…</div>
   <div id="wait"></div>
@@ -66,7 +66,7 @@
   }
   async function api(url) {
     for (let a = 0; a < 12; a++) {
-      let r; try { r = await fetch(url); } catch (e) { await waitFor(20 + a * 10, 'אין חיבור לרגע.'); if (!run) throw new Error('stop'); continue; }
+      let r; try { r = await fetch(url); } catch (e) { await waitFor(Math.min(60 * (a + 1), 300), 'Openverse מבקש הפסקה קצרה (זה תקין).'); if (!run) throw new Error('stop'); continue; }
       if (r.ok) return r.json();
       if (r.status === 429 || r.status === 403) {
         let sec = 60 * (a + 1); try { const m = (await r.json()).detail.match(/(\d+) seconds/); if (m) sec = +m[1] + 3; } catch (e) { /* */ }
@@ -126,7 +126,7 @@
         if (have.has(i)) continue;
         $('st').innerHTML = 'מחפש: <b dir="ltr">' + Q[i].q + '</b> (' + (have.size + 1) + ' מתוך ' + Q.length + ')';
         try { await one(i); have.add(i); } catch (e) { if (e.message === 'stop') break; }
-        await status(); await sleep(2500);
+        await status(); await sleep(7000);
       }
     } finally { run = false; $('go').disabled = false; $('pause').disabled = true; await status(); }
   }
