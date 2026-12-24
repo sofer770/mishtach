@@ -6962,7 +6962,7 @@ const GSETS = {
   ocean: ['#0369A1', '#0EA5E9', '#06B6D4', '#14B8A6', '#10B981', '#84CC16', '#EAB308', '#F97316'],
   earth: ['#7C5A3A', '#A47148', '#5F8D4E', '#2F6F5E', '#C08B5C', '#D9A441', '#8E5572', '#3D5A80']
 };
-const gCol = (c, i) => { const L = GSETS[c.gs] || GSETS.jewel; return L[i % L.length]; };
+const gCol = (c, i) => { const L = GSETS[c.gs] || GSETS.jewel; return L[(i + (c._o || 0)) % L.length]; };
 const gDk = (h, k = 0.35) => mix(h, '#000000', k), gLt = (h, k = 0.45) => mix(h, '#FFFFFF', k);
 /* צינור מבריק: מקטעי עקומה, כל מקטע במעבר צבע משלו, עם הדגשת אור וצל רך */
 function gTube(pts, c, wd, U, mode, o = {}) {
@@ -6992,6 +6992,7 @@ const gNum = (i, x, y, d, col, F) => [tSvg(`<svg xmlns="http://www.w3.org/2000/s
 const gIco = (it, c, x, y, d) => tO(it[2] || c.o, x + d * 0.2, y + d * 0.2, d * 0.6);
 /* כותרת עליונה ומקום להערה בתחתית */
 function gFrame(c, P, F, U) {
+  if (c._box) { const b = c._box; return { els: [], top: b.top, bot: b.bot, m: b.x0, W: b.x0 + b.x1, H: U.h }; }
   const W = U.w, H = U.h, m = W * 0.07, hd = iHead({ ...c, ts: c.ts || 29 }, P, F, m, W - 2 * m, m * 0.8, H / W > 1.6 ? 1.05 : 0.95), els = [...hd.els];
   let bot = H - m * 0.55 - (c.n ? 20 : 0);
   if (c.tip) {
@@ -7004,12 +7005,40 @@ function gFrame(c, P, F, U) {
   return { els, top: hd.y + 8, bot, m, W, H };
 }
 const gTxt = (it, i, x, y, w, al, z, P, F, col, num) => {
-  const t = (num ? String(i + 1).padStart(2, '0') + ' | ' : '') + it[0]; col = gDk(col, 0.25); const ts = 14.5 * z, ds = 11 * z, th = twH(t, ts, w, 1);
+  const t = (num ? String(i + 1).padStart(2, '0') + ' | ' : '') + it[0]; /* i כבר כולל את ההיסט */ col = gDk(col, 0.25); const ts = 14.5 * z, ds = 11 * z, th = twH(t, ts, w, 1);
   return { h: th + (it[1] ? twH(it[1], ds, w) + 3 : 0), els: [tT(x, y, w, t, ts, num ? P[1] : col, { al, wt: 800, f: F[0], lh: 1.2 }), it[1] ? tT(x, y + th + 3, w, it[1], ds, P[1], { al, f: F[1], op: 0.78, lh: 1.25 }) : null] };
 };
+
+/* ריבוע ורחב: השלבים בשורה (או שתי שורות בנחש), טקסט מתחת לכל עיגול */
+function gRow(c, P, F, U, kind) {
+  const G = gFrame(c, P, F, U), { W, m } = G, st = c.st || [], n = st.length || 1, wide = U.w / U.h > 1.3, rows = !wide && n > 4 ? 2 : 1, per = Math.ceil(n / rows);
+  const cw = (W - 2 * m) / per, rh = (G.bot - G.top) / rows, d = Math.min(cw * (kind === 'rings' ? 0.95 : 0.74), rh * (rows > 1 ? 0.4 : 0.5)), z = Math.min(1, cw / 150 + 0.25), jig = kind === 'rings' ? d * 0.12 : d * 0.18;
+  const L = st.map((_, i) => { const r = Math.floor(i / per), k = i - r * per, col = r % 2 ? k : per - 1 - k, cx = m + cw * col + cw / 2, cy = G.top + r * rh + d / 2 + 6 + (k % 2 ? jig : 0) + (rows === 1 ? Math.max(0, (rh - d - jig - 80) / 2) : 0); return [cx, cy]; });
+  const out = [...G.els];
+  if (kind === 'wave') { let p = '', h = ''; L.forEach(([x, y], i) => { p += i ? `C${(L[i - 1][0] + x) / 2} ${L[i - 1][1] - d * 0.5} ${(L[i - 1][0] + x) / 2} ${y + d * 0.5} ${x} ${y}` : `M${x} ${y}`; });
+    [0.3, 0.5].forEach((op, k) => { h += `<path d="${p}" stroke="url(#w)" stroke-width="${[14, 6][k]}" stroke-opacity="${op}" fill="none" stroke-linecap="round"/>`; });
+    out.push(tSvg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${U.w} ${U.h}"><defs><linearGradient id="w" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="${gCol(c, 0)}"/><stop offset="1" stop-color="${gCol(c, n - 1)}"/></linearGradient></defs>${h}</svg>`, 0, 0, U.w, U.h, 'גל מעוצב', { locked: true })); }
+  else out.push(gTube(L, c, kind === 'rings' ? d * 0.04 : d * 0.18, U, rows > 1 ? 'v' : 'h', kind === 'rings' ? { glow: 1 } : {}));
+  if (rows > 1 && kind !== 'wave') out[out.length - 1] = gTube(L, c, kind === 'rings' ? d * 0.04 : d * 0.18, U, 'h', kind === 'rings' ? { glow: 1 } : {});
+  const discs = [], rest = [];
+  st.forEach((it, i) => { const [cx, cy] = L[i], col = gCol(c, i), x = cx - d / 2, y = cy - d / 2;
+    discs.push(gDisc(x, y, d, kind === 'rings' ? gDk(col, 0.3) : col, kind === 'rings' ? 'ring' : kind === 'wave' ? 'soft' : 'glass'));
+    rest.push(kind === 'rings' ? gIco(it, c, x + d * 0.13, y + d * 0.13, d * 0.74) : gIco(it, c, x, y, d));
+    if (kind === 'road' || kind === 'wave') { const bd = Math.max(18, d * 0.28); rest.push(...gNum(i, x + d - bd * 0.8, y - bd * 0.15, bd, gDk(col, 0.1), F)); }
+    const T = gTxt(it, i, cx - cw / 2 + 4, 0, cw - 8, 'center', z, P, F, col, kind === 'snake' || kind === 'rings'); rest.push(...T.els.filter(Boolean).map((e) => ({ ...e, y: e.y + cy + d / 2 + 8 }))); });
+  return kind === 'rings' ? [...out.slice(0, G.els.length), ...discs, out[out.length - 1], ...rest] : [...out, ...discs, ...rest];
+}
+/* רחב: רשימות בשתי עמודות */
+function gTwoCol(k, c, P, F, U) {
+  const G = gFrame(c, P, F, U), { W, m } = G, st = c.st || [], h = Math.ceil(st.length / 2), gap = W * 0.05, cw = (W - 2 * m - gap) / 2, base = { ...c, n: null, tip: null };
+  const right = TSK[k]({ ...base, st: st.slice(0, h), _o: 0, _box: { x0: W - m - cw, x1: W - m, top: G.top, bot: G.bot } }, P, F, U);
+  const left = TSK[k]({ ...base, st: st.slice(h), _o: h, _box: { x0: m, x1: m + cw, top: G.top, bot: G.top + (G.bot - G.top) * (st.length - h) / h } }, P, F, U);
+  return [...G.els, ...right, ...left];
+}
 Object.assign(TSK, {
   /* 1. נחש: צינור מבריק שמתפתל בלולאות בין העיגולים, הטקסט בצד השני */
   gSnake(c, P, F, U) {
+    if (U.h / U.w < 1.2) return gRow(c, P, F, U, 'snake');
     const G = gFrame(c, P, F, U), { W, m } = G, st = c.st || [], n = st.length || 1, pitch = (G.bot - G.top) / n, d = Math.min(pitch * 0.86, W * 0.27), z = Math.min(1, pitch / 105 + 0.15);
     const C = st.map((_, i) => [W / 2 + (i % 2 ? 1 : -1) * W * 0.17, G.top + pitch * i + pitch / 2]);
     const out = [...G.els, gTube(C, c, d * 0.2, U, 'hook', { reach: d * 0.85 })];
@@ -7020,6 +7049,7 @@ Object.assign(TSK, {
   },
   /* 2. טבעות משתלבות: שרשרת עיגולים עם טבעת עבה וקו זוהר שעובר במרכזם */
   gRings(c, P, F, U) {
+    if (U.h / U.w < 1.2) return gRow(c, P, F, U, 'rings');
     const G = gFrame(c, P, F, U), { W, m } = G, st = c.st || [], n = st.length || 1, pitch = (G.bot - G.top) / n, d = Math.min(pitch / 0.8, W * 0.25), dx = d * 0.2, z = Math.min(1, pitch / 105 + 0.15);
     const C = st.map((_, i) => [W / 2 + (i % 2 ? 1 : -1) * dx, G.top + pitch * i + pitch / 2]), out = [...G.els];
     const discs = [], txt = [];
@@ -7032,6 +7062,7 @@ Object.assign(TSK, {
   },
   /* 3. דרך מתפתלת: עיגולים לסירוגין בשני טורים, מספרים מחוברים בצינורות צבעוניים */
   gRoad(c, P, F, U) {
+    if (U.h / U.w < 1.2) return gRow(c, P, F, U, 'road');
     const G = gFrame(c, P, F, U), { W, m } = G, st = c.st || [], n = st.length || 1, cw = (W - 2 * m) / 2 - 6, avail = G.bot - G.top;
     const ih = Math.min(avail * 2 / (n + 1) - 6, cw + 40), d = Math.min(ih - 44, cw * 0.72), pitch = n > 1 ? (avail - ih) / (n - 1) : 0, z = Math.min(1, d / 100 + 0.2), bd = Math.max(22, d * 0.3);
     const L = st.map((_, i) => { const right = i % 2 === 0, cx = right ? W - m - cw / 2 : m + cw / 2, y = G.top + i * pitch; return { right, cx, y, bx: right ? cx - d / 2 - bd * 0.2 : cx + d / 2 + bd * 0.2, by: y + d / 2 }; });
@@ -7043,6 +7074,7 @@ Object.assign(TSK, {
   },
   /* 4. זרם רך: גל שקוף במרכז, עיגולים פסטליים בשני הצדדים */
   gWave(c, P, F, U) {
+    if (U.h / U.w < 1.2) return gRow(c, P, F, U, 'wave');
     const G = gFrame(c, P, F, U), { W, m } = G, st = c.st || [], n = st.length || 1, cw = (W - 2 * m) / 2 - 18, avail = G.bot - G.top;
     const ih = Math.min(avail * 2 / (n + 1) - 6, cw + 40), d = Math.min(ih - 44, cw * 0.72), pitch = n > 1 ? (avail - ih) / (n - 1) : 0, z = Math.min(1, d / 100 + 0.2), bd = Math.max(20, d * 0.26);
     const amp = W * 0.05, y0 = G.top, y1 = G.bot, seg = 6; let paths = '';
@@ -7060,48 +7092,52 @@ const gCard = (x, y, w, h, r, col) => tSvg(`<svg xmlns="http://www.w3.org/2000/s
 Object.assign(TSK, {
   /* 5. כרטיסים לבנים עם פינה צבעונית מאחור */
   gCards(c, P, F, U) {
-    const G = gFrame(c, P, F, U), { W, m } = G, st = c.st || [], n = st.length || 1, cols = 2, rows = Math.ceil(n / cols), g = 16, cw = (W - 2 * m - g) / 2, ch = (G.bot - G.top - g * (rows - 1) - 6) / rows, out = [...G.els];
+    const G = gFrame(c, P, F, U), { W, m } = G, st = c.st || [], n = st.length || 1, cols = U.w / U.h > 1.3 ? (n > 4 ? 3 : n) : U.w / U.h > 0.9 && n > 4 ? 3 : 2, rows = Math.ceil(n / cols), g = 16, cw = (W - 2 * m - g * (cols - 1)) / cols, ch = (G.bot - G.top - g * (rows - 1) - 6) / rows, out = [...G.els];
     st.forEach((it, i) => { const k = i % cols, r = Math.floor(i / cols), x = W - m - (k + 1) * cw - k * g + 6, y = G.top + 6 + r * (ch + g), w = cw - 6, h = ch - 6, col = gCol(c, i), d = Math.min(h * 0.36, 62), z = Math.min(1.12, h / 130 + 0.3);
       out.push(tR(x - 6, y - 6, w * 0.72, h * 0.6, col, 18), gCard(x, y, w, h, 16));
-      const T = gTxt(it, i, x + 10, 0, w - 20, 'center', z, P, F, col, 0), y0 = y + (h - d - 8 - T.h) / 2; out.push(tO(it[2] || c.o, x + (w - d) / 2, y0, d), ...T.els.filter(Boolean).map((e) => ({ ...e, y: e.y + y0 + d + 8 }))); });
+      const T = gTxt(it, i, x + 10, 0, w - 20, 'center', Math.min(z, w / 150), P, F, col, 0), y0 = y + (h - d - 8 - T.h) / 2; out.push(tO(it[2] || c.o, x + (w - d) / 2, y0, d), ...T.els.filter(Boolean).map((e) => ({ ...e, y: e.y + y0 + d + 8 }))); });
     return out;
   },
   /* 6. מספרים גדולים וחלולים בעיגולים צבעוניים בקצה */
   gBigNum(c, P, F, U) {
+    if (U.w / U.h > 1.3 && !c._box) return gTwoCol('gBigNum', c, P, F, U);
     const G = gFrame(c, P, F, U), { W, m } = G, st = c.st || [], n = st.length || 1, rh = (G.bot - G.top) / n, d = Math.min(rh * 0.92, W * 0.26), out = [...G.els], acc = gCol(c, 0);
-    st.forEach((it, i) => { const y = G.top + i * rh, cy = y + rh / 2, cx = -d * 0.18, tw = W - m - (cx + d + 14) - 4, z = Math.min(1, rh / 100 + 0.2), id = Math.min(28, rh * 0.32);
-      out.push(tC(cx, cy - d / 2, d, (c.gs === 'jewel' ? acc : gCol(c, i))), { ...tT(cx, cy - d * 0.36, d, String(i + 1), d * 0.6, P[1], { wt: 900, f: F[0] }), fx: { k: 'hollow', t: 30 } });
+    st.forEach((it, i) => { const y = G.top + i * rh, cy = y + rh / 2, cx = c._box ? m : -d * 0.18, tw = W - m - (cx + d + 14) - 4, z = Math.min(1, rh / 100 + 0.2), id = Math.min(28, rh * 0.32);
+      out.push(tC(cx, cy - d / 2, d, (c.gs === 'jewel' ? acc : gCol(c, i))), { ...tT(cx, cy - d * 0.36, d, String(i + 1 + (c._o || 0)), d * 0.6, P[1], { wt: 900, f: F[0] }), fx: { k: 'hollow', t: 30 } });
       out.push(tO(it[2] || c.o, W - m - id, cy - rh * 0.38, id));
-      const T = gTxt(it, i, cx + d + 14, cy - rh * 0.38, tw - id - 8, 'right', z, P, F, P[1], 0); out.push(...T.els, tR(cx + d + 10, cy - rh * 0.38 + T.h + 8, W - m - cx - d - 10, 3, P[1], 2)); });
+      const T = gTxt(it, i + (c._o || 0), cx + d + 14, cy - rh * 0.38, tw - id - 8, 'right', z, P, F, P[1], 0); out.push(...T.els, tR(cx + d + 10, cy - rh * 0.38 + T.h + 8, W - m - cx - d - 10, 3, P[1], 2)); });
     return out;
   },
   /* 7. מסגרות גלולה צבעוניות עם עיגול טבעת בצד */
   gPills(c, P, F, U) {
+    if (U.w / U.h > 1.3 && !c._box) return gTwoCol('gPills', c, P, F, U);
     const G = gFrame(c, P, F, U), { W, m } = G, st = c.st || [], n = st.length || 1, rh = (G.bot - G.top) / n, ph = rh * 0.86, d = ph, out = [...G.els];
     st.forEach((it, i) => { const y = G.top + i * rh + (rh - ph) / 2, col = gCol(c, i), pw = W - 2 * m, z = Math.min(1, ph / 90 + 0.2);
       out.push(tSvg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${pw} ${ph}"><rect x="1.5" y="1.5" width="${pw - 3}" height="${ph - 3}" rx="${(ph - 3) / 2}" fill="#FFFFFF" fill-opacity="0.7" stroke="${col}" stroke-width="2"/><circle cx="${ph * 0.25}" cy="1.5" r="3" fill="${col}"/><circle cx="${pw / 2}" cy="${ph - 1.5}" r="3" fill="${col}"/><circle cx="${pw - 1.5}" cy="${ph / 2}" r="3" fill="${col}"/></svg>`, m, y, pw, ph, 'מסגרת'),
         gDisc(W - m - d, y, d, col, 'ring'), gIco(it, c, W - m - d * 0.87, y + d * 0.13, d * 0.74));
-      const T = gTxt(it, i, m + ph * 0.35, 0, pw - d - ph * 0.35 - 10, 'right', z, P, F, gDk(col, 0.1), 0); out.push(...T.els.filter(Boolean).map((e) => ({ ...e, y: e.y + y + (ph - T.h) / 2 }))); });
+      const T = gTxt(it, i + (c._o || 0), m + ph * 0.35, 0, pw - d - ph * 0.35 - 10, 'right', z, P, F, gDk(col, 0.1), 0); out.push(...T.els.filter(Boolean).map((e) => ({ ...e, y: e.y + y + (ph - T.h) / 2 }))); });
     return out;
   },
   /* 8. כרטיסים עם לשונית "שלב" צבעונית ופס צד */
   gStepTab(c, P, F, U) {
+    if (U.w / U.h > 1.3 && !c._box) return gTwoCol('gStepTab', c, P, F, U);
     const G = gFrame(c, P, F, U), { W, m } = G, st = c.st || [], n = st.length || 1, rh = (G.bot - G.top) / n, tb = Math.min(22, rh * 0.22), out = [...G.els];
     st.forEach((it, i) => { const y = G.top + i * rh, col = gCol(c, i), ch = rh - tb - 8, x = m, w = W - 2 * m, d = Math.min(ch * 0.62, 50), z = Math.min(1, ch / 80 + 0.25);
-      out.push(tR(W - m - 92, y, 80, tb + 10, col, 9), tT(W - m - 92, y + tb * 0.16, 80, 'שלב ' + String(i + 1).padStart(2, '0'), Math.min(12.5, tb * 0.6), '#FFFFFF', { wt: 800, f: F[0] }),
+      out.push(tR(W - m - 92, y, 80, tb + 10, col, 9), tT(W - m - 92, y + tb * 0.16, 80, 'שלב ' + String(i + 1 + (c._o || 0)).padStart(2, '0'), Math.min(12.5, tb * 0.6), '#FFFFFF', { wt: 800, f: F[0] }),
         gCard(x, y + tb, w, ch, 14), tR(W - m - 6, y + tb + ch * 0.18, 6, ch * 0.64, col, 3), tO(it[2] || c.o, W - m - 16 - d, y + tb + (ch - d) / 2, d));
-      const T = gTxt(it, i, x + 14, 0, w - d - 44, 'right', z, P, F, gDk(col, 0.1), 0); out.push(...T.els.filter(Boolean).map((e) => ({ ...e, y: e.y + y + tb + (ch - T.h) / 2 }))); });
+      const T = gTxt(it, i + (c._o || 0), x + 14, 0, w - d - 44, 'right', z, P, F, gDk(col, 0.1), 0); out.push(...T.els.filter(Boolean).map((e) => ({ ...e, y: e.y + y + tb + (ch - T.h) / 2 }))); });
     return out;
   },
   /* 9. פס צבעוני אנכי עם עיגולים לבנים עליו */
   gVbar(c, P, F, U) {
+    if (U.w / U.h > 1.3 && !c._box) return gTwoCol('gVbar', c, P, F, U);
     const G = gFrame(c, P, F, U), { W, m } = G, st = c.st || [], n = st.length || 1, rh = (G.bot - G.top - 14) / n, d = Math.min(rh * 0.86, W * 0.24), bx = W - m - d * 0.5 - 6, bw = d * 0.34, out = [...G.els];
     let grad = ''; st.forEach((_, i) => { grad += `<stop offset="${i / Math.max(1, n - 1)}" stop-color="${gCol(c, i)}"/>`; });
     const bh = G.bot - G.top;
     out.push(tSvg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${bw} ${bh}"><defs><linearGradient id="b" x1="0" y1="0" x2="0" y2="1">${grad}</linearGradient></defs><path d="M0 0H${bw}V${bh - bw * 0.6}L${bw / 2} ${bh}L0 ${bh - bw * 0.6}Z" fill="url(#b)"/></svg>`, bx - bw / 2, G.top, bw, bh, 'פס מעוצב', { locked: true }));
     st.forEach((it, i) => { const cy = G.top + i * rh + rh / 2, col = gCol(c, i), z = Math.min(1, rh / 100 + 0.2);
       out.push(gDisc(bx - d / 2, cy - d / 2, d, col, 'soft'), tC(bx - d * 0.4, cy - d * 0.4, d * 0.8, '#FFFFFF'), gIco(it, c, bx - d * 0.4, cy - d * 0.4, d * 0.8));
-      const tw = bx - d / 2 - 14 - m, T = gTxt(it, i, m, 0, tw, 'right', z, P, F, gDk(col, 0.1), 0); out.push(...T.els.filter(Boolean).map((e) => ({ ...e, y: e.y + cy - T.h / 2 }))); });
+      const tw = bx - d / 2 - 14 - m, T = gTxt(it, i + (c._o || 0), m, 0, tw, 'right', z, P, F, gDk(col, 0.1), 0); out.push(...T.els.filter(Boolean).map((e) => ({ ...e, y: e.y + cy - T.h / 2 }))); });
     return out;
   }
 });
@@ -7116,7 +7152,8 @@ Object.assign(TSK, {
   ];
   const items = TTOP.map((r, ti) => [r, ti]).filter(([r]) => r[0] === 'אינפוגרפיקה' && r[6].st && !r[6].cm).map(([r, ti]) => [r[1], r[6], ti]).concat(extra.map(([nm, c]) => [nm, c, -1]));
   const GA = [];
-  items.forEach(([name, c0, ti], j) => GL.forEach(([sk, sn], k) => ['s', 'a'].forEach((f) => {
+  items.forEach(([name, c0, ti], j) => GL.forEach(([sk, sn], k) => ['s', 'a', 'q', 'w'].forEach((f) => {
+    if (f === 'q' && sk === 'gStepTab' && (c0.st || []).length > 5) return;
     const h = tHash(name + sk), c = { ...c0, gs: GS[(h + k) % GS.length] }, pal = LPAL[(h + j) % LPAL.length];
     GA.push({ id: 'gi' + sk + j + f, ti: -1, v: 0, cat: 'אינפוגרפיקה', name: name + ' · ' + sn, sk, pal, fnt: (j + k) % TFONT.length, f, c, bgf: GBG, gfx: 1 });
   })));
@@ -8681,7 +8718,7 @@ async function plHome() {
 }
 
 /* ---------- גרסה ועדכונים ---------- */
-const APP_VERSION = '1.68.0';
+const APP_VERSION = '1.69.0';
 const verNum = (v) => String(v).split('.').map((x) => +x || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 const UPD = { ver: null, files: null, dismissed: null, last: 0 };
