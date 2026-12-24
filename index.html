@@ -7161,6 +7161,132 @@ Object.assign(TSK, {
   GA.sort((a, b) => (a.id.match(/\d+/)[0] - b.id.match(/\d+/)[0]) || 0);
   const at = TPL_ALL.findIndex((T) => T.cat === 'אינפוגרפיקה'); TPL_ALL.splice(at < 0 ? TPL_ALL.length : at, 0, ...GA);
 }
+/* ---------- אינפוגרפיקה מיוחדת: גלגל, איור עם הסברים, צלחת אחוזים, עץ, ארבעה רבעים וצמיחה במדרגות ---------- */
+const gPol = (cx, cy, r, a) => [cx + r * Math.sin(a), cy - r * Math.cos(a)];
+const gArc = (cx, cy, r0, r1, a0, a1) => { const [x0, y0] = gPol(cx, cy, r1, a0), [x1, y1] = gPol(cx, cy, r1, a1), [x2, y2] = gPol(cx, cy, r0, a1), [x3, y3] = gPol(cx, cy, r0, a0), L = a1 - a0 > Math.PI ? 1 : 0;
+  return `M${x0} ${y0}A${r1} ${r1} 0 ${L} 1 ${x1} ${y1}L${x2} ${y2}A${r0} ${r0} 0 ${L} 0 ${x3} ${y3}Z`; };
+/* תוויות מסביב לעיגול: טקסט בצד הנכון לפי הזווית */
+function gRingLbl(it, i, cx, cy, R, a, W, m, P, F, col, z, pre) {
+  const [px, py] = gPol(cx, cy, R, a), s = Math.sin(a), side = Math.abs(s) < 0.25 ? 0 : s > 0 ? 1 : -1;
+  const tw = side === 0 ? Math.min(W - 2 * m, 170) : side > 0 ? W - m - px - 4 : px - m - 4, x = side === 0 ? px - tw / 2 : side > 0 ? px + 4 : m;
+  const T = gTxt(pre ? [pre + ' · ' + it[0], it[1]] : it, i, x, 0, Math.max(60, tw), side === 0 ? 'center' : side > 0 ? 'right' : 'left', z, P, F, col, 0);
+  const y = Math.cos(a) > 0.5 ? py - T.h : Math.cos(a) < -0.5 ? py : py - T.h / 2;
+  return T.els.filter(Boolean).map((e) => ({ ...e, y: e.y + y, ...(side < 0 ? { align: 'left' } : {}) }));
+}
+const gShadowSvg = (inner, W, H, nm, o = {}) => tSvg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}"><defs><filter id="d" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="4" stdDeviation="5" flood-opacity="0.22"/></filter>${o.defs || ''}</defs>${inner}</svg>`, o.x || 0, o.y || 0, W, H, nm, o.lock ? { locked: true } : {});
+Object.assign(TSK, {
+  /* 1. גלגל / שעון: טבעת מחולקת, איור בכל פלח, הסברים מסביב */
+  gWheel(c, P, F, U) {
+    const G = gFrame(c, P, F, U), { W, m } = G, st = c.st || [], n = st.length || 1, bh = G.bot - G.top, R = Math.min(W * (W > U.h * 1.3 ? 0.2 : 0.27), bh * (W > U.h * 1.3 ? 0.4 : 0.3)), cx = W / 2, cy = G.top + bh / 2, r0 = R * 0.56, z = Math.min(1, R / 120 + 0.2);
+    let sv = ''; const out = [...G.els];
+    st.forEach((_, i) => { const a0 = i / n * Math.PI * 2 + 0.02, a1 = (i + 1) / n * Math.PI * 2 - 0.02; sv += `<path d="${gArc(R * 1.1, R * 1.1, r0, R, a0, a1)}" fill="url(#g${i})"/>`; });
+    const defs = st.map((_, i) => `<radialGradient id="g${i}" cx="50%" cy="50%" r="50%"><stop offset="0.55" stop-color="${gLt(gCol(c, i), 0.15)}"/><stop offset="1" stop-color="${gDk(gCol(c, i), 0.2)}"/></radialGradient>`).join('');
+    out.push(gShadowSvg(`<g filter="url(#d)">${sv}</g><circle cx="${R * 1.1}" cy="${R * 1.1}" r="${r0 * 0.9}" fill="#FFFFFF" filter="url(#d)"/>`, R * 2.2, R * 2.2, 'גלגל', { defs, x: cx - R * 1.1, y: cy - R * 1.1 }));
+    const ic = (R - r0) * 0.72;
+    st.forEach((it, i) => { const a = (i + 0.5) / n * Math.PI * 2, [ex, ey] = gPol(cx, cy, (R + r0) / 2, a); out.push(tO(it[2], ex - ic / 2, ey - ic / 2, ic), ...gRingLbl(it, i, cx, cy, R + 10, a, W, m, P, F, gCol(c, i), z, it[3])); });
+    const cd = r0 * 0.9; if (c.co) out.push(tO(c.co, cx - cd * 0.32, cy - cd * 0.62, cd * 0.64));
+    if (c.ct) out.push(tT(cx - cd * 0.8, cy + (c.co ? cd * 0.06 : -cd * 0.2), cd * 1.6, c.ct, Math.min(17, cd * 0.2), P[1], { wt: 800, f: F[0], lh: 1.1 }));
+    return out;
+  },
+  /* 2. איור גדול עם נקודות והסברים בצדדים */
+  gCallout(c, P, F, U) {
+    const G = gFrame(c, P, F, U), { W, m } = G, st = c.st || [], bh = G.bot - G.top, wide = W > U.h * 1.3, S = Math.min(W * (wide ? 0.34 : 0.4), bh * 0.82), ix = W / 2 - S / 2, iy = G.top + (bh - S) / 2, out = [...G.els];
+    out.push(tC(W / 2 - S * 0.55, iy + S * 0.02, S * 1.1, P[3], { op: 0.35 }), tO(c.big, ix, iy, S));
+    const sides = [st.map((it, i) => [it, i]).filter(([it]) => it[3] >= 0.5), st.map((it, i) => [it, i]).filter(([it]) => it[3] < 0.5)], cw = (W - S) / 2 - m + 8, z = Math.min(1.05, cw / 130 + 0.2);
+    let lines = '';
+    sides.forEach((L, sd) => { L.sort((a, b) => a[0][4] - b[0][4]); const k = L.length || 1, rh = bh / k;
+      L.forEach(([it, i], j) => { const col = gCol(c, i), right = sd === 0, bx = right ? W - m - cw : m, by = G.top + j * rh, px = ix + it[3] * S, py = iy + it[4] * S;
+        const T = gTxt(it, i, bx + 10, 0, cw - 16, right ? 'right' : 'left', z, P, F, col, 0), bhh = T.h + 16, y0 = by + (rh - bhh) / 2, ex = right ? bx : bx + cw, ey = y0 + bhh / 2;
+        out.push(gCard(bx, y0, cw, bhh, 10), tR(right ? bx + cw - 4 : bx, y0 + 6, 4, bhh - 12, col, 2), ...T.els.filter(Boolean).map((e) => ({ ...e, y: e.y + y0 + 8, ...(right ? {} : { align: 'left' }) })));
+        lines += `<path d="M${px} ${py}L${(px + ex) / 2} ${py}L${ex} ${ey}" stroke="${col}" stroke-width="1.6" fill="none"/><circle cx="${px}" cy="${py}" r="5" fill="${col}" stroke="#FFFFFF" stroke-width="2"/><circle cx="${ex}" cy="${ey}" r="3" fill="${col}"/>`; }); });
+    out.push(tSvg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${U.h}">${lines}</svg>`, 0, 0, W, U.h, 'קווי הסבר', { locked: true }));
+    return out;
+  },
+  /* 3. צלחת אחוזים: פלחים לפי אחוז, איור בכל פלח */
+  gPie(c, P, F, U) {
+    const G = gFrame(c, P, F, U), { W, m } = G, st = c.st || [], n = st.length || 1, bh = G.bot - G.top, R = Math.min(W * (W > U.h * 1.3 ? 0.19 : 0.26), bh * (W > U.h * 1.3 ? 0.4 : 0.3)), cx = W / 2, cy = G.top + bh / 2, tot = st.reduce((s, it) => s + (+it[3] || 0), 0) || 1, z = Math.min(1, R / 120 + 0.2);
+    const k = R * 1.2, rr = R * 0.84; let sv = '', a = 0; const out = [...G.els], A = [];
+    st.forEach((it, i) => { const da = (+it[3] || 0) / tot * Math.PI * 2; A.push([a, a + da]); sv += `<path d="${gArc(k, k, 0.01, rr, a + 0.012, a + da - 0.012)}" fill="url(#g${i})"/>`; a += da; });
+    const defs = `<radialGradient id="pl" cx="45%" cy="40%" r="60%"><stop offset="0.8" stop-color="#FFFFFF"/><stop offset="1" stop-color="#E5E7EB"/></radialGradient>` + st.map((_, i) => `<radialGradient id="g${i}" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="${gLt(gCol(c, i), 0.3)}"/><stop offset="1" stop-color="${gCol(c, i)}"/></radialGradient>`).join('');
+    out.push(gShadowSvg(`<circle cx="${k}" cy="${k}" r="${R}" fill="url(#pl)" filter="url(#d)"/><circle cx="${k}" cy="${k}" r="${R * 0.9}" fill="none" stroke="#E5E7EB" stroke-width="1.2"/>${sv}`, k * 2, k * 2, 'צלחת', { defs, x: cx - k, y: cy - k }));
+    st.forEach((it, i) => { const [a0, a1] = A[i], am = (a0 + a1) / 2, [ex, ey] = gPol(cx, cy, rr * 0.58, am), ic = Math.min(rr * 0.5, rr * (a1 - a0) * 0.45);
+      out.push(tO(it[2], ex - ic / 2, ey - ic / 2, ic), ...gRingLbl(it, i, cx, cy, R + 12, am, W, m, P, F, gCol(c, i), z, (+it[3] || 0) + '%')); });
+    return out;
+  },
+  /* 4. עץ: שורשים (בסיס) למטה, ענפים (תוצאות) למעלה */
+  gTree(c, P, F, U) {
+    const G = gFrame(c, P, F, U), { W, m } = G, br = c.st || [], rt = c.rt || [], bh = G.bot - G.top, wide = W > U.h * 1.3, soil = G.top + bh * (wide ? 0.7 : 0.76), T = Math.min(W * (wide ? 0.34 : 0.5), (soil - G.top) * 0.98), cx = W / 2, ty = soil - T * 0.96, out = [...G.els];
+    out.push(gShadowSvg(`<rect x="0" y="0" width="${W - 2 * m}" height="${G.bot - soil}" rx="18" fill="url(#s)"/>`, W - 2 * m, G.bot - soil, 'אדמה', { defs: `<linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A0714F"/><stop offset="1" stop-color="#6B4A33"/></linearGradient>`, x: m, y: soil, lock: 1 }));
+    let roots = ''; const rn = rt.length || 1, rw = (W - 2 * m) / rn;
+    rt.forEach((it, i) => { const x = W - m - rw * (i + 0.5), y = soil + (G.bot - soil) * 0.3; roots += `<path d="M${cx} ${soil - 4}C${cx} ${soil + 18} ${x} ${y - 22} ${x} ${y}" stroke="#4A3222" stroke-width="5" fill="none" stroke-linecap="round" opacity="0.7"/>`;
+      const Tt = gTxt(it, i, x - rw / 2 + 6, 0, rw - 12, 'center', Math.min(0.9, rw / 150 + 0.2), { ...P, 1: '#FFFFFF' }, F, '#FFE7C2', 0); out.push(...Tt.els.filter(Boolean).map((e) => ({ ...e, y: e.y + y + 6, color: e.color === P[1] ? '#FFFFFF' : e.color }))); });
+    out.splice(G.els.length + 1, 0, tSvg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${U.h}">${roots}</svg>`, 0, 0, W, U.h, 'שורשים', { locked: true }));
+    out.push(tO(c.big || 'deciduous_tree', cx - T / 2, ty, T));
+    const bn = br.length || 1, cw = (W - 2 * m - T * 0.62) / 2 - 4, z = Math.min(1, cw / 140 + 0.25);
+    br.forEach((it, i) => { const right = i % 2 === 0, j = Math.floor(i / 2), rows = Math.ceil(bn / 2), col = gCol(c, i);
+      const top = G.top + 4, area = soil - top - 14, rh = area / rows, x = right ? W - m - cw : m, y = top + j * rh;
+      const Tt = gTxt(it, i, x + 10, 0, cw - 20, 'center', z, P, F, gDk(col, 0.2), 0), hh = Tt.h + 14, y0 = y + (rh - hh) / 2;
+      out.push(tR(x, y0, cw, hh, gLt(col, 0.82), hh / 2, { op: 0.95 }), tR(x, y0, cw, hh, col, hh / 2, { op: 0.12 }), ...Tt.els.filter(Boolean).map((e) => ({ ...e, y: e.y + y0 + 7 }))); });
+    return out;
+  },
+  /* 5. ארבעה רבעים: עיגול מחולק לארבע, איור בכל רבע, הסברים בפינות */
+  gQuad(c, P, F, U) {
+    const G = gFrame(c, P, F, U), { W, m } = G, st = (c.st || []).slice(0, 4), bh = G.bot - G.top, wide = W > U.h * 1.3, R = Math.min(W * (wide ? 0.2 : 0.3), bh * (wide ? 0.42 : 0.3)), cx = W / 2, cy = G.top + bh / 2, k = R * 1.12, out = [...G.els];
+    let sv = ''; const defs = st.map((_, i) => `<radialGradient id="g${i}" cx="${[70, 70, 30, 30][i]}%" cy="${[30, 70, 70, 30][i]}%" r="90%"><stop offset="0" stop-color="${gLt(gCol(c, i), 0.25)}"/><stop offset="1" stop-color="${gDk(gCol(c, i), 0.15)}"/></radialGradient>`).join('');
+    st.forEach((_, i) => { const a0 = i * Math.PI / 2, a1 = a0 + Math.PI / 2, mid = a0 + Math.PI / 4, off = R * 0.04; const [dx, dy] = gPol(0, 0, off, mid); sv += `<path transform="translate(${dx} ${dy})" d="${gArc(k, k, R * 0.3, R, a0, a1)}" fill="url(#g${i})"/>`; });
+    out.push(gShadowSvg(`<g filter="url(#d)">${sv}</g><circle cx="${k}" cy="${k}" r="${R * 0.27}" fill="#FFFFFF" filter="url(#d)"/>`, k * 2, k * 2, 'ארבעה רבעים', { defs, x: cx - k, y: cy - k }));
+    if (c.ct) out.push(tT(cx - R * 0.27, cy - 9, R * 0.54, c.ct, Math.min(14, R * 0.1), P[1], { wt: 800, f: F[0], lh: 1.05 }));
+    const cw = wide ? (W - 2 * R) / 2 - m - 14 : (W - 2 * m) / 2 - 6, z = Math.min(1, cw / 150 + 0.2);
+    st.forEach((it, i) => { const mid = i * Math.PI / 2 + Math.PI / 4, [ex, ey] = gPol(cx, cy, R * 0.66, mid), ic = R * 0.42, col = gCol(c, i), right = i < 2, low = i === 1 || i === 2;
+      out.push(tO(it[2], ex - ic / 2, ey - ic / 2 - R * 0.06, ic), tT(ex - R * 0.4, ey + ic * 0.42, R * 0.8, it[0], Math.min(14, R * 0.1), '#FFFFFF', { wt: 800, f: F[0] }));
+      const x = right ? W - m - cw : m, T = gTxt([it[3] || it[0], it[1]], i, x, 0, cw, right ? 'right' : 'left', z, P, F, gDk(col, 0.1), 0);
+      const y = wide ? (low ? cy + 10 : cy - T.h - 10) : low ? G.bot - T.h : G.top; out.push(...T.els.filter(Boolean).map((e) => ({ ...e, y: e.y + y, ...(right ? {} : { align: 'left' }) }))); });
+    return out;
+  },
+  /* 6. צמיחה במדרגות: כל שלב על במה גבוהה יותר, האיור גדל */
+  gGrow(c, P, F, U) {
+    const G = gFrame(c, P, F, U), { W, m } = G, st = c.st || [], n = st.length || 1, bh = G.bot - G.top, cw = (W - 2 * m) / n, z = Math.min(1, cw / 140 + 0.2);
+    const tH = Math.max(...st.map((it) => gTxt(it, 0, 0, 0, cw - 10, 'center', z, P, F, '#000', 0).h), 30) + 10, base = G.bot - tH, ic0 = Math.min(cw * 0.9, bh * 0.4), maxP = Math.max(bh * 0.2, Math.min(bh * 0.4, bh - tH - ic0 - 12)), out = [...G.els];
+    let sv = '';
+    st.forEach((it, i) => { const ph = maxP * (0.25 + 0.75 * i / Math.max(1, n - 1)), x = W - m - (i + 1) * cw, col = gCol(c, i), ic = ic0 * (0.55 + 0.45 * i / Math.max(1, n - 1));
+      sv += `<rect x="${x + 4}" y="${base - ph}" width="${cw - 8}" height="${ph}" rx="8" fill="url(#g${i})"/><rect x="${x + 4}" y="${base - ph}" width="${cw - 8}" height="${Math.min(10, ph * 0.3)}" rx="5" fill="#FFFFFF" fill-opacity="0.3"/>`;
+      out.push(tO(it[2], x + (cw - ic) / 2, base - ph - ic * 0.96, ic), tT(x, base - ph + Math.min(ph * 0.5 - 12, ph - 28) + 4, cw, String(i + 1).padStart(2, '0'), Math.min(22, ph * 0.4, cw * 0.2), '#FFFFFF', { wt: 900, f: F[0] }));
+      out.push(...gTxt(it, i, x + 5, base + 8, cw - 10, 'center', z, P, F, gDk(col, 0.2), 0).els); });
+    const defs = st.map((_, i) => `<linearGradient id="g${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${gLt(gCol(c, i), 0.1)}"/><stop offset="1" stop-color="${gDk(gCol(c, i), 0.25)}"/></linearGradient>`).join('');
+    out.splice(G.els.length, 0, gShadowSvg(`<g filter="url(#d)">${sv}</g>`, W, U.h, 'במות', { defs, lock: 1 }));
+    return out;
+  }
+});
+{
+  const SP = [
+    ['gWheel', 'שעון היום הבריא', { k: 'סדר יום', t: 'שעון היום הבריא', s: 'מה עושים ומתי', ct: '24 שעות', co: 'alarm_clock', st: [['השכמה', 'כוס מים ואור יום', 'sunrise', '06:00'], ['ארוחת בוקר', 'קלה ומזינה', 'green_salad', '08:00'], ['עבודה מרוכזת', 'שעות השיא של המוח', 'brain', '10:00'], ['ארוחת צהריים', 'הארוחה העיקרית', 'fork_and_knife_with_plate', '13:00'], ['הליכה', '20 דקות בחוץ', 'person_walking', '16:00'], ['ארוחת ערב', 'מוקדמת וקלה', 'teacup_without_handle', '19:00'], ['רגיעה', 'בלי מסכים', 'books', '21:00'], ['שינה', '7 עד 9 שעות', 'sleeping_face', '22:30']] }],
+    ['gWheel', 'שבוע אימונים מאוזן', { k: 'כושר', t: 'שבוע אימונים מאוזן', s: 'תוכנית לשבוע שלם', ct: 'שבוע', co: 'flexed_biceps', st: [['ריצה קלה', '30 דקות', 'person_running', 'א׳'], ['כוח', 'פלג גוף עליון', 'flexed_biceps', 'ב׳'], ['יוגה', 'גמישות ונשימה', 'person_in_lotus_position', 'ג׳'], ['אופניים', '45 דקות', 'person_biking', 'ד׳'], ['כוח', 'רגליים ובטן', 'high_voltage', 'ה׳'], ['טיול', 'בטבע עם המשפחה', 'deciduous_tree', 'ו׳'], ['מנוחה', 'התאוששות מלאה', 'sleeping_face', 'ש׳']] }],
+    ['gWheel', 'מחזור העבודה בעסק', { k: 'ניהול', t: 'מחזור העבודה בעסק', s: 'שישה שלבים שחוזרים כל חודש', ct: 'כל חודש', co: 'gear', st: [['תכנון', 'יעדים לחודש', 'clipboard'], ['שיווק', 'תוכן ופרסום', 'megaphone'], ['מכירות', 'שיחות ופגישות', 'handshake'], ['שירות', 'ליווי הלקוחות', 'smiling_face_with_smiling_eyes'], ['בקרה', 'מדידה ונתונים', 'chart_increasing'], ['שיפור', 'מסקנות לחודש הבא', 'wrench']] }],
+    ['gCallout', 'ישיבה נכונה מול המחשב', { k: 'ארגונומיה', t: 'ישיבה נכונה מול המחשב', s: 'פחות כאבי גב וצוואר', big: 'person_standing', st: [['ראש', 'מסך בגובה העיניים', 'eye', 0.55, 0.1], ['כתפיים', 'רפויות ולא מורמות', '', 0.4, 0.27], ['גב', 'זקוף עם תמיכה', '', 0.6, 0.38], ['ידיים', 'מרפקים ב-90 מעלות', '', 0.35, 0.5], ['ברכיים', 'בגובה הירכיים', '', 0.58, 0.7], ['כפות רגליים', 'על הרצפה', '', 0.45, 0.95]] }],
+    ['gCallout', 'מה לארוז לטיול', { k: 'טיול', t: 'מה לארוז לטיול יומי', s: 'רשימה קצרה ומלאה', big: 'backpack', st: [['מים', 'לפחות 3 ליטר', '', 0.3, 0.3], ['כובע', 'והגנה מהשמש', '', 0.7, 0.2], ['אוכל', 'כריכים ופירות', '', 0.28, 0.6], ['פנס', 'גם לטיול יום', '', 0.72, 0.5], ['ערכה', 'עזרה ראשונה', '', 0.68, 0.8], ['מפה', 'וטלפון טעון', '', 0.32, 0.85]] }],
+    ['gCallout', 'הבית החכם', { k: 'טכנולוגיה', t: 'הבית החכם', s: 'מה אפשר לחבר היום', big: 'house_with_garden', st: [['תאורה', 'נדלקת לבד בערב', '', 0.3, 0.25], ['מזגן', 'נשלט מהטלפון', '', 0.72, 0.3], ['מצלמה', 'שמירה על הבית', '', 0.25, 0.6], ['מנעול', 'כניסה בלי מפתח', '', 0.6, 0.7], ['השקיה', 'לפי מזג האוויר', '', 0.8, 0.85]] }],
+    ['gPie', 'צלחת מאוזנת', { k: 'תזונה', t: 'הצלחת המאוזנת', s: 'כך נראית ארוחה מזינה', st: [['ירקות', 'צבעוניים ומגוונים', 'broccoli', 50], ['חלבון', 'קטניות, ביצים או דגים', 'egg', 25], ['דגנים מלאים', 'אורז, קינואה או לחם מלא', 'bread', 25]] }],
+    ['gPie', 'לאן הולך התקציב', { k: 'כלכלת בית', t: 'לאן הולך התקציב?', s: 'חלוקה מומלצת של ההכנסה', st: [['דיור', 'שכירות או משכנתא', 'house', 35], ['אוכל', 'קניות ובישול', 'shopping_cart', 20], ['חיסכון', 'לעתיד ולמצבי חירום', 'money_bag', 15], ['תחבורה', 'רכב ונסיעות', 'automobile', 15], ['פנאי', 'בילויים וחופשות', 'palm_tree', 15]] }],
+    ['gPie', 'איך נראה היום שלנו', { k: 'ניהול זמן', t: 'איך נראה היום שלנו?', s: '24 שעות בממוצע', st: [['שינה', '8 שעות', 'sleeping_face', 33], ['עבודה', '9 שעות', 'briefcase', 38], ['משפחה', '3 שעות', 'red_heart', 13], ['תנועה', 'שעה', 'person_running', 4], ['זמן לעצמי', 'שעתיים וחצי', 'teacup_without_handle', 12]] }],
+    ['gTree', 'עץ ההצלחה בעסק', { k: 'עסקים', t: 'עץ ההצלחה בעסק', s: 'מה שבשורשים, צומח בענפים', st: [['לקוחות נאמנים', 'שחוזרים וממליצים'], ['הכנסה יציבה', 'גם בחודשים קשים'], ['מוניטין', 'שם טוב בשוק'], ['צוות מחויב', 'שגדל יחד עם העסק']], rt: [['ערכים', 'מה חשוב לנו'], ['ידע', 'למידה מתמדת'], ['התמדה', 'צעד בכל יום']] }],
+    ['gTree', 'שורשי הבריאות', { k: 'בריאות', t: 'שורשי הבריאות', s: 'יסודות חזקים, תוצאות פורחות', st: [['אנרגיה', 'לאורך כל היום'], ['ריכוז', 'חשיבה צלולה'], ['מצב רוח', 'רוגע ושמחה'], ['חוסן', 'גוף שמתאושש מהר']], rt: [['שינה', 'שעות קבועות'], ['תזונה', 'מזון מלא וטרי'], ['תנועה', 'כל יום קצת']] }],
+    ['gTree', 'עץ הלמידה', { k: 'חינוך', t: 'עץ הלמידה', s: 'איך צומחים לימודים מצליחים', st: [['ידע', 'שנשאר לאורך זמן'], ['ביטחון', 'אמונה ביכולת'], ['הזדמנויות', 'דלתות חדשות נפתחות'], ['הנאה', 'אהבת הלמידה']], rt: [['סקרנות', 'לשאול שאלות'], ['הרגלים', 'זמן קבוע ללמידה'], ['סבלנות', 'להתקדם בקצב שלך']] }],
+    ['gQuad', 'ארבע העונות', { k: 'לפי העונה', t: 'מה אוכלים בכל עונה', s: 'פירות וירקות בשיא הטעם', ct: 'כל השנה', st: [['אביב', 'תותים, אפונה, ארטישוק', 'cherry_blossom'], ['קיץ', 'אבטיח, ענבים, תירס', 'sun'], ['סתיו', 'רימונים, תמרים, דלעת', 'fallen_leaf'], ['חורף', 'הדרים, כרובית, סלק', 'snowflake']] }],
+    ['gQuad', 'מחזור השיפור', { k: 'ניהול', t: 'מחזור השיפור המתמיד', s: 'ארבעה שלבים שחוזרים שוב ושוב', ct: 'מחזור', st: [['תכנון', 'מגדירים מטרה ודרך', 'clipboard'], ['ביצוע', 'מנסים בקטן', 'rocket'], ['בדיקה', 'מודדים מה עבד', 'magnifying_glass_tilted_left'], ['שיפור', 'מטמיעים ומתחילים שוב', 'counterclockwise_arrows_button']] }],
+    ['gQuad', 'יסודות הכושר', { k: 'כושר', t: 'ארבעת יסודות הכושר', s: 'אימון מאוזן משלב את כולם', ct: 'כושר מלא', st: [['כוח', 'שרירים חזקים', 'flexed_biceps'], ['סיבולת', 'לב וריאות', 'person_running'], ['גמישות', 'טווח תנועה', 'person_in_lotus_position'], ['שיווי משקל', 'יציבות ובטחון', 'person_cartwheeling']] }],
+    ['gGrow', 'מרעיון לעסק', { k: 'יזמות', t: 'מרעיון לעסק', s: 'ארבעה שלבים של צמיחה', st: [['רעיון', 'מזהים צורך אמיתי', 'light_bulb'], ['תוכנית', 'מגדירים קהל ומחיר', 'clipboard'], ['השקה', 'יוצאים לדרך', 'rocket'], ['צמיחה', 'מגדילים בהדרגה', 'chart_increasing']] }],
+    ['gGrow', 'צמיחה של הרגל', { k: 'התפתחות אישית', t: 'איך צומח הרגל חדש', s: 'מזרע קטן לעץ יציב', st: [['זרע', 'החלטה קטנה', 'chestnut'], ['נבט', 'שבוע ראשון', 'seedling'], ['שתיל', 'חודש של התמדה', 'potted_plant'], ['עץ', 'חלק מהחיים', 'deciduous_tree']] }],
+    ['gGrow', 'מתחיל עד מקצוען', { k: 'למידה', t: 'ממתחיל למקצוען', s: 'הדרך לשליטה בכל תחום', st: [['סקרנות', 'מתחילים לקרוא', 'books'], ['תרגול', 'כל יום קצת', 'memo'], ['הסמכה', 'לומדים ממומחים', 'graduation_cap'], ['מצוינות', 'מלמדים אחרים', 'trophy']] }]
+  ];
+  const GBG2 = (P) => ({ g: { a: 180, stops: [['#FFFFFF', 0], [mix(P[3], '#FFFFFF', 0.75), 100]] } }), LP = TPAL_N.filter((k) => contrast(TPAL[k][1], '#FFFFFF') >= 7 && contrast(TPAL[k][0], '#FFFFFF') < 1.3), GS = Object.keys(GSETS), SA = [];
+  const NM = { gWheel: 'גלגל', gCallout: 'איור והסברים', gPie: 'צלחת אחוזים', gTree: 'עץ', gQuad: 'ארבעה רבעים', gGrow: 'צמיחה במדרגות' };
+  SP.forEach(([sk, name, c0], j) => ['s', 'a', 'q', 'w'].forEach((f, v) => [0, 1].forEach((x) => {
+    const h = tHash(name + f + x), c = { ...c0, gs: GS[(h + x * 2) % GS.length] };
+    SA.push({ id: 'gx' + sk + j + f + x, ti: -1, v: 0, cat: 'אינפוגרפיקה', name: name + ' · ' + NM[sk], sk, pal: LP[(h + j) % LP.length], fnt: (j + x) % TFONT.length, f, c, bgf: GBG2, gfx: 1 });
+  })));
+  SA.sort((a, b) => (a.id.endsWith('1') - b.id.endsWith('1')) || 0);
+  const at = TPL_ALL.findIndex((T) => T.cat === 'אינפוגרפיקה'); TPL_ALL.splice(at < 0 ? TPL_ALL.length : at, 0, ...SA);
+}
 const TPL_CATS = [...new Set(TPL_ALL.map((x) => x.cat))];
 function tplBuild(T) {
   const U = TFMT[T.f], P = T.P || TPAL[T.pal] || PRESET_PALS[0][1], F = T.F || TFONT[T.fnt] || TFONT[0];
@@ -8718,7 +8844,7 @@ async function plHome() {
 }
 
 /* ---------- גרסה ועדכונים ---------- */
-const APP_VERSION = '1.69.0';
+const APP_VERSION = '1.70.0';
 const verNum = (v) => String(v).split('.').map((x) => +x || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 const UPD = { ver: null, files: null, dismissed: null, last: 0 };
