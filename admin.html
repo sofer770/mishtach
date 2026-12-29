@@ -32,6 +32,9 @@
   .tblw{overflow-x:auto}
   table{width:100%;border-collapse:collapse;font-size:14.5px}
   th{background:var(--gl);color:#5B6B4A;font-weight:700;text-align:right;padding:10px 12px;white-space:nowrap}
+  .thsort{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;font:inherit;color:inherit;border-radius:6px;padding:2px 4px;margin:-2px -4px}
+  .thsort:hover{background:rgba(0,0,0,.05)}.thsort:focus-visible{outline:2px solid #2E8B66;outline-offset:2px}
+  .thsort .sar{font-size:11px;opacity:.55}th[aria-sort=ascending] .sar,th[aria-sort=descending] .sar{opacity:1;color:#C8641A}
   td{padding:10px 12px;border-top:1px solid #EEF0EA;white-space:nowrap}
   tr.today td{background:#F2F8EA}
   .sbar{display:inline-block;width:70px;height:7px;background:transparent;vertical-align:middle;margin-inline-start:6px}
@@ -178,7 +181,7 @@
   const ST_HE = { new: 'חדש', act: 'פעיל', off: 'לא פעיל' };
   const DAY = 864e5;
   const status = (u) => (Date.now() - u.first < 7 * DAY ? 'new' : Date.now() - u.last < 30 * DAY ? 'act' : 'off');
-  let filt = 'all';
+  let filt = 'all', usort = ['first', -1];
 
   /* ---------- עדכון לנרשמים במייל ---------- */
   const SITE = location.origin + location.pathname.replace(/admin\.html$/, '');
@@ -342,7 +345,7 @@
     const visMax = Math.max(1, ...days30.map((d) => (A.D[d] ? A.D[d].vis.size : 0)));
     const top = (o, n = 10) => Object.entries(o || {}).sort((a, b) => b[1] - a[1]).slice(0, n);
     const bars = (rows, lab) => { const m = Math.max(1, ...rows.map((r) => r[1])); return rows.length ? `<div class="bars">${rows.map(([k, v]) => `<div class="b"><span>${lab(k)}</span><span class="t"><i style="width:${v / m * 100}%"></i></span><b>${v}</b></div>`).join('')}</div>` : '<p class="muted">אין נתונים עדיין.</p>'; };
-    const userRow = (u) => `<tr data-em="${esc(u.email)}" data-st="${u.st}" data-d90="${Date.now() - u.last >= 90 * DAY ? 1 : 0}" data-unsub="${u.mail === false ? 1 : 0}"><td dir="ltr" style="text-align:right">${esc(u.email)}</td><td>${esc(u.name || '')}</td><td>${fmtDot(u.firstDay)}</td><td>${fmtTime(u.last)} <button class="linkbtn small" data-vis="${esc(u.email)}" aria-expanded="false">(${u.count === 1 ? 'כניסה אחת' : u.count + ' כניסות'})</button></td><td><span class="tag ${u.st}">${ST_HE[u.st]}</span>${u.mail === false ? ' <span class="tag off" title="הסיר את עצמו מרשימת העדכונים">הוסר מהעדכונים</span>' : ''}</td><td><button class="btn ghost" data-udel="${esc(u.email)}" title="מחיקת הנרשם" aria-label="מחיקת ${esc(u.email)}" style="padding:4px 10px">🗑</button></td></tr>`;
+    const userRow = (u) => `<tr data-em="${esc(u.email)}" data-st="${u.st}" data-name="${esc(u.name || '')}" data-first="${u.first}" data-last="${u.last}" data-n="${u.count}" data-d90="${Date.now() - u.last >= 90 * DAY ? 1 : 0}" data-unsub="${u.mail === false ? 1 : 0}"><td dir="ltr" style="text-align:right">${esc(u.email)}</td><td>${esc(u.name || '')}</td><td>${fmtDot(u.firstDay)}</td><td>${fmtTime(u.last)}</td><td><button class="linkbtn small" data-vis="${esc(u.email)}" aria-expanded="false">(${u.count === 1 ? 'כניסה אחת' : u.count + ' כניסות'})</button></td><td><span class="tag ${u.st}">${ST_HE[u.st]}</span>${u.mail === false ? ' <span class="tag off" title="הסיר את עצמו מרשימת העדכונים">הוסר מהעדכונים</span>' : ''}</td><td><button class="btn ghost" data-udel="${esc(u.email)}" title="מחיקת הנרשם" aria-label="מחיקת ${esc(u.email)}" style="padding:4px 10px">🗑</button></td></tr>`;
     const site = location.origin + location.pathname.replace(/admin\.html$/, '');
     const firstDay = CV.dayKey(new Date(A.first));
 
@@ -369,8 +372,8 @@
      <div class="ubar"><div><div class="f" style="margin-top:0">הצגה</div><div class="segs" role="group" aria-label="סינון נרשמים">${[['all', 'הכול'], ['new', 'חדשים'], ['act', 'פעילים'], ['off', 'לא פעילים'], ['d90', 'לא נכנסו 3 חודשים'], ['d90x', '3 חודשים + הסירו את עצמם']].map(([k, l]) => `<button data-f="${k}" aria-pressed="${filt === k}">${l}<small>${cnt[k]}</small></button>`).join('')}</div></div>
       <div style="flex:1;min-width:220px"><label class="f" for="usq" style="margin-top:0">חיפוש לפי אימייל או שם</label><input id="usq" class="inp" type="search" dir="auto" autocomplete="off"></div>
       <div class="btns"><button class="btn ghost" id="ucopy">העתקת המיילים</button><button class="btn ghost" id="ucsv">הורדה לאקסל (CSV)</button><button class="btn sec" id="srefresh">↻ רענון</button></div></div>
-     <div class="tblw"><table id="utbl"><thead><tr><th>אימייל</th><th>שם</th><th>כניסה ראשונה</th><th>כניסה אחרונה</th><th>מצב</th><th>מחיקה</th></tr></thead><tbody>
-     ${users.length ? users.map(userRow).join('') : '<tr><td colspan="6" class="muted">עדיין אין נרשמים.</td></tr>'}
+     <div class="tblw"><table id="utbl"><thead><tr>${[['em', 'אימייל'], ['name', 'שם'], ['first', 'כניסה ראשונה'], ['last', 'כניסה אחרונה'], ['n', 'מספר כניסות'], ['st', 'מצב']].map(([k, l]) => `<th aria-sort="${usort[0] === k ? (usort[1] > 0 ? 'ascending' : 'descending') : 'none'}"><button class="thsort" data-us="${k}">${l}<span class="sar" aria-hidden="true">${usort[0] === k ? (usort[1] > 0 ? '▲' : '▼') : '↕'}</span></button></th>`).join('')}<th>מחיקה</th></tr></thead><tbody>
+     ${users.length ? users.map(userRow).join('') : '<tr><td colspan="7" class="muted">עדיין אין נרשמים.</td></tr>'}
      </tbody></table></div><p class="muted small" id="ucount"></p>
      <p class="muted small">לחיצה על מספר הכניסות מציגה את התאריכים והשעות של כל הכניסות. כניסה נספרת כשהאפליקציה נפתחת, לכל היותר פעם ב-10 דקות.</p>
      <label class="small" style="display:flex;gap:8px;align-items:center;margin:4px 0 10px;font-weight:600"><input type="checkbox" id="unotify" ${remote && remote.notify !== false ? 'checked' : ''} ${isRemote && (remote.ver || 1) >= 9 ? '' : 'disabled'}> 📩 לשלוח לי מייל על כל נרשם חדש${isRemote && (remote.ver || 1) < 9 ? ' <span class="muted">(צריך לעדכן את הקוד בגיליון לגרסה 9)</span>' : ''}</label>
@@ -412,7 +415,7 @@
       const u = A.users[b.dataset.vis]; if (!u) return; b.setAttribute('aria-expanded', 'true');
       const L = u.visits || [], how = (v) => [v.g ? 'כניסה עם Google' : '', v.icon ? 'מהאייקון' : '', v.dev].filter(Boolean).join(' · ');
       const row = document.createElement('tr'); row.className = 'vrow';
-      row.innerHTML = `<td colspan="6"><div class="vlist"><b>הכניסות של ${esc(u.name || u.email)}</b> <span class="muted small">(${L.length})</span>
+      row.innerHTML = `<td colspan="7"><div class="vlist"><b>הכניסות של ${esc(u.name || u.email)}</b> <span class="muted small">(${L.length})</span>
         <table><thead><tr><th>#</th><th>תאריך</th><th>יום</th><th>שעה</th><th>פרטים</th></tr></thead><tbody>${L.slice(0, 300).map((v, i) => { const d = new Date(v.t); return `<tr><td>${L.length - i}</td><td>${fmtDot(CV.dayKey(d))}</td><td>${WD[d.getDay()]}</td><td>${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}</td><td class="muted">${esc(how(v))}</td></tr>`; }).join('')}</tbody></table>
         ${L.length > 300 ? '<p class="muted small">מוצגות 300 הכניסות האחרונות.</p>' : ''}<button class="linkbtn small" data-close>סגירה</button></div></td>`;
       tr.after(row); row.querySelector('[data-close]').onclick = () => { closeVis(row, b); b.focus(); };
@@ -433,6 +436,16 @@
       un.disabled = false; if (!r || !r.ok) { un.checked = !on; toast('השינוי לא נשמר'); return; }
       remote.notify = on; toast(on ? 'מעכשיו יגיע אליך מייל על כל נרשם חדש' : 'ההודעות על נרשמים חדשים כובו');
     };
+    const ST_ORD = { new: 0, act: 1, off: 2 };
+    const usortApply = () => {
+      const tb = $('#utbl tbody'); $$('#utbl tr.vrow').forEach((r) => r.remove()); $$('#utbl [data-vis]').forEach((b) => b.setAttribute('aria-expanded', 'false'));
+      const [k, d] = usort, val = (tr) => k === 'em' ? tr.dataset.em : k === 'name' ? (tr.dataset.name || '\uffff') : k === 'st' ? ST_ORD[tr.dataset.st] : +tr.dataset[k];
+      const rows = $$('#utbl tbody tr[data-em]').sort((x, y) => { const a = val(x), b = val(y); return (typeof a === 'string' ? a.localeCompare(b, 'he') : a - b) * d || (+y.dataset.first - +x.dataset.first); });
+      rows.forEach((r) => tb.appendChild(r));
+      $$('#utbl .thsort').forEach((b) => { const on = b.dataset.us === k; b.closest('th').setAttribute('aria-sort', on ? (d > 0 ? 'ascending' : 'descending') : 'none'); b.querySelector('.sar').textContent = on ? (d > 0 ? '▲' : '▼') : '↕'; });
+    };
+    $$('#utbl .thsort').forEach((b) => { b.onclick = () => { const k = b.dataset.us; usort = usort[0] === k ? [k, -usort[1]] : [k, k === 'em' || k === 'name' || k === 'st' ? 1 : -1]; usortApply(); }; });
+    usortApply();
     flt(); $('#usq').oninput = flt; mailWire(c);
     $$('.segs [data-f]').forEach((b) => { b.onclick = () => { filt = b.dataset.f; $$('.segs [data-f]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); flt(); }; });
     const visible = () => users.filter((u) => { const tr = $(`#utbl tr[data-em="${CSS.escape(u.email)}"]`); return tr && !tr.hidden; });
