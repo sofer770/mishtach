@@ -482,6 +482,21 @@ dialog h2{margin:0 0 6px;font-family:Rubik,"Segoe UI",sans-serif;font-size:20px}
 .hq .ico{width:58px;height:58px;border-radius:18px;display:flex;align-items:center;justify-content:center;color:#fff;box-shadow:0 4px 10px rgba(31,41,51,.15)}
 .hq .ico svg{width:28px;height:28px}
 .hq small{color:var(--muted);font-size:11px}
+.hq .ico{position:relative}
+.hq.fold .ico::before{content:'';position:absolute;top:-6px;inset-inline:9px;height:12px;border-radius:9px 9px 0 0;background:inherit;opacity:.45;z-index:-1}
+.hq .cnt{position:absolute;bottom:-5px;inset-inline-start:-5px;min-width:20px;height:20px;border-radius:10px;background:#fff;color:var(--ink);font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 4px rgba(0,0,0,.2);padding:0 4px}
+.hq .nw{position:absolute;top:-7px;inset-inline-end:-10px;background:#E4572E;color:#fff;font-size:10px;font-weight:700;border-radius:8px;padding:1px 6px}
+.hq[aria-expanded=true]{background:#fff;box-shadow:0 0 0 2px var(--amber)}
+.hq .ico.e3{background:#fff;box-shadow:0 4px 12px rgba(31,41,51,.14),0 0 0 1px var(--line)}
+.hq .ico.e3 img{width:44px;height:44px}
+.hfold{flex:1 0 100%;margin:12px 10px 4px;background:rgba(255,255,255,.94);border-radius:20px;box-shadow:0 12px 32px rgba(31,41,51,.13),0 0 0 1px var(--line);padding:14px 16px 10px;animation:hfo .18s ease-out}
+.hfold .hfh{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.hfold .hfh b{font-family:Rubik,"Segoe UI",sans-serif;font-size:18px}
+.hfold .hfh .grow{flex:1}
+.hfold .hfh .x{border:0;background:var(--soft);width:32px;height:32px;border-radius:10px;display:flex;align-items:center;justify-content:center}
+.hfold .hfi{display:flex;flex-wrap:wrap;gap:4px 2px}
+.hfold .segs{display:flex;flex-wrap:wrap;gap:6px}
+@keyframes hfo{from{opacity:0;transform:translateY(-6px)}}
 .hsec{max-width:1240px;margin:0 auto;padding:18px 28px 8px}
 .hsec>.hd{display:flex;align-items:baseline;gap:12px;margin-bottom:12px}
 .hsec h2{font-family:Rubik,"Segoe UI",sans-serif;font-size:24px;margin:0}
@@ -2883,9 +2898,49 @@ const HCATS = [
 ];
 const ltrNum = (t) => esc(t).replace(/(\d+×\d+)/g, '<span dir="ltr">$1</span>');
 function hSvg(d) { return `<svg class="i" viewBox="0 0 24 24">${d.split(/(?=M)/).map((x) => `<path d="${x}"/>`).join('')}</svg>`; }
+const QG = [
+  ['new'],
+  ['ig', 'אינסטגרם', 'linear-gradient(135deg,#F58529,#C13584 60%,#7C5CBF)', 'M5 3h14v18H5zM12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7M16 6.5h.01', ['פוסט לאינסטגרם (לאורך)', 'פוסט לאינסטגרם (ריבועי)', 'קרוסלה לאינסטגרם (4:5)', 'סטורי לאינסטגרם', 'כיסוי לרילס באינסטגרם']],
+  ['fb', 'פייסבוק', '#1877F2', 'M14 8h3V4h-3a4 4 0 0 0-4 4v3H7v4h3v7h4v-7h3l1-4h-4V8z', ['פוסט לפייסבוק', 'סטורי לפייסבוק', 'תמונת נושא לדף פייסבוק', 'תמונת נושא לאירוע בפייסבוק', 'תמונת קישור בפייסבוק']],
+  ['wa', 'וואטסאפ', '#128C4A', 'M4 20l1.5-4.5A8 8 0 1 1 8.5 19z', ['סטטוס לוואטסאפ', 'תמונה לשליחה בוואטסאפ']],
+  ['yt', 'יוטיוב וסרטונים', '#D40000', 'M3 6h18v12H3zM10 9l5 3-5 3z', ['תמונה ממוזערת ליוטיוב', 'באנר לערוץ יוטיוב', 'כיסוי ל־Shorts ביוטיוב', 'כיסוי לסרטון טיקטוק', 'פריים לסרטון רחב (16:9)']],
+  ['hol', 'ברכות לחג', 'linear-gradient(135deg,#B23A2E,#E8A33D)', '', 'ברכות לחג', 'honey_pot'],
+  ['mt', 'מזל טוב', 'linear-gradient(135deg,#7C3AED,#EC4899)', '', 'מזל טוב', 'party_popper'],
+  ['inf', 'אינפוגרפיקה', 'linear-gradient(135deg,#2E7D63,#7BC4A0)', 'M4 20V10M10 20V4M16 20v-7M22 20H2', ['אינפוגרפיקה לאורך', 'אינפוגרפיקה ריבועית']],
+  ['doc', 'מצגות ומסמכים', 'linear-gradient(135deg,#3B5BDB,#2563EB)', 'M6 2h9l5 5v15H6zM14 2v6h6M9 13h7M9 17h7', ['מצגת רחבה (16:9)', 'מצגת לנייד (9:16)', 'pptx', 'מסמך A4 לאורך', 'דף מידע A4', 'קורות חיים A4', 'חשבונית / הצעת מחיר A4', 'מכתב רשמי A4']],
+  ['prt', 'דפוס', 'linear-gradient(135deg,#9B6BD6,#C08CE8)', 'M6 9V3h12v6M6 18H4v-7h16v7h-2M7 14h10v7H7z', ['פלאייר A5', 'ברושור מתקפל (3 חלקים)', 'תפריט A4', 'הזמנה 15×21 ס"מ', 'גלויה 10×15 ס"מ', 'פוסטר A3', 'תעודה / מסמך A4 לרוחב']],
+  ['brand', 'עסק ומיתוג', 'linear-gradient(135deg,#C2410C,#F59E0B)', 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M8 15l4-7 4 7z', ['לוגו', 'כרטיס ביקור 9×5 ס"מ', 'פוסט ללינקדאין', 'באנר לפרופיל בלינקדאין', 'תמונת פרופיל']],
+  ['web', 'אתר ומייל', 'linear-gradient(135deg,#047857,#34D399)', 'M3 4h18v16H3zM3 8h18M6 6h.01M9 6h.01', ['אתר אינטרנט (דף גלילה)', 'דף קישורים (לינק בביו)', 'ניוזלטר מלא במייל', 'כותרת לניוזלטר במייל', 'תמונה ראשית למאמר בבלוג', 'באנר ראשי לאתר']],
+  ['more', 'עוד כלים', 'linear-gradient(135deg,#F2C94C,#F2A541)', 'M5 12h.01M12 12h.01M19 12h.01', ['לוח לבן לרעיונות', 'מפת חשיבה', 'טפט לטלפון', 'טפט לשולחן העבודה', 'קולאז׳ תמונות', 'פין לפינטרסט']],
+  ['custom']
+];
+const GR_IC = { 'ראש השנה': 'honey_pot', 'יום כיפור': 'dove', 'סוכות': 'hut', 'חנוכה': 'menorah', 'ט״ו בשבט': 'seedling', 'פורים': 'performing_arts', 'פסח': 'wine_glass', 'יום העצמאות': 'fireworks', 'ל״ג בעומר': 'fire', 'שבועות': 'sheaf_of_rice', 'שבת שלום': 'candle',
+  'לידת בן': 'baby_bottle', 'לידת בת': 'teddy_bear', 'בר מצווה': 'scroll', 'בת מצווה': 'crown', 'אירוסין': 'ring', 'חתונה': 'wedding', 'יום הולדת': 'birthday_cake', 'סיום לימודים': 'graduation_cap', 'בית חדש': 'house_with_garden', 'יום נישואין': 'two_hearts', 'פתיחת עסק': 'convenience_store' };
+const GR_FMT = [['q', 'ריבוע · וואטסאפ ופייסבוק', 'תמונה לשליחה בוואטסאפ'], ['s', 'סטורי וסטטוס', 'סטטוס לוואטסאפ'], ['a', 'גלויה להדפסה', 'הזמנה 15×21 ס"מ'], ['w', 'רחב', 'תמונת קישור בפייסבוק']];
+function qTile(k, g) {
+  const q = QUICK.find((x) => x[0] === k);
+  const [, l, sz, bg, d] = q || (() => { const z = SIZES[sizeIdx(k)] || {}; return [k, z.name || k, z.mm ? z.mm[0] + '×' + z.mm[1] + ' מ"מ' : z.w + '×' + z.h, g[2], g[3]]; })();
+  const act = k === 'new' ? 'data-act="newDesign"' : k === 'pptx' ? 'data-act="importPptx"' : k === 'custom' ? 'data-act="hCustom"' : `data-act="hCreate" data-arg="${sizeIdx(k)}"`;
+  return `<button class="hq" ${act}><span class="ico" style="background:${bg}">${hSvg(d)}</span>${esc(l)}${sz ? `<small>${ltrNum(sz)}</small>` : ''}</button>`;
+}
+function grTopics(cat) { return [...new Set(TPL_ALL.filter((T) => T.gr && T.cat === cat).map((T) => T.gr))]; }
 function quickHtml() {
-  return QUICK.map(([k, l, sz, bg, d]) => { const i = sizeIdx(k); const act = k === 'new' ? 'data-act="newDesign"' : k === 'pptx' ? 'data-act="importPptx"' : k === 'custom' ? 'data-act="hCustom"' : `data-act="hCreate" data-arg="${i}"`;
-    return `<button class="hq" ${act}><span class="ico" style="background:${bg}">${hSvg(d)}</span>${esc(l)}${sz ? `<small>${ltrNum(sz)}</small>` : ''}</button>`; }).join('');
+  const tiles = QG.map((g) => {
+    if (g.length === 1) return qTile(g[0], g);
+    const n = typeof g[4] === 'string' ? grTopics(g[4]).length : g[4].length, open = H.fold === g[0];
+    const ico = g[5] ? `<span class="ico e3" style="background:${g[2]}"><img src="emoji/3d/${g[5]}.webp" alt=""></span>` : `<span class="ico" style="background:${g[2]}">${hSvg(g[3])}</span>`;
+    return `<button class="hq fold" data-act="hFold" data-arg="${g[0]}" aria-expanded="${open}" title="${esc(g[1])}: ${n} אפשרויות">${ico.replace('</span>', `<span class="cnt">${n}</span>${g[5] ? '<span class="nw">חדש</span>' : ''}</span>`)}${esc(g[1])}</button>`;
+  }).join('');
+  const g = QG.find((x) => x[0] === H.fold);
+  if (!g) return tiles;
+  let body;
+  if (typeof g[4] === 'string') {
+    const f = H.gfmt || 'q';
+    body = `<div class="hfh"><b>${esc(g[1])}</b><span class="grow"></span><div class="segs" role="group" aria-label="גודל">${GR_FMT.map(([k, l]) => `<button class="chip" data-act="hGFmt" data-arg="${k}" aria-pressed="${f === k}">${l}</button>`).join('')}</div><button class="x" data-act="hFold" data-arg="" title="סגירה" aria-label="סגירה">${hSvg('M6 6l12 12M18 6L6 18')}</button></div>
+      <p class="note" style="margin:0 0 6px">בוחרים ${g[4] === 'מזל טוב' ? 'אירוע' : 'חג'}, ונפתחות תבניות מעוצבות עם צילומים. את הטקסט והצילום אפשר להחליף.</p>
+      <div class="hfi">${grTopics(g[4]).map((t) => `<button class="hq" data-act="hGreet" data-arg="${esc(t)}"><span class="ico e3"><img src="emoji/3d/${GR_IC[t] || 'sparkles'}.webp" alt=""></span>${esc(t)}</button>`).join('')}</div>`;
+  } else body = `<div class="hfh"><b>${esc(g[1])}</b><span class="grow"></span><button class="x" data-act="hFold" data-arg="" title="סגירה" aria-label="סגירה">${hSvg('M6 6l12 12M18 6L6 18')}</button></div><div class="hfi">${g[4].map((k) => qTile(k, g)).join('')}</div>`;
+  return tiles + `<div class="hfold" role="region" aria-label="${esc(g[1])}">${body}</div>`;
 }
 function catsHtml() {
   return HCATS.map(([k, l, c1, c2, t]) => { const z = SIZES[sizeIdx(k)]; const T = TPLS[t % TPLS.length]; const T2 = TPLS[(t + 2) % TPLS.length];
@@ -3002,6 +3057,14 @@ Object.assign(A, {
   hPane: () => { H.pane = !H.pane; try { localStorage.setItem('hPane', H.pane ? '1' : '0'); } catch (e) { /* לא חובה */ } renderPane(); },
   hGo: (id) => { H.sel = id; renderPane(); const el = $('#' + id); if (id === 'hTop') $('#hmain').scrollTop = 0; else el.scrollIntoView({ block: 'start' }); document.querySelectorAll('#hrail [data-act=hGo]').forEach((b) => b.setAttribute('aria-current', String(b.dataset.arg === id))); },
   hCreate: (i) => { const z = SIZES[+i]; if (!z) return; S.newMode = 'new'; pickSize(z.w, z.h, z.mm, z.name, z.cat, z); },
+  hFold: (id) => { H.fold = H.fold === id ? '' : id; $('#hQuick').innerHTML = quickHtml(); const p = $('#hQuick .hfold'); if (p) p.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); },
+  hGFmt: (f) => { H.gfmt = f; $('#hQuick').innerHTML = quickHtml(); },
+  hGreet: async (key) => {
+    const g = QG.find((x) => x[0] === H.fold), cat = g ? g[4] : 'ברכות לחג', f = H.gfmt || 'q', z = SIZES[sizeIdx(GR_FMT.find((x) => x[0] === f)[2])];
+    S.newMode = 'new'; await createDoc(z.w, z.h, z.mm, z.name, { ...z, tc: cat });
+    S.tplQ = key; S.tplFmt = f; hideHome(); const l = tplList(); if (l[0]) await A.tplUse(l[0].id); S.doc.name = (cat === 'מזל טוב' ? 'מזל טוב · ' : 'ברכה · ') + key; render();
+    toast('בחרו עיצוב אחר מהתבניות בצד, ולחצו על טקסט או על הצילום כדי להחליף.');
+  },
   hCustom: () => { openNew(); setTimeout(() => $('#cw') && $('#cw').focus(), 50); },
   hFilt: (k) => { H.filt = k; renderHomeLists(); },
   hOpen: async (ref) => { try { const r = await homeRef(ref); if (!r) return; await saveNow(); if (r.src === 'f') openEntry(r.en); else if (r.src === 'db') loadDoc(r.d); hideHome(); } catch (e) { toast('לא ניתן לפתוח: ' + e.message); } },
@@ -7322,6 +7385,98 @@ Object.assign(TSK, {
   SA.sort((a, b) => (a.id.endsWith('1') - b.id.endsWith('1')) || 0);
   const at = TPL_ALL.findIndex((T) => T.cat === 'אינפוגרפיקה'); TPL_ALL.splice(at < 0 ? TPL_ALL.length : at, 0, ...SA);
 }
+/* ---------- ברכות לחג ומזל טוב: גלויות צילומיות מעוצבות (צילום אמיתי, קישוט זהב עדין, גופן חגיגי) ---------- */
+const GR_GOLD = '#C9A24A';
+const grOrn = (x, y, w, col, nm = 'קישוט') => tSvg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} 14"><path d="M0 7H${w / 2 - 12}M${w / 2 + 12} 7H${w}" stroke="${col}" stroke-width="1.4"/><path d="M${w / 2} 1l6 6-6 6-6-6z" fill="${col}"/><circle cx="${w / 2 - 17}" cy="7" r="1.8" fill="${col}"/><circle cx="${w / 2 + 17}" cy="7" r="1.8" fill="${col}"/></svg>`, x, y, w, 14, nm);
+const grBox = (x, y, w, h, col, r = 0, sw = 1.5, nm = 'מסגרת') => tSvg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}"><rect x="${sw}" y="${sw}" width="${w - 2 * sw}" height="${h - 2 * sw}" rx="${r}" fill="none" stroke="${col}" stroke-width="${sw}"/></svg>`, x, y, w, h, nm, { locked: true });
+const grShade = (x, y, w, h, a0, a1, nm = 'הצללה') => tSvg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="${a0}"/><stop offset="1" stop-color="#000" stop-opacity="${a1}"/></linearGradient></defs><rect width="${w}" height="${h}" fill="url(#s)"/></svg>`, x, y, w, h, nm, { locked: true });
+const grCard = (x, y, w, h, fill, r = 0) => tSvg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-12} ${-8} ${w + 24} ${h + 28}"><defs><filter id="d" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="6" stdDeviation="7" flood-opacity="0.25"/></filter></defs><rect width="${w}" height="${h}" rx="${r}" fill="${fill}" filter="url(#d)"/></svg>`, x - 12, y - 8, w + 24, h + 28, 'כרטיס', { locked: true });
+/* בלוק טקסט: כותרת משנה קטנה, ברכה גדולה בגופן חגיגי, קישוט, משפט, חתימה */
+function grBlock(c, ink, acc, F, x, w, z = 1, al = 'center', light) {
+  const it = [], sh = light ? { fx: { k: 'shadow', c: '#000000', d: 2, a: 90, b: 10, o: 55 } } : {}, ts = (c.ts || 50) * z;
+  if (c.k) it.push([20 * z, (y) => tT(x, y, w, c.k, 15 * z, acc, { wt: 700, al, ls: 5, f: F[1] })]);
+  it.push([twH(c.t, ts, w, 1) * 0.95, (y) => ({ ...tT(x, y, w, c.t, ts, ink, { wt: F[0] === 'Amatic SC' ? 700 : 400, al, f: F[0], lh: 1.08 }), ...sh })]);
+  if (al === 'center') it.push([14, (y) => grOrn(x + w / 2 - Math.min(150, w * 0.5) / 2, y, Math.min(150, w * 0.5), acc)]);
+  if (c.s) it.push([twH(c.s, 18 * z, w), (y) => ({ ...tT(x, y, w, c.s, 18 * z, ink, { al, f: F[1], op: 0.9, lh: 1.3 }), ...sh })]);
+  if (c.n) it.push([18 * z, (y) => tT(x, y + 4, w, c.n, 14 * z, ink, { wt: 700, al, f: F[1], op: 0.75 })]);
+  return it;
+}
+Object.assign(TSK, {
+  /* 1. צילום מלא, מסגרת דקה פנימית והטקסט בתחתית */
+  grFull(c, P, F, U) { const { W, H, tall, wide } = dims(U), m = Math.min(W, H) * 0.045;
+    return [tPH(0, 0, W, H, P[3], c.ph), grShade(0, H * 0.3, W, H * 0.7, 0, 0.78), grBox(m, m, W - 2 * m, H - 2 * m, '#FFFFFF', 4, 1.2),
+      ...tStack(grBlock(c, '#FFFFFF', '#F6DFA4', F, W * 0.1, W * 0.8, tall ? 1.15 : wide ? 1.15 : 0.95, 'center', 1), H * (tall ? 0.52 : 0.46), H - m * 2.2, 10)]; },
+  /* 2. צילום בקשת על רקע נייר, קו זהב סביב הקשת */
+  grArch(c, P, F, U) { const { W, H, tall, wide } = dims(U);
+    if (wide) { const aw = W * 0.34, ah = H * 0.84, ax = W - aw - W * 0.07, ay = H * 0.08;
+      return [tC(W * 0.62, -H * 0.3, H * 0.9, P[3], { op: 0.45 }), grBox(ax - 9, ay - 9, aw + 18, ah + 18, GR_GOLD, aw / 2 + 9, 1.4), tPH(ax, ay, aw, ah, P[3], c.ph, 'arch'), ...tStack(grBlock(c, P[1], P[2], F, W * 0.07, ax - W * 0.13, 1.2), 20, H - 20, 8)]; }
+    const aw = W * (tall ? 0.72 : 0.42), ah = H * (tall ? 0.46 : 0.42), ax = (W - aw) / 2, ay = H * 0.07;
+    return [tC(-W * 0.25, H * 0.55, W * 0.7, P[3], { op: 0.45 }), grBox(ax - 9, ay - 9, aw + 18, ah + 18, GR_GOLD, aw / 2 + 9, 1.4), tPH(ax, ay, aw, ah, P[3], c.ph, 'arch'),
+      ...tStack(grBlock(c, P[1], P[2], F, W * 0.08, W * 0.84, tall ? 1.05 : 0.85), ay + ah + 18, H - 14, 8)]; },
+  /* 3. תמונת פולארויד מוטה מעט, כיתוב בכתב יד */
+  grPola(c, P, F, U) { const { W, H, tall, wide } = dims(U);
+    if (wide) { const pw = H * 0.72, ph = pw * 1.12, px = W - pw - W * 0.09, py = (H - ph) / 2;
+      return [{ ...grCard(px, py, pw, ph, '#FFFFFF', 3), rot: 4 }, { ...tPH(px + pw * 0.06, py + pw * 0.06, pw * 0.88, pw * 0.86, P[3], c.ph), rot: 4 }, ...tStack(grBlock(c, P[1], P[2], F, W * 0.07, px - W * 0.14, 1.2), 20, H - 20, 8)]; }
+    const pw = W * (tall ? 0.74 : 0.44), ph = pw * 1.14, px = (W - pw) / 2, py = H * (tall ? 0.08 : 0.07);
+    return [tD('dots', W * 0.04, H * 0.04, 70, 70, P[2], { op: 0.35 }), { ...grCard(px, py, pw, ph, '#FFFFFF', 3), rot: -3 }, { ...tPH(px + pw * 0.06, py + pw * 0.06, pw * 0.88, pw * 0.86, P[3], c.ph), rot: -3 },
+      ...tStack(grBlock(c, P[1], P[2], F, W * 0.08, W * 0.84, tall ? 1.05 : 0.82), py + ph + 14, H - 12, 8)]; },
+  /* 4. חצי צילום וחצי צבע, עם גל ביניהם */
+  grSplit(c, P, F, U) { const { W, H, tall, wide } = dims(U), D = mix(P[1], P[2], 0.25), Q = ['', '#FFFFFF', '#F6DFA4'];
+    if (wide) { const pw = W * 0.5; return [tPH(W - pw, 0, pw, H, P[3], c.ph), { t: 'shape', sh: 'waveR', x: 0, y: 0, w: W - pw + 26, h: H, fill: D, nm: 'רקע' }, ...tStack(grBlock(c, Q[1], Q[2], F, W * 0.06, W - pw - W * 0.1, 1.2), 20, H - 20, 8)]; }
+    const ph = H * (tall ? 0.55 : 0.5);
+    return [tPH(0, 0, W, ph, P[3], c.ph), { t: 'shape', sh: 'waveB', x: 0, y: ph - 30, w: W, h: H - ph + 30, fill: D, nm: 'רקע', rot: 180 }, ...tStack(grBlock(c, Q[1], Q[2], F, W * 0.08, W * 0.84, tall ? 1.1 : 0.85), ph + 6, H - 14, 8)]; },
+  /* 5. צילום עגול עם טבעת זהב ונקודות חגיגיות */
+  grRound(c, P, F, U) { const { W, H, tall, wide } = dims(U);
+    const conf = (x, y, w, h) => [0, 1, 2, 3, 4, 5, 6, 7].map((i) => tC(x + ((i * 37) % 100) / 100 * w, y + ((i * 61) % 100) / 100 * h, 6 + (i % 3) * 4, [P[2], GR_GOLD, P[3]][i % 3], { op: 0.8 }));
+    if (wide) { const d = H * 0.72, x = W - d - W * 0.08, y = (H - d) / 2; return [...conf(x - 30, 20, d + 60, H - 40), grBox(x - 12, y - 12, d + 24, d + 24, GR_GOLD, d, 2), tPH(x, y, d, d, P[3], c.ph, 'circle'), ...tStack(grBlock(c, P[1], P[2], F, W * 0.07, x - W * 0.14, 1.2), 20, H - 20, 8)]; }
+    const d = Math.min(W * (tall ? 0.7 : 0.42), H * 0.45), x = (W - d) / 2, y = H * (tall ? 0.09 : 0.08);
+    return [...conf(W * 0.06, y - 10, W * 0.88, d + 20), grBox(x - 12, y - 12, d + 24, d + 24, GR_GOLD, d, 2), tPH(x, y, d, d, P[3], c.ph, 'circle'),
+      ...tStack(grBlock(c, P[1], P[2], F, W * 0.08, W * 0.84, tall ? 1.08 : 0.85), y + d + 18, H - 14, 8)]; },
+  /* 6. כרטיס כהה עם צילום ממוסגר וכתב זהב */
+  grNight(c, P, F, U) { const { W, H, tall, wide } = dims(U), m = Math.min(W, H) * 0.06;
+    if (wide) { const pw = W * 0.42, px = W - pw - m, py = m; return [grBox(m * 0.5, m * 0.5, W - m, H - m, GR_GOLD, 6, 1), tPH(px, py, pw, H - 2 * m, P[3], c.ph), grBox(px - 6, py - 6, pw + 12, H - 2 * m + 12, GR_GOLD, 4, 1.2), ...tStack(grBlock(c, '#F7EBD0', GR_GOLD, F, m * 1.4, px - m * 2.6, 1.2), m, H - m, 8)]; }
+    const ph = H * (tall ? 0.45 : 0.38), py = m * 1.3;
+    return [grBox(m * 0.5, m * 0.5, W - m, H - m, GR_GOLD, 6, 1), tPH(m * 1.3, py, W - m * 2.6, ph, P[3], c.ph), grBox(m * 1.3 - 6, py - 6, W - m * 2.6 + 12, ph + 12, GR_GOLD, 4, 1.2),
+      ...tStack(grBlock(c, '#F7EBD0', GR_GOLD, F, m * 1.4, W - m * 2.8, tall ? 1.08 : 0.85), py + ph + 16, H - m, 8)]; }
+});
+{
+  const GRL = [['grFull', 'צילום מלא'], ['grArch', 'קשת'], ['grPola', 'פולארויד'], ['grSplit', 'חצי צבע'], ['grRound', 'עיגול זהב'], ['grNight', 'כרטיס לילה']];
+  const GF = [['Suez One', 'Assistant'], ['Frank Ruhl Libre', 'Assistant'], ['Amatic SC', 'Heebo'], ['Bellefair', 'Assistant'], ['David Libre', 'Heebo'], ['Karantina', 'Heebo']];
+  /* [נושא, קטגוריה, צבעים: רקע, דיו, הדגשה, רך, ברכות: [כותרת קטנה, ברכה, משפט]] */
+  const GT = [
+    ['ראש השנה', 'ברכות לחג', ['#FFF8EE', '#3B1F12', '#B23A2E', '#F3D9B1'], [['ראש השנה', 'שנה טובה ומתוקה', 'שתהיה שנה של בריאות, שמחה והגשמה'], ['לשנה החדשה', 'שנה טובה', 'מאחלים לכם שנה מתוקה כמו דבש'], ['תשפ״ז', 'שנה של אור ושפע', 'כתיבה וחתימה טובה']]],
+    ['יום כיפור', 'ברכות לחג', ['#F8FAFC', '#1E293B', '#64748B', '#E2E8F0'], [['יום כיפור', 'גמר חתימה טובה', 'שנה של שלום, סליחה ופתיחת לבבות'], ['יום הכיפורים', 'גמר חתימה טובה', 'צום קל ומועיל'], ['לקראת יום כיפור', 'צום קל', 'וגמר חתימה טובה לכם ולמשפחתכם']]],
+    ['סוכות', 'ברכות לחג', ['#F6F8EC', '#2F3B12', '#7A9A2E', '#E3EBC5'], [['חג הסוכות', 'חג סוכות שמח', 'זמן שמחתנו, עם כל המשפחה'], ['סוכות', 'מועדים לשמחה', 'חג שמח ושנה של שפע'], ['חג האסיף', 'חג שמח', 'שיהיה חג מלא באור ובשמחה']]],
+    ['חנוכה', 'ברכות לחג', ['#F1F5FF', '#0B1E4A', '#2563EB', '#BFDBFE'], [['חג האורים', 'חנוכה שמח', 'שמונה ימים של אור, חום ומשפחה'], ['חנוכה', 'חג אורים שמח', 'שיהיה חג מואר ומתוק'], ['נר ראשון של חנוכה', 'חג שמח', 'מוסיף והולך, אור ושמחה']]],
+    ['ט״ו בשבט', 'ברכות לחג', ['#F3F8EE', '#24391C', '#5B8C3A', '#DCEBCD'], [['ט״ו בשבט', 'חג לאילנות', 'שנה של צמיחה ושורשים חזקים'], ['ראש השנה לאילן', 'ט״ו בשבט שמח', 'השקדייה פורחת והטבע מתעורר'], ['ט״ו בשבט', 'חג שמח', 'לטעת, לגדול ולפרוח']]],
+    ['פורים', 'ברכות לחג', ['#FFF4FA', '#3A0F2E', '#D9367A', '#FBD0E4'], [['פורים', 'פורים שמח', 'ונהפוך הוא: חג של צחוק ושמחה'], ['חג פורים', 'חג שמח', 'משלוחי מנות, תחפושות והמון כיף'], ['פורים', 'שמחה ששון ויקר', 'פורים שמח לכל המשפחה']]],
+    ['פסח', 'ברכות לחג', ['#FBF7EF', '#2E2416', '#9C6B2F', '#EADBC0'], [['חג הפסח', 'חג פסח שמח', 'חג של חירות, אביב ומשפחה'], ['פסח', 'חג שמח וכשר', 'שיהיה חג אביב מלא בשמחה'], ['ליל הסדר', 'חג חירות שמח', 'מכל הלב, לכם ולמשפחתכם']]],
+    ['יום העצמאות', 'ברכות לחג', ['#F5F9FF', '#0B2A5B', '#1D4ED8', '#DBEAFE'], [['יום העצמאות', 'חג עצמאות שמח', 'גאים בארץ שלנו'], ['יום הולדת למדינה', 'חג שמח', 'מאחלים שנה של שלום וביטחון'], ['עצמאות', 'יום עצמאות שמח', 'כחול לבן בלב']]],
+    ['ל״ג בעומר', 'ברכות לחג', ['#FFF6EE', '#3A1A0A', '#E2581F', '#FCD9BD'], [['ל״ג בעומר', 'חג שמח', 'מדורה, חברים ואור'], ['ל״ג בעומר', 'ל״ג בעומר שמח', 'שיהיה ערב חם ושמח'], ['ל״ג בעומר', 'אור של חברות', 'חג שמח לכולם']]],
+    ['שבועות', 'ברכות לחג', ['#FDFBF1', '#2F3A14', '#C29B2C', '#F2E8C2'], [['חג השבועות', 'חג שבועות שמח', 'חג הביכורים, חג של שפע'], ['שבועות', 'חג שמח', 'לבן, מתוק ופורח'], ['חג מתן תורה', 'חג שמח', 'שיהיה חג של שפע ושמחה']]],
+    ['שבת שלום', 'ברכות לחג', ['#FBF8F2', '#2B2118', '#8C6A3F', '#EDE3D2'], [['סוף שבוע נעים', 'שבת שלום', 'שבת של מנוחה, משפחה ושקט'], ['שבת', 'שבת שלום ומבורך', 'מאחלים לכם שבת נעימה'], ['ערב שבת', 'שבת שלום', 'הדלקת נרות, חלה טרייה ולב שמח']]],
+    ['לידת בן', 'מזל טוב', ['#F2F8FF', '#12345B', '#3B82F6', '#D6E8FF'], [['הולדת בן', 'מזל טוב!', 'להולדת בנכם, שיגדל בבריאות ובשמחה'], ['נולד לנו בן', 'ברוך הבא לעולם', 'מזל טוב לכל המשפחה'], ['איזו שמחה', 'מזל טוב להולדת הבן', 'מאחלים נחת ואושר']]],
+    ['לידת בת', 'מזל טוב', ['#FFF5F7', '#5A1D35', '#E0457B', '#FCD9E3'], [['הולדת בת', 'מזל טוב!', 'להולדת בתכם, שתגדל באהבה ובבריאות'], ['נולדה לנו בת', 'ברוכה הבאה', 'מזל טוב לכל המשפחה'], ['איזו שמחה', 'מזל טוב להולדת הבת', 'מאחלים נחת ואושר']]],
+    ['בר מצווה', 'מזל טוב', ['#F5F7FB', '#1B2A4A', '#2F5DA8', '#DCE5F5'], [['בר מצווה', 'מזל טוב!', 'לבר המצווה של [שם], שתמיד תלך בדרך טובה'], ['עולה לתורה', 'מזל טוב לבר המצווה', 'גאים בך ומאחלים לך הצלחה'], ['בר מצווה', 'מזל טוב [שם]', 'שתגדל לתורה, לחופה ולמעשים טובים']]],
+    ['בת מצווה', 'מזל טוב', ['#FFF7F5', '#4A1F2E', '#C2557A', '#F8DCE4'], [['בת מצווה', 'מזל טוב!', 'לבת המצווה של [שם], שכל חלומותייך יתגשמו'], ['בת 12', 'מזל טוב לבת המצווה', 'גאים בך ואוהבים אותך'], ['בת מצווה', 'מזל טוב [שם]', 'שתמשיכי לפרוח ולהאיר']]],
+    ['אירוסין', 'מזל טוב', ['#FFF9F3', '#3D2318', '#C07A52', '#F4DFCF'], [['אירוסין', 'מזל טוב לזוג המאורס!', '[שם] ו[שם], שתמיד תשמחו זה בזו'], ['היא אמרה כן', 'מזל טוב!', 'מאחלים לכם אהבה גדולה'], ['אירוסין', 'מזל טוב ומעל טוב', 'בשעה טובה ומוצלחת']]],
+    ['חתונה', 'מזל טוב', ['#FBF8F4', '#2C2620', '#A8875A', '#EDE4D8'], [['ביום חתונתכם', 'מזל טוב!', '[שם] ו[שם], שתזכו לבנות בית של אהבה'], ['לזוג המאושר', 'מזל טוב לחתונה', 'אהבה, שמחה ואושר לנצח'], ['חתונה', 'מזל טוב לחתן ולכלה', 'בניין עדי עד']]],
+    ['יום הולדת', 'מזל טוב', ['#FFF8EC', '#3A2410', '#E07A1F', '#FBE2C2'], [['יום הולדת', 'מזל טוב!', 'עד 120, בבריאות ובשמחה'], ['חוגגים היום', 'יום הולדת שמח', 'שכל המשאלות יתגשמו'], ['[שם] חוגג/ת', 'מזל טוב ליום ההולדת', 'מאחלים לך שנה נפלאה']]],
+    ['סיום לימודים', 'מזל טוב', ['#F4F7FB', '#14233C', '#2B4C7E', '#D9E3F0'], [['סיום לימודים', 'מזל טוב לבוגר/ת!', 'גאים בך ובכל מה שהשגת'], ['סיום התואר', 'כל הכבוד!', 'זו רק ההתחלה'], ['סיום לימודים', 'מזל טוב [שם]', 'בהצלחה בדרך החדשה']]],
+    ['בית חדש', 'מזל טוב', ['#F6F8F3', '#22301F', '#5E8A4E', '#DFE9D8'], [['בית חדש', 'מזל טוב על הבית החדש!', 'שיהיה בית מלא באהבה ובשמחה'], ['חנוכת בית', 'ברוכים הבאים הביתה', 'מאחלים לכם שפע וברכה'], ['בית חדש', 'מזל טוב!', 'שתמיד יהיה טוב לחזור הביתה']]],
+    ['יום נישואין', 'מזל טוב', ['#FFF6F4', '#4A1E1E', '#B84A4A', '#F6DADA'], [['יום נישואין', 'מזל טוב!', 'עוד שנה של אהבה, יחד'], ['שנה ביחד', 'יום נישואין שמח', 'לעוד הרבה שנים מאושרות'], ['[מספר] שנים', 'מזל טוב ליום הנישואין', 'אהבה שרק הולכת וגדלה']]],
+    ['פתיחת עסק', 'מזל טוב', ['#F7F6FF', '#221B4A', '#5B4BC4', '#E2DEFA'], [['פתיחת עסק', 'מזל טוב על הפתיחה!', 'הרבה הצלחה ושפע בדרך החדשה'], ['עסק חדש', 'בהצלחה!', 'מאחלים לכם לקוחות מרוצים ושפע'], ['פתיחה חגיגית', 'מזל טוב [שם העסק]', 'שתצליחו בכל אשר תעשו']]]
+  ];
+  const GBG3 = (P) => ({ g: { a: 180, stops: [[P[0], 0], [mix(P[3], P[0], 0.4), 100]] } }), GBGN = (P) => ({ g: { a: 160, stops: [[mix(P[1], '#000000', 0.25), 0], [P[1], 100]] } }), A = [];
+  GT.forEach(([key, cat, P0, txt], j) => {
+    const P = [...P0, GR_GOLD], sender = cat === 'מזל טוב' ? 'באהבה, [שמות]' : 'מאחלים [שם העסק / המשפחה]';
+    GRL.forEach(([sk, ln], v) => ['q', 's', 'a', 'w'].forEach((f) => {
+      const [k, t, s] = txt[(v + j) % txt.length], F = GF[(v * 2 + j) % GF.length];
+      A.push({ id: 'gr' + j + sk + f, ti: -1, v: 0, cat, name: key + ' · ' + ln, sk, P, F, f, c: { k, t, s, n: sender, ph: 'גלויה:' + key, ts: F[0] === 'Amatic SC' ? 62 : F[0] === 'Karantina' ? 64 : 48 }, bgf: sk === 'grNight' ? GBGN : GBG3, gr: key });
+    }));
+  });
+  TPL_ALL.push(...A);
+}
 const TPL_CATS = [...new Set(TPL_ALL.map((x) => x.cat))];
 function tplBuild(T) {
   const U = TFMT[T.f], P = T.P || TPAL[T.pal] || PRESET_PALS[0][1], F = T.F || TFONT[T.fnt] || TFONT[0];
@@ -7417,6 +7572,7 @@ async function tplUse(id, asNew) {
   const T = typeof id === 'object' ? id : TPL_ALL.find((x) => x.id === id); if (!T || S.tplBusy) return;
   S.tplBusy = true; toast('טוען את התבנית…'); window.CV && CV.act('tplUse');
   try {
+    try { await phLibLoad(); } catch (er) { /* בלי ספרייה: ממשיכים */ }
     const B = tplBuild(T), W = S.doc.w, H = S.doc.h, k = Math.min(W / B.U.w, H / B.U.h), dx = (W - B.U.w * k) / 2, dy = (H - B.U.h * k) / 2;
     const els = await Promise.all(tplWithPhotos(B, T).map(async (o) => {
       const e = { ...o }; delete e._k;
@@ -8145,7 +8301,7 @@ A.installApp = async () => {
 const GUIDE_CATS = [['start', 'התחלה'], ['text', 'טקסט'], ['media', 'תמונות ואלמנטים'], ['ai', 'כלי AI ועריכת תמונה'], ['color', 'צבעים ומותג'], ['arrange', 'סידור ועבודה עם עיצובים'], ['out', 'הנפשה, הצגה והורדה'], ['mobile', 'טלפון ואייפון'], ['more', 'עוד']];
 const GUIDES = [
   { id: 'new', c: 'start', t: 'יצירת עיצוב חדש', k: 'חדש התחלה מידה גודל פוסט סטורי a4 פלאייר', d: 'כל עיצוב מתחיל ממידה: פוסט, סטורי, מסמך A4, מצגת או מידה משלכם.',
-    s: ['בדף הבית בוחרים מידה מהקיצורים, למשל <b>פוסט לאינסטגרם</b> או <b>סטורי</b>.', 'לא מצאתם? כותבים בשורת החיפוש בדף הבית, למשל "כרטיס ביקור".', 'למידה משלכם: <b>מידה מותאמת</b>, וכותבים רוחב וגובה.', 'מתוך העורך: תפריט <b>קובץ</b> ← <b>עיצוב חדש…</b>'], show: { home: 1, sel: '#hQuick' } },
+    s: ['בדף הבית הקיצורים מסודרים בתיקיות: <b>אינסטגרם</b>, <b>פייסבוק</b>, <b>דפוס</b> ועוד. לוחצים על תיקייה ובוחרים מידה, למשל <b>סטורי</b>. בתיקיות <b>ברכות לחג</b> ו<b>מזל טוב</b> בוחרים חג או אירוע ומקבלים גלויה מוכנה עם צילום.', 'לא מצאתם? כותבים בשורת החיפוש בדף הבית, למשל "כרטיס ביקור".', 'למידה משלכם: <b>מידה מותאמת</b>, וכותבים רוחב וגובה.', 'מתוך העורך: תפריט <b>קובץ</b> ← <b>עיצוב חדש…</b>'], show: { home: 1, sel: '#hQuick' } },
   { id: 'tpl', c: 'start', t: 'עבודה עם תבניות', k: 'תבנית תבניות קטגוריה מוכן עיצוב מוכן', d: 'מאות עיצובים מוכנים בעברית. בוחרים תבנית ומחליפים בה טקסטים ותמונות.',
     s: ['פותחים את לשונית <b>תבניות</b>.', 'לוחצים על <b>קטגוריות</b> ובוחרים נושא, או מחפשים במילים.', 'לחיצה על תבנית מחליפה את הדף הנוכחי. לחיצה על <b>+</b> מוסיפה אותה כדף חדש.', 'מחליפים טקסט בלחיצה כפולה, ותמונה בבחירה ואז <b>החלפה</b>.'], tip: 'התחרטתם? Ctrl+Z מחזיר את הדף הקודם.', show: { tab: 'templates' } },
   { id: 'tplsty', c: 'start', t: 'תבניות לפי סגנון עיצובי', k: 'סגנון סגנונות מודרני מינימליסטי אלגנטי עסקי וינטג רטרו קלאסי אסתטי בוהו כפרי צבעי מים בולט צבעוני ניאון גרדיאנט תלת מימד', d: '15 סגנונות עיצוב לכל סוגי התבניות: מודרני, אלגנטי, וינטג׳, צבעי מים, ניאון, גרדיאנט, תלת־ממד ועוד.',
@@ -8879,7 +9035,7 @@ async function plHome() {
 }
 
 /* ---------- גרסה ועדכונים ---------- */
-const APP_VERSION = '1.72.0';
+const APP_VERSION = '1.73.0';
 const verNum = (v) => String(v).split('.').map((x) => +x || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 const UPD = { ver: null, files: null, dismissed: null, last: 0 };
