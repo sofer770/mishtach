@@ -6,7 +6,7 @@
  * עדכון קוד קיים: פריסה ← ניהול פריסות ← עריכה (סמל העיפרון) ← גרסה: "גרסה חדשה" ← פריסה. הכתובת לא משתנה.
  * שם המשתמש והסיסמה ההתחלתיים: admin / 1234 (מחליפים מיד מתוך דף המנהל).
  */
-const VER = 6;
+const VER = 7;
 const SHEET = 'events';
 const QUEUE = 'mail_queue';
 const HEAD = ['time', 'day', 'device', 'type', 'a', 'b', 'c'];
@@ -118,16 +118,30 @@ function html_(c, email, name) {
     + '</div></body></html>';
 }
 function rich_(body, fill) {
-  var F = "font-family:'Heebo',Arial,Helvetica,sans-serif;";
-  return String(body || '').split(/\n\s*\n/).map(function (b) {
-    var t = b.trim(), m; if (!t) return '';
-    if (t === '---') return '<hr style="border:0;border-top:1px solid #E4E7EB;margin:22px 0">';
-    if ((m = t.match(/^!\[[^\]]*\]\((https?:\/\/[^\s)]+)\)$/)) || (m = t.match(/^(https?:\/\/\S+\.(?:png|jpe?g|gif|webp))$/i))) return '<img src="' + esc_(m[1]) + '" alt="" style="display:block;width:100%;height:auto;border-radius:12px;margin:4px 0 18px">';
-    var L = t.split('\n');
-    if (/^##\s+/.test(L[0])) { var rest = L.slice(1).join('\n'); return '<h2 style="margin:26px 0 10px;' + F + 'font-size:20px;font-weight:800;line-height:1.35;color:#174A37;border-right:4px solid #2F8A68;padding-right:10px">' + fill(L[0].replace(/^##\s+/, '')) + '</h2>' + (rest.trim() ? rich_(rest, fill) : ''); }
-    if (L.every(function (l) { return /^\s*[-•]\s+/.test(l); })) return '<table role="presentation" dir="rtl" cellpadding="0" cellspacing="0" style="margin:0 0 14px;border-collapse:collapse">' + L.map(function (l) { return '<tr><td style="vertical-align:top;padding:0 0 6px 10px;color:#2F8A68;font-size:13px;line-height:27px">●</td><td style="padding:0 0 6px;' + F + 'font-size:16px;line-height:1.7;color:#1F2933">' + fill(l.replace(/^\s*[-•]\s+/, '')) + '</td></tr>'; }).join('') + '</table>';
-    return '<p style="margin:0 0 14px;' + F + 'font-size:16px;line-height:1.7;color:#1F2933">' + fill(t).replace(/\n/g, '<br>') + '</p>';
-  }).join('');
+  var F = "font-family:'Heebo',Arial,Helvetica,sans-serif;", sec = 0;
+  /* מפרקים לשורות לפי סוג: כותרת (##), קו (---), תמונה, רשימה, טקסט. כל מה שאחרי כותרת עד הכותרת הבאה נכנס לכרטיס צבעוני */
+  var tp = function (l) { var s = l.trim(); if (!s) return ''; if (/^##\s+/.test(s)) return 'h'; if (s === '---') return 'r'; if (/^!\[[^\]]*\]\((https?:\/\/[^\s)]+)\)$/.test(s) || /^https?:\/\/\S+\.(?:png|jpe?g|gif|webp)$/i.test(s)) return 'i'; if (/^[-•]\s+/.test(s)) return 'l'; return 't'; };
+  var bl = [], cur = [], ty = null;
+  String(body || '').split('\n').forEach(function (l) { var t = tp(l); if (!t) { if (cur.length) bl.push({ t: ty, L: cur }); cur = []; ty = null; return; }
+    if (t === 'h' || t === 'r' || t === 'i' || t !== ty) { if (cur.length) bl.push({ t: ty, L: cur }); cur = []; }
+    cur.push(l.trim()); ty = t; if (t === 'h' || t === 'r' || t === 'i') { bl.push({ t: t, L: cur }); cur = []; ty = null; } });
+  if (cur.length) bl.push({ t: ty, L: cur });
+  var one = function (b) {
+    if (b.t === 'r') return '<hr style="border:0;border-top:1px solid #E4E7EB;margin:22px 0">';
+    if (b.t === 'i') { var m = b.L[0].match(/\((https?:\/\/[^\s)]+)\)$/), u = m ? m[1] : b.L[0]; return '<img src="' + esc_(u) + '" alt="" width="100%" style="display:block;width:100%;height:auto;border-radius:12px;margin:2px 0 14px">'; }
+    if (b.t === 'l') return '<table role="presentation" dir="rtl" cellpadding="0" cellspacing="0" style="margin:0 0 12px;border-collapse:collapse">' + b.L.map(function (l) { return '<tr><td style="vertical-align:top;padding:0 0 6px 10px;color:#2F8A68;font-size:13px;line-height:27px">●</td><td style="padding:0 0 6px;' + F + 'font-size:16px;line-height:1.7;color:#1F2933">' + fill(l.replace(/^[-•]\s+/, '')) + '</td></tr>'; }).join('') + '</table>';
+    return '<p style="margin:0 0 14px;' + F + 'font-size:16px;line-height:1.7;color:#1F2933">' + b.L.map(fill).join('<br>') + '</p>';
+  };
+  var out = '';
+  for (var i = 0; i < bl.length; i++) {
+    var b = bl[i];
+    if (b.t !== 'h') { out += one(b); continue; }
+    var inner = ''; while (i + 1 < bl.length && bl[i + 1].t !== 'h' && bl[i + 1].t !== 'r') inner += one(bl[++i]);
+    var k = sec++ % 4, bg = ['#FFF4E6', '#EEF5FF', '#F5EFFF', '#EAF7F0'][k], ac = ['#B4501C', '#1D4ED8', '#6D28D9', '#1F7A55'][k];
+    out += '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:16px 0;border-collapse:separate"><tr><td dir="rtl" style="background:' + bg + ';border-radius:18px;padding:20px 20px 6px;text-align:right">'
+      + '<h2 style="margin:0 0 12px;' + F + 'font-size:21px;font-weight:800;line-height:1.35;color:' + ac + '">' + fill(b.L[0].replace(/^##\s+/, '')) + '</h2>' + inner + '</td></tr></table>';
+  }
+  return out;
 }
 function link_(action, email) { return ScriptApp.getService().getUrl() + '?action=' + action + '&e=' + encodeURIComponent(email) + '&t=' + token_(email); }
 function subject_(c) { return (c.ad ? 'פרסומת: ' : '') + String(c.subject || 'עדכון מעלה סטודיו'); }
