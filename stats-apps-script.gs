@@ -6,7 +6,7 @@
  * עדכון קוד קיים: פריסה ← ניהול פריסות ← עריכה (סמל העיפרון) ← גרסה: "גרסה חדשה" ← פריסה. הכתובת לא משתנה.
  * שם המשתמש והסיסמה ההתחלתיים: admin / 1234 (מחליפים מיד מתוך דף המנהל).
  */
-const VER = 9;
+const VER = 10;
 const SHEET = 'events';
 const QUEUE = 'mail_queue';
 const HEAD = ['time', 'day', 'device', 'type', 'a', 'b', 'c'];
@@ -79,7 +79,7 @@ function doPost(e) {
     const sh = sheet_(); sh.getRange(sh.getLastRow() + 1, 1, rows.length, 7).setValues(rows);
   }
   finally { lock.releaseLock(); }
-  fresh.forEach(notifyNew_);
+  if (fresh.length) notifyNew_(fresh);
   return out_({ ok: true, n: rows.length });
 }
 
@@ -111,25 +111,39 @@ function delUser_(d) {
   return out_({ ok: true, removed: n });
 }
 
-/* מייל למנהל על כל נרשם חדש (כניסה ראשונה עם Google). אפשר לכבות מדף המנהל */
-function notifyNew_(u) {
+/* מייל למנהל על כל נרשם חדש (כניסה ראשונה עם Google). אפשר לכבות מדף המנהל.
+   אם נגמרה המכסה היומית, הנרשמים נשמרים בצד ונשלחים במייל אחד ברגע שיש שוב מכסה (בדיקה כל 6 שעות) */
+function notifyNew_(fresh) {
+  if (props_().getProperty('NOTIFY_NEW') === '0') return;
+  let wait = []; try { wait = JSON.parse(props_().getProperty('NOTIFY_PENDING') || '[]'); } catch (err) { wait = []; }
+  const now = Date.now(), list = wait.concat((fresh || []).map(function (u) { return { email: u.email, name: u.name || '', t: now }; }));
+  if (!list.length) return;
+  let ok = false;
   try {
-    if (props_().getProperty('NOTIFY_NEW') === '0') return;
-    const to = Session.getEffectiveUser().getEmail(); if (!to || to.toLowerCase() === u.email) return;
-    const when = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'dd.MM.yyyy, HH:mm');
-    const F = "font-family:'Heebo',Arial,Helvetica,sans-serif;";
-    const html = '<!DOCTYPE html><html dir="rtl" lang="he"><body style="margin:0;background:#F4EFE7;padding:24px 12px">'
-      + '<div dir="rtl" style="max-width:480px;margin:0 auto;background:#fff;border-radius:18px;padding:26px 24px;text-align:right;' + F + 'color:#1F2933">'
-      + '<div style="font-size:34px;line-height:1">🎉</div>'
-      + '<h1 style="margin:10px 0 16px;font-size:22px;color:#1F5E46">נרשם חדש לעלה סטודיו</h1>'
-      + '<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;background:#EAF7F0;border-radius:14px"><tr><td style="padding:16px 18px;font-size:16px;line-height:1.9">'
-      + (u.name ? '<b>שם:</b> ' + esc_(u.name) + '<br>' : '') + '<b>מייל:</b> <span dir="ltr">' + esc_(u.email) + '</span><br><b>מתי:</b> ' + when
-      + '</td></tr></table>'
-      + '<p style="margin:20px 0 0"><a href="' + SITE + 'admin.html" style="display:inline-block;background:#2E8B66;color:#fff;text-decoration:none;font-weight:700;padding:11px 22px;border-radius:999px">לדף המנהל</a></p>'
-      + '<p style="margin:18px 0 0;font-size:12px;color:#8A8F98">אפשר לכבות את ההודעות האלה בדף המנהל.</p></div></body></html>';
-    MailApp.sendEmail({ to: to, subject: '🎉 נרשם חדש: ' + (u.name || u.email), htmlBody: html, body: 'נרשם חדש לעלה סטודיו: ' + (u.name ? u.name + ', ' : '') + u.email + ' (' + when + ')', name: 'עלה סטודיו' });
-  } catch (err) { /* אין הרשאה או שנגמרה המכסה היומית: לא עוצרים את שמירת הנתונים */ }
+    const to = Session.getEffectiveUser().getEmail();
+    const L = list.filter(function (u) { return !to || u.email !== to.toLowerCase(); });
+    if (!L.length) ok = true;
+    else if (MailApp.getRemainingDailyQuota() > 0) {
+      const fmt = function (t) { return Utilities.formatDate(new Date(t), Session.getScriptTimeZone(), 'dd.MM.yyyy, HH:mm'); };
+      const F = "font-family:'Heebo',Arial,Helvetica,sans-serif;", one = L.length === 1;
+      const html = '<!DOCTYPE html><html dir="rtl" lang="he"><body style="margin:0;background:#F4EFE7;padding:24px 12px">'
+        + '<div dir="rtl" style="max-width:480px;margin:0 auto;background:#fff;border-radius:18px;padding:26px 24px;text-align:right;' + F + 'color:#1F2933">'
+        + '<div style="font-size:34px;line-height:1">🎉</div>'
+        + '<h1 style="margin:10px 0 16px;font-size:22px;color:#1F5E46">' + (one ? 'נרשם חדש לעלה סטודיו' : L.length + ' נרשמים חדשים לעלה סטודיו') + '</h1>'
+        + L.map(function (u) { return '<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;background:#EAF7F0;border-radius:14px;margin:0 0 10px"><tr><td style="padding:14px 18px;font-size:16px;line-height:1.9">'
+          + (u.name ? '<b>שם:</b> ' + esc_(u.name) + '<br>' : '') + '<b>מייל:</b> <span dir="ltr">' + esc_(u.email) + '</span><br><b>נרשם:</b> ' + fmt(u.t) + '</td></tr></table>'; }).join('')
+        + (wait.length ? '<p style="margin:6px 0 0;font-size:13px;color:#8A8F98">חלק מההודעות נשלחות באיחור כי המכסה היומית של המיילים נגמרה.</p>' : '')
+        + '<p style="margin:20px 0 0"><a href="' + SITE + 'admin.html" style="display:inline-block;background:#2E8B66;color:#fff;text-decoration:none;font-weight:700;padding:11px 22px;border-radius:999px">לדף המנהל</a></p>'
+        + '<p style="margin:18px 0 0;font-size:12px;color:#8A8F98">אפשר לכבות את ההודעות האלה בדף המנהל.</p></div></body></html>';
+      MailApp.sendEmail({ to: to, subject: '🎉 ' + (one ? 'נרשם חדש: ' + (L[0].name || L[0].email) : L.length + ' נרשמים חדשים'), htmlBody: html,
+        body: 'נרשמים חדשים לעלה סטודיו:\n' + L.map(function (u) { return (u.name ? u.name + ', ' : '') + u.email + ' (' + fmt(u.t) + ')'; }).join('\n'), name: 'עלה סטודיו' });
+      ok = true;
+    }
+  } catch (err) { ok = false; }
+  if (ok) { if (wait.length) props_().deleteProperty('NOTIFY_PENDING'); }
+  else { props_().setProperty('NOTIFY_PENDING', JSON.stringify(list.slice(-150))); try { ensureTrigger_(true); } catch (err) { /* */ } }
 }
+function notifyWaiting_() { try { return JSON.parse(props_().getProperty('NOTIFY_PENDING') || '[]').length; } catch (err) { return 0; } }
 
 /* ---------- עדכונים במייל ---------- */
 function mailState_() {
@@ -224,7 +238,7 @@ function mail_(d) {
     if (add.length) q.getRange(q.getLastRow() + 1, 1, add.length, 5).setValues(add);
   } finally { lock.releaseLock(); }
   const r = sendQueue_();
-  ensureTrigger_(r.pending > 0);
+  ensureTrigger_(r.pending > 0 || notifyWaiting_() > 0);
   return out_({ ok: true, sent: r.sent, pending: r.pending, mail: mailState_() });
 }
 
@@ -248,7 +262,7 @@ function sendQueue_() {
   }
   return { sent: sent, pending: pending };
 }
-function resume_() { const r = sendQueue_(); ensureTrigger_(r.pending > 0); }
+function resume_() { notifyNew_([]); const r = sendQueue_(); ensureTrigger_(r.pending > 0 || notifyWaiting_() > 0); }
 function ensureTrigger_(need) {
   const ts = ScriptApp.getProjectTriggers().filter(function (t) { return t.getHandlerFunction() === 'resume_'; });
   if (need && !ts.length) ScriptApp.newTrigger('resume_').timeBased().everyHours(6).create();
