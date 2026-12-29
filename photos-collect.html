@@ -49,7 +49,7 @@
 </div>
 <script>
 (() => {
-  const API = 'https://api.openverse.org/v1/', PER = 3, MAXS = 900, PART = 20 * 1024 * 1024;
+  const SET = (location.search.match(/[?&]set=(\d+)/) || [])[1] || '', API = 'https://api.openverse.org/v1/', PER = SET ? 4 : 3, MAXS = 900, PART = 20 * 1024 * 1024;
   const $ = (id) => document.getElementById(id);
   let Q = [], run = false, busy = false;
   /* מפתח גישה זמני (נשלח בקישור, אחרי #, ולא נשמר בקוד): מאפשר הרבה יותר חיפושים בלי הפסקות */
@@ -58,7 +58,7 @@
   const TOK = sessionStorage.getItem('ovt');
   const AUTH = (u) => (TOK && u.startsWith(API) ? { headers: { Authorization: 'Bearer ' + TOK } } : undefined);
   /* אחסון התקדמות ב-IndexedDB, כדי שסגירת הלשונית לא תמחק את מה שנאסף */
-  const db = new Promise((res, rej) => { const r = indexedDB.open('mishtach-photo-collect', 1); r.onupgradeneeded = () => r.result.createObjectStore('q'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+  const db = new Promise((res, rej) => { const r = indexedDB.open('mishtach-photo-collect' + (SET ? '-' + SET : ''), 1); r.onupgradeneeded = () => r.result.createObjectStore('q'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
   const tx = async (mode, fn) => { const d = await db; return new Promise((res, rej) => { const t = d.transaction('q', mode), s = t.objectStore('q'), r = fn(s); t.oncomplete = () => res(r && r.result); t.onerror = () => rej(t.error); }); };
   const put = (k, v) => tx('readwrite', (s) => s.put(v, k));
   const keys = () => tx('readonly', (s) => s.getAllKeys());
@@ -182,7 +182,7 @@
       cur.push({ name: 'cand.json', data: JSON.stringify(meta) }); zips.push(cur);
       $('out').innerHTML = '';
       zips.forEach((z, i) => {
-        const a = document.createElement('a'), name = 'photos-' + (i + 1) + '-of-' + zips.length + '.zip';
+        const a = document.createElement('a'), name = 'photos' + SET + '-' + (i + 1) + '-of-' + zips.length + '.zip';
         a.href = URL.createObjectURL(zipStore(z)); a.download = name; a.textContent = '⬇ ' + name; $('out').appendChild(a);
         setTimeout(() => a.click(), 400 * i);
       });
@@ -192,7 +192,7 @@
   $('go').onclick = () => { if (!run) loop(); };
   $('pause').onclick = () => { run = false; $('wait').textContent = ''; $('st').textContent = 'עוצר אחרי הצילום הנוכחי…'; };
   $('zip').onclick = download;
-  fetch('photos/queries.json', { cache: 'no-store' }).then((r) => r.json()).then(async (q) => { Q = q; await status(); }).catch(() => { $('st').textContent = 'לא הצלחתי לטעון את רשימת החיפושים. רעננו את הדף.'; });
+  fetch('photos/queries' + SET + '.json', { cache: 'no-store' }).then((r) => r.json()).then(async (q) => { Q = q; await status(); }).catch(() => { $('st').textContent = 'לא הצלחתי לטעון את רשימת החיפושים. רעננו את הדף.'; });
 })();
 </script>
 </body>
