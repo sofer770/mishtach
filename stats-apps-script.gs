@@ -6,7 +6,7 @@
  * עדכון קוד קיים: פריסה ← ניהול פריסות ← עריכה (סמל העיפרון) ← גרסה: "גרסה חדשה" ← פריסה. הכתובת לא משתנה.
  * שם המשתמש והסיסמה ההתחלתיים: admin / 1234 (מחליפים מיד מתוך דף המנהל).
  */
-const VER = 5;
+const VER = 6;
 const SHEET = 'events';
 const QUEUE = 'mail_queue';
 const HEAD = ['time', 'day', 'device', 'type', 'a', 'b', 'c'];
@@ -114,7 +114,7 @@ function html_(c, email, name) {
     + '</div>'
     + (c.invite
       ? '<p style="font-size:12px;line-height:1.6;color:#6B7280;text-align:center;margin:18px 8px 0">קיבלת את המייל הזה כי נרשמת לעלה סטודיו. זו פנייה חד-פעמית: אם לא תאשרו, לא יישלחו אליכם מיילים נוספים.<br><a href="' + unsub + '" style="color:#6B7280">לא תודה, אל תשלחו לי מיילים</a></p>'
-      : '<p style="font-size:12px;line-height:1.6;color:#6B7280;text-align:center;margin:18px 8px 0">קיבלת את המייל הזה כי ביקשת לקבל עדכונים על עלה סטודיו.<br><a href="' + unsub + '" style="color:#6B7280">להסרה מרשימת העדכונים לחצו כאן</a></p>')
+      : '<p style="font-size:12px;line-height:1.6;color:#6B7280;text-align:center;margin:18px 8px 0">קיבלת את המייל הזה כי נרשמת לעלה סטודיו.<br><a href="' + unsub + '" style="color:#6B7280">להסרה מרשימת העדכונים לחצו כאן</a></p>')
     + '</div></body></html>';
 }
 function rich_(body, fill) {
@@ -155,7 +155,7 @@ function mail_(d) {
     props_().setProperty('camp_' + c.id, JSON.stringify(c));
     const cm = consentMap_(), q = queue_(), n = q.getLastRow() - 1, have = {};
     (n > 0 ? q.getRange(2, 1, n, 2).getValues() : []).forEach(function (r) { if (r[0] === c.id) have[String(r[1]).toLowerCase()] = 1; });
-    const add = (Array.isArray(d.to) ? d.to : []).filter(function (t) { const em = String(t.email || '').toLowerCase(); if (!em || have[em] || !(c.invite ? cm[em] === undefined : cm[em] === true)) return false; have[em] = 1; return true; })
+    const add = (Array.isArray(d.to) ? d.to : []).filter(function (t) { const em = String(t.email || '').toLowerCase(); if (!em || have[em] || !(c.invite ? cm[em] === undefined : cm[em] !== false)) return false; have[em] = 1; return true; })
       .map(function (t) { return [c.id, String(t.email).toLowerCase(), String(t.name || '').slice(0, 80), '', '']; });
     if (add.length) q.getRange(q.getLastRow() + 1, 1, add.length, 5).setValues(add);
   } finally { lock.releaseLock(); }
@@ -175,7 +175,7 @@ function sendQueue_() {
     const em = String(r[1]).toLowerCase();
     let c = camps[r[0]];
     if (c === undefined) { try { c = JSON.parse(props_().getProperty('camp_' + r[0]) || 'null'); } catch (err) { c = null; } camps[r[0]] = c; }
-    if (!c || (c.invite ? cm[em] !== undefined : cm[em] !== true)) { q.getRange(i + 2, 4, 1, 2).setValues([['skip', Date.now()]]); continue; }
+    if (!c || (c.invite ? cm[em] !== undefined : cm[em] === false)) { q.getRange(i + 2, 4, 1, 2).setValues([['skip', Date.now()]]); continue; }
     if (quota < 1) { pending++; continue; }
     try {
       MailApp.sendEmail({ to: em, subject: subject_(c), htmlBody: html_(c, em, r[2]), body: plain_(c, em, r[2]), name: 'עלה סטודיו' });
