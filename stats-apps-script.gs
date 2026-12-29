@@ -6,7 +6,7 @@
  * עדכון קוד קיים: פריסה ← ניהול פריסות ← עריכה (סמל העיפרון) ← גרסה: "גרסה חדשה" ← פריסה. הכתובת לא משתנה.
  * שם המשתמש והסיסמה ההתחלתיים: admin / 1234 (מחליפים מיד מתוך דף המנהל).
  */
-const VER = 7;
+const VER = 8;
 const SHEET = 'events';
 const QUEUE = 'mail_queue';
 const HEAD = ['time', 'day', 'device', 'type', 'a', 'b', 'c'];
@@ -62,6 +62,7 @@ function doPost(e) {
     return out_({ ok: true });
   }
   if (d.action === 'mail') return mail_(d);
+  if (d.action === 'deluser') return delUser_(d);
   const rows = (Array.isArray(d.batch) ? d.batch : []).slice(0, 200)
     .filter(function (r) { return Array.isArray(r) && r.length === 7 && TYPES.indexOf(String(r[3])) >= 0; })
     .map(function (r) { return r.map(function (v, i) { return i === 0 ? Number(v) || Date.now() : String(v).slice(0, 120); }); });
@@ -79,6 +80,25 @@ function doGet(e) {
   if (p.action !== 'stats') return out_({ ok: true, service: 'canvas-stats', ver: VER });
   if (!ok_(p.user, p.pass)) return out_({ ok: false, error: 'bad' });
   return out_({ ok: true, ver: VER, events: events_(), mail: mailState_() });
+}
+
+/* מחיקת נרשם: כל השורות עם המייל שלו נמחקות מהגיליון ומתור המיילים.
+   אם הוא הסיר את עצמו מהעדכונים, נשארת שורת הסרה אחת בלבד, כדי שלא יקבל מיילים גם אם ייכנס שוב לאפליקציה */
+function delUser_(d) {
+  if (!ok_(d.user, d.pass)) return out_({ ok: false, error: 'bad' });
+  const em = String(d.email || '').trim().toLowerCase(); if (!em || em.indexOf('@') < 0) return out_({ ok: false, error: 'email' });
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  let n = 0;
+  try {
+    const off = consentMap_()[em] === false, sh = sheet_(), rows = events_();
+    const keep = rows.filter(function (r) { const hit = String(r[4]).toLowerCase() === em || (r[3] === 'act' && String(r[5]).toLowerCase() === em); if (hit) n++; return !hit; });
+    if (n) { sh.getRange(2, 1, rows.length, 7).clearContent(); if (keep.length) sh.getRange(2, 1, keep.length, 7).setValues(keep); }
+    if (off) log_('unsub', em, '', 'deleted');
+    const q = queue_(), qn = q.getLastRow() - 1;
+    if (qn > 0) { const qr = q.getRange(2, 1, qn, 5).getValues(), qk = qr.filter(function (r) { return String(r[1]).toLowerCase() !== em; });
+      if (qk.length !== qr.length) { q.getRange(2, 1, qn, 5).clearContent(); if (qk.length) q.getRange(2, 1, qk.length, 5).setValues(qk); } }
+  } finally { lock.releaseLock(); }
+  return out_({ ok: true, removed: n });
 }
 
 /* ---------- עדכונים במייל ---------- */

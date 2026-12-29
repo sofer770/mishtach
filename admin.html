@@ -253,7 +253,7 @@
       <label class="f" for="mimg">תמונה ראשית בראש המייל (קישור, לא חובה)</label><input id="mimg" class="inp" dir="ltr" data-m="img" placeholder="https://..." value="${esc(c.img)}">
       <p class="muted small" style="margin:4px 0 0">קישור לתמונה שכבר נמצאת באינטרנט, למשל תמונה מהאתר שלך.</p>
       <div class="two" style="gap:10px"><div><label class="f" for="mbtn">טקסט הכפתור</label><input id="mbtn" class="inp" data-m="btn" value="${esc(c.btn)}"></div><div><label class="f" for="murl">${inv ? 'קישור "לפתיחת עלה סטודיו"' : 'קישור הכפתור'}</label><input id="murl" class="inp" dir="ltr" data-m="url" value="${esc(c.url)}"></div></div>
-      ${ver < 7 ? '<div class="alert warn small" style="margin-top:12px"><b>צריך לעדכן את הקוד בגיליון פעם אחת</b>, כדי שהעדכון יישלח לכל הנרשמים ויופיע בעיצוב החדש' + ': <button type="button" class="linkbtn" id="gscopy3">העתקת הקוד החדש</button>, להדביק ב-Apps Script במקום כל הקוד הקיים, לשמור (Ctrl+S), ואז פריסה ← ניהול פריסות ← עיפרון ← גרסה: גרסה חדשה ← פריסה. בסוף לוחצים כאן ↻ רענון.</div>' : ''}<div class="f">נמענים <span class="muted small" id="mcnt"></span></div>
+      ${ver < 8 ? '<div class="alert warn small" style="margin-top:12px"><b>צריך לעדכן את הקוד בגיליון פעם אחת</b>, כדי שאפשר יהיה למחוק נרשמים, והעדכון יישלח לכולם בעיצוב החדש' + ': <button type="button" class="linkbtn" id="gscopy3">העתקת הקוד החדש</button>, להדביק ב-Apps Script במקום כל הקוד הקיים, לשמור (Ctrl+S), ואז פריסה ← ניהול פריסות ← עיפרון ← גרסה: גרסה חדשה ← פריסה. בסוף לוחצים כאן ↻ רענון.</div>' : ''}<div class="f">נמענים <span class="muted small" id="mcnt"></span></div>
       <div class="btns">${[['all', 'כולם'], ['new', 'חדשים'], ['act', 'פעילים'], ['none', 'ניקוי']].map(([k, l]) => `<button class="btn ghost" data-rsel="${k}" aria-pressed="${k === 'all' && list.length ? 'true' : 'false'}">${l}</button>`).join('')}</div>
       <div class="rlist">${list.length ? list.map((u) => `<label class="${got.has(u.email) ? 'done' : ''}"><input type="checkbox" data-r="${esc(u.email)}" data-n="${esc(u.name || '')}" data-st="${u.st}" ${got.has(u.email) ? 'disabled' : 'checked'}><span dir="ltr">${esc(u.email)}</span><span>${esc(u.name || '')}</span>${got.has(u.email) ? '<span class="tag act" style="margin-inline-start:auto">נשלח</span>' : ''}</label>`).join('') : (inv ? '<p class="muted small">כל הנרשמים כבר ענו.</p>' : '<p class="muted small">עדיין אף אחד לא אישר לקבל עדכונים. אפשר לשלוח להם בקשת הסכמה חד-פעמית (הכפתור למעלה).</p>')}</div>
       <div class="btns" style="margin-top:12px"><button class="btn sec" id="mtest" ${invOld ? 'disabled' : ''}>שליחת מייל ניסיון אליי</button><button class="btn" id="msend" ${invOld ? 'disabled' : ''}>שליחה</button>${inv ? '' : '<button class="btn ghost" id="mnew">עדכון חדש</button>'}</div>
@@ -342,7 +342,7 @@
     const visMax = Math.max(1, ...days30.map((d) => (A.D[d] ? A.D[d].vis.size : 0)));
     const top = (o, n = 10) => Object.entries(o || {}).sort((a, b) => b[1] - a[1]).slice(0, n);
     const bars = (rows, lab) => { const m = Math.max(1, ...rows.map((r) => r[1])); return rows.length ? `<div class="bars">${rows.map(([k, v]) => `<div class="b"><span>${lab(k)}</span><span class="t"><i style="width:${v / m * 100}%"></i></span><b>${v}</b></div>`).join('')}</div>` : '<p class="muted">אין נתונים עדיין.</p>'; };
-    const userRow = (u) => `<tr data-em="${esc(u.email)}" data-st="${u.st}"><td dir="ltr" style="text-align:right">${esc(u.email)}</td><td>${esc(u.name || '')}</td><td>${fmtDot(u.firstDay)}</td><td>${fmtTime(u.last)} <button class="linkbtn small" data-vis="${esc(u.email)}" aria-expanded="false">(${u.count === 1 ? 'כניסה אחת' : u.count + ' כניסות'})</button></td><td><span class="tag ${u.st}">${ST_HE[u.st]}</span></td></tr>`;
+    const userRow = (u) => `<tr data-em="${esc(u.email)}" data-st="${u.st}"><td dir="ltr" style="text-align:right">${esc(u.email)}</td><td>${esc(u.name || '')}</td><td>${fmtDot(u.firstDay)}</td><td>${fmtTime(u.last)} <button class="linkbtn small" data-vis="${esc(u.email)}" aria-expanded="false">(${u.count === 1 ? 'כניסה אחת' : u.count + ' כניסות'})</button></td><td><span class="tag ${u.st}">${ST_HE[u.st]}</span>${u.mail === false ? ' <span class="tag off" title="הסיר את עצמו מרשימת העדכונים">הוסר מהעדכונים</span>' : ''}</td><td><button class="btn ghost" data-udel="${esc(u.email)}" title="מחיקת הנרשם" aria-label="מחיקת ${esc(u.email)}" style="padding:4px 10px">🗑</button></td></tr>`;
     const site = location.origin + location.pathname.replace(/admin\.html$/, '');
     const firstDay = CV.dayKey(new Date(A.first));
 
@@ -369,8 +369,8 @@
      <div class="ubar"><div><div class="f" style="margin-top:0">הצגה</div><div class="segs" role="group" aria-label="סינון נרשמים">${[['all', 'הכול'], ['new', 'חדשים'], ['act', 'פעילים'], ['off', 'לא פעילים']].map(([k, l]) => `<button data-f="${k}" aria-pressed="${filt === k}">${l}<small>${cnt[k]}</small></button>`).join('')}</div></div>
       <div style="flex:1;min-width:220px"><label class="f" for="usq" style="margin-top:0">חיפוש לפי אימייל או שם</label><input id="usq" class="inp" type="search" dir="auto" autocomplete="off"></div>
       <div class="btns"><button class="btn ghost" id="ucopy">העתקת המיילים</button><button class="btn ghost" id="ucsv">הורדה לאקסל (CSV)</button><button class="btn sec" id="srefresh">↻ רענון</button></div></div>
-     <div class="tblw"><table id="utbl"><thead><tr><th>אימייל</th><th>שם</th><th>כניסה ראשונה</th><th>כניסה אחרונה</th><th>מצב</th></tr></thead><tbody>
-     ${users.length ? users.map(userRow).join('') : '<tr><td colspan="5" class="muted">עדיין אין נרשמים.</td></tr>'}
+     <div class="tblw"><table id="utbl"><thead><tr><th>אימייל</th><th>שם</th><th>כניסה ראשונה</th><th>כניסה אחרונה</th><th>מצב</th><th>מחיקה</th></tr></thead><tbody>
+     ${users.length ? users.map(userRow).join('') : '<tr><td colspan="6" class="muted">עדיין אין נרשמים.</td></tr>'}
      </tbody></table></div><p class="muted small" id="ucount"></p>
      <p class="muted small">לחיצה על מספר הכניסות מציגה את התאריכים והשעות של כל הכניסות. כניסה נספרת כשהאפליקציה נפתחת, לכל היותר פעם ב-10 דקות.</p>
      <p class="muted small">"חדש": נרשם ב-7 הימים האחרונים. "פעיל": נכנס ב-30 הימים האחרונים. "לא פעיל": לא נכנס יותר מ-30 יום.</p></div>
@@ -411,10 +411,20 @@
       const u = A.users[b.dataset.vis]; if (!u) return; b.setAttribute('aria-expanded', 'true');
       const L = u.visits || [], how = (v) => [v.g ? 'כניסה עם Google' : '', v.icon ? 'מהאייקון' : '', v.dev].filter(Boolean).join(' · ');
       const row = document.createElement('tr'); row.className = 'vrow';
-      row.innerHTML = `<td colspan="5"><div class="vlist"><b>הכניסות של ${esc(u.name || u.email)}</b> <span class="muted small">(${L.length})</span>
+      row.innerHTML = `<td colspan="6"><div class="vlist"><b>הכניסות של ${esc(u.name || u.email)}</b> <span class="muted small">(${L.length})</span>
         <table><thead><tr><th>#</th><th>תאריך</th><th>יום</th><th>שעה</th><th>פרטים</th></tr></thead><tbody>${L.slice(0, 300).map((v, i) => { const d = new Date(v.t); return `<tr><td>${L.length - i}</td><td>${fmtDot(CV.dayKey(d))}</td><td>${WD[d.getDay()]}</td><td>${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}</td><td class="muted">${esc(how(v))}</td></tr>`; }).join('')}</tbody></table>
         ${L.length > 300 ? '<p class="muted small">מוצגות 300 הכניסות האחרונות.</p>' : ''}<button class="linkbtn small" data-close>סגירה</button></div></td>`;
       tr.after(row); row.querySelector('[data-close]').onclick = () => { closeVis(row, b); b.focus(); };
+    }; });
+    $$('#utbl [data-udel]').forEach((b) => { b.onclick = async () => {
+      const em = b.dataset.udel, u = A.users[em], ver = (remote && remote.ver) || 1;
+      if (!isRemote) { toast('מחיקה אפשרית רק כשדף המנהל מחובר לגיליון'); return; }
+      if (ver < 8) { toast('כדי למחוק נרשמים צריך לעדכן פעם אחת את הקוד בגיליון (גרסה 8)'); return; }
+      if (!confirm('למחוק את ' + em + (u && u.name ? ' (' + u.name + ')' : '') + '?\n\nכל הנתונים שלו יימחקו מהגיליון: כניסות, אישורים ותור המיילים.' + (u && u.mail === false ? '\nהוא הסיר את עצמו מהעדכונים, ולכן נשמרת רק הבקשה שלו לא לקבל מיילים.' : '') + '\nאם ייכנס שוב לאפליקציה, הוא יופיע שוב ברשימה.')) return;
+      b.disabled = true;
+      const r = await fetch(CFG.STATS_URL, { method: 'POST', body: JSON.stringify({ action: 'deluser', user: c.u, pass: c.p, email: em }) }).then((x) => x.json()).catch(() => null);
+      if (!r || !r.ok) { b.disabled = false; toast('המחיקה נכשלה. ודאו שהקוד בגיליון מעודכן לגרסה 8.'); return; }
+      toast(em + ' נמחק'); pageStats(true);
     }; });
     flt(); $('#usq').oninput = flt; mailWire(c);
     $$('.segs [data-f]').forEach((b) => { b.onclick = () => { filt = b.dataset.f; $$('.segs [data-f]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); flt(); }; });
