@@ -706,7 +706,7 @@ body.a-cursor,body.a-cursor *{cursor:url("data:image/svg+xml,%3Csvg xmlns='http:
   <div id="hmain">
     <button class="mbrand" data-act="hGo" data-arg="hTop" aria-label="עלה סטודיו, לראש דף הבית"><img src="icons/logo-mark.png" alt="" width="30" height="30">עלה סטודיו</button>
     <div class="hhero" id="hTop">
-      <h1>מה <em>נעצב</em> היום?</h1>
+      <h1>רעיון <em>אחד</em> ויוצאים לדרך</h1>
       <label class="hsearch"><svg class="i" viewBox="0 0 24 24" style="width:24px;height:24px;color:var(--muted)"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span class="sr">חיפוש</span><input id="hq" data-in="hSearch" placeholder="חיפוש מידה, סוג עיצוב או עיצוב שלך" autocomplete="off"></label>
       <div id="hres" aria-live="polite"></div>
       <div class="hquick" id="hQuick"></div>
@@ -9035,7 +9035,7 @@ async function plHome() {
 }
 
 /* ---------- גרסה ועדכונים ---------- */
-const APP_VERSION = '1.74.0';
+const APP_VERSION = '1.74.1';
 const verNum = (v) => String(v).split('.').map((x) => +x || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 const UPD = { ver: null, files: null, dismissed: null, last: 0 };
