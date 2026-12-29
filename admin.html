@@ -253,7 +253,7 @@
       <label class="f" for="mimg">תמונה ראשית בראש המייל (קישור, לא חובה)</label><input id="mimg" class="inp" dir="ltr" data-m="img" placeholder="https://..." value="${esc(c.img)}">
       <p class="muted small" style="margin:4px 0 0">קישור לתמונה שכבר נמצאת באינטרנט, למשל תמונה מהאתר שלך.</p>
       <div class="two" style="gap:10px"><div><label class="f" for="mbtn">טקסט הכפתור</label><input id="mbtn" class="inp" data-m="btn" value="${esc(c.btn)}"></div><div><label class="f" for="murl">${inv ? 'קישור "לפתיחת עלה סטודיו"' : 'קישור הכפתור'}</label><input id="murl" class="inp" dir="ltr" data-m="url" value="${esc(c.url)}"></div></div>
-      ${ver < 8 ? '<div class="alert warn small" style="margin-top:12px"><b>צריך לעדכן את הקוד בגיליון פעם אחת</b>, כדי שאפשר יהיה למחוק נרשמים, והעדכון יישלח לכולם בעיצוב החדש' + ': <button type="button" class="linkbtn" id="gscopy3">העתקת הקוד החדש</button>, להדביק ב-Apps Script במקום כל הקוד הקיים, לשמור (Ctrl+S), ואז פריסה ← ניהול פריסות ← עיפרון ← גרסה: גרסה חדשה ← פריסה. בסוף לוחצים כאן ↻ רענון.</div>' : ''}<div class="f">נמענים <span class="muted small" id="mcnt"></span></div>
+      ${ver < 9 ? '<div class="alert warn small" style="margin-top:12px"><b>צריך לעדכן את הקוד בגיליון פעם אחת</b>, כדי לקבל מייל על כל נרשם חדש, למחוק נרשמים ולשלוח עדכונים בעיצוב החדש' + ': <button type="button" class="linkbtn" id="gscopy3">העתקת הקוד החדש</button>, להדביק ב-Apps Script במקום כל הקוד הקיים, לשמור (Ctrl+S), ואז פריסה ← ניהול פריסות ← עיפרון ← גרסה: גרסה חדשה ← פריסה. בסוף לוחצים כאן ↻ רענון.</div>' : ''}<div class="f">נמענים <span class="muted small" id="mcnt"></span></div>
       <div class="btns">${[['all', 'כולם'], ['new', 'חדשים'], ['act', 'פעילים'], ['none', 'ניקוי']].map(([k, l]) => `<button class="btn ghost" data-rsel="${k}" aria-pressed="${k === 'all' && list.length ? 'true' : 'false'}">${l}</button>`).join('')}</div>
       <div class="rlist">${list.length ? list.map((u) => `<label class="${got.has(u.email) ? 'done' : ''}"><input type="checkbox" data-r="${esc(u.email)}" data-n="${esc(u.name || '')}" data-st="${u.st}" ${got.has(u.email) ? 'disabled' : 'checked'}><span dir="ltr">${esc(u.email)}</span><span>${esc(u.name || '')}</span>${got.has(u.email) ? '<span class="tag act" style="margin-inline-start:auto">נשלח</span>' : ''}</label>`).join('') : (inv ? '<p class="muted small">כל הנרשמים כבר ענו.</p>' : '<p class="muted small">עדיין אף אחד לא אישר לקבל עדכונים. אפשר לשלוח להם בקשת הסכמה חד-פעמית (הכפתור למעלה).</p>')}</div>
       <div class="btns" style="margin-top:12px"><button class="btn sec" id="mtest" ${invOld ? 'disabled' : ''}>שליחת מייל ניסיון אליי</button><button class="btn" id="msend" ${invOld ? 'disabled' : ''}>שליחה</button>${inv ? '' : '<button class="btn ghost" id="mnew">עדכון חדש</button>'}</div>
@@ -373,6 +373,7 @@
      ${users.length ? users.map(userRow).join('') : '<tr><td colspan="6" class="muted">עדיין אין נרשמים.</td></tr>'}
      </tbody></table></div><p class="muted small" id="ucount"></p>
      <p class="muted small">לחיצה על מספר הכניסות מציגה את התאריכים והשעות של כל הכניסות. כניסה נספרת כשהאפליקציה נפתחת, לכל היותר פעם ב-10 דקות.</p>
+     <label class="small" style="display:flex;gap:8px;align-items:center;margin:4px 0 10px;font-weight:600"><input type="checkbox" id="unotify" ${remote && remote.notify !== false ? 'checked' : ''} ${isRemote && (remote.ver || 1) >= 9 ? '' : 'disabled'}> 📩 לשלוח לי מייל על כל נרשם חדש${isRemote && (remote.ver || 1) < 9 ? ' <span class="muted">(צריך לעדכן את הקוד בגיליון לגרסה 9)</span>' : ''}</label>
      <p class="muted small">"חדש": נרשם ב-7 הימים האחרונים. "פעיל": נכנס ב-30 הימים האחרונים. "לא פעיל": לא נכנס יותר מ-30 יום. "3 חודשים + הסירו את עצמם": המועמדים המומלצים למחיקה.</p></div>
     ${mailSection(users, isRemote)}
     <h2>שימוש באפליקציה</h2>
@@ -426,6 +427,12 @@
       if (!r || !r.ok) { b.disabled = false; toast('המחיקה נכשלה. ודאו שהקוד בגיליון מעודכן לגרסה 8.'); return; }
       toast(em + ' נמחק'); pageStats(true);
     }; });
+    const un = $('#unotify'); if (un) un.onchange = async () => {
+      un.disabled = true; const on = un.checked;
+      const r = await fetch(CFG.STATS_URL, { method: 'POST', body: JSON.stringify({ action: 'notify', user: c.u, pass: c.p, on }) }).then((x) => x.json()).catch(() => null);
+      un.disabled = false; if (!r || !r.ok) { un.checked = !on; toast('השינוי לא נשמר'); return; }
+      remote.notify = on; toast(on ? 'מעכשיו יגיע אליך מייל על כל נרשם חדש' : 'ההודעות על נרשמים חדשים כובו');
+    };
     flt(); $('#usq').oninput = flt; mailWire(c);
     $$('.segs [data-f]').forEach((b) => { b.onclick = () => { filt = b.dataset.f; $$('.segs [data-f]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); flt(); }; });
     const visible = () => users.filter((u) => { const tr = $(`#utbl tr[data-em="${CSS.escape(u.email)}"]`); return tr && !tr.hidden; });

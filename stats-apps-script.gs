@@ -6,7 +6,7 @@
  * עדכון קוד קיים: פריסה ← ניהול פריסות ← עריכה (סמל העיפרון) ← גרסה: "גרסה חדשה" ← פריסה. הכתובת לא משתנה.
  * שם המשתמש והסיסמה ההתחלתיים: admin / 1234 (מחליפים מיד מתוך דף המנהל).
  */
-const VER = 8;
+const VER = 9;
 const SHEET = 'events';
 const QUEUE = 'mail_queue';
 const HEAD = ['time', 'day', 'device', 'type', 'a', 'b', 'c'];
@@ -63,13 +63,23 @@ function doPost(e) {
   }
   if (d.action === 'mail') return mail_(d);
   if (d.action === 'deluser') return delUser_(d);
+  if (d.action === 'notify') { if (!ok_(d.user, d.pass)) return out_({ ok: false, error: 'bad' }); props_().setProperty('NOTIFY_NEW', d.on ? '1' : '0'); return out_({ ok: true, on: !!d.on }); }
   const rows = (Array.isArray(d.batch) ? d.batch : []).slice(0, 200)
     .filter(function (r) { return Array.isArray(r) && r.length === 7 && TYPES.indexOf(String(r[3])) >= 0; })
     .map(function (r) { return r.map(function (v, i) { return i === 0 ? Number(v) || Date.now() : String(v).slice(0, 120); }); });
   if (!rows.length) return out_({ ok: true, n: 0 });
   const lock = LockService.getScriptLock(); lock.waitLock(10000);
-  try { const sh = sheet_(); sh.getRange(sh.getLastRow() + 1, 1, rows.length, 7).setValues(rows); }
+  let fresh = [];
+  try {
+    const logins = rows.filter(function (r) { return r[3] === 'login' && String(r[4]).indexOf('@') > 0; });
+    if (logins.length) {
+      const seen = {}; events_().forEach(function (e) { if (e[3] === 'login') seen[String(e[4]).toLowerCase()] = 1; });
+      logins.forEach(function (r) { const em = String(r[4]).toLowerCase(); if (!seen[em]) { seen[em] = 1; fresh.push({ email: em, name: r[5] }); } });
+    }
+    const sh = sheet_(); sh.getRange(sh.getLastRow() + 1, 1, rows.length, 7).setValues(rows);
+  }
   finally { lock.releaseLock(); }
+  fresh.forEach(notifyNew_);
   return out_({ ok: true, n: rows.length });
 }
 
@@ -79,7 +89,7 @@ function doGet(e) {
   if (p.action === 'consent') return consent_(p);
   if (p.action !== 'stats') return out_({ ok: true, service: 'canvas-stats', ver: VER });
   if (!ok_(p.user, p.pass)) return out_({ ok: false, error: 'bad' });
-  return out_({ ok: true, ver: VER, events: events_(), mail: mailState_() });
+  return out_({ ok: true, ver: VER, notify: props_().getProperty('NOTIFY_NEW') !== '0', events: events_(), mail: mailState_() });
 }
 
 /* מחיקת נרשם: כל השורות עם המייל שלו נמחקות מהגיליון ומתור המיילים.
@@ -99,6 +109,26 @@ function delUser_(d) {
       if (qk.length !== qr.length) { q.getRange(2, 1, qn, 5).clearContent(); if (qk.length) q.getRange(2, 1, qk.length, 5).setValues(qk); } }
   } finally { lock.releaseLock(); }
   return out_({ ok: true, removed: n });
+}
+
+/* מייל למנהל על כל נרשם חדש (כניסה ראשונה עם Google). אפשר לכבות מדף המנהל */
+function notifyNew_(u) {
+  try {
+    if (props_().getProperty('NOTIFY_NEW') === '0') return;
+    const to = Session.getEffectiveUser().getEmail(); if (!to || to.toLowerCase() === u.email) return;
+    const when = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'dd.MM.yyyy, HH:mm');
+    const F = "font-family:'Heebo',Arial,Helvetica,sans-serif;";
+    const html = '<!DOCTYPE html><html dir="rtl" lang="he"><body style="margin:0;background:#F4EFE7;padding:24px 12px">'
+      + '<div dir="rtl" style="max-width:480px;margin:0 auto;background:#fff;border-radius:18px;padding:26px 24px;text-align:right;' + F + 'color:#1F2933">'
+      + '<div style="font-size:34px;line-height:1">🎉</div>'
+      + '<h1 style="margin:10px 0 16px;font-size:22px;color:#1F5E46">נרשם חדש לעלה סטודיו</h1>'
+      + '<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;background:#EAF7F0;border-radius:14px"><tr><td style="padding:16px 18px;font-size:16px;line-height:1.9">'
+      + (u.name ? '<b>שם:</b> ' + esc_(u.name) + '<br>' : '') + '<b>מייל:</b> <span dir="ltr">' + esc_(u.email) + '</span><br><b>מתי:</b> ' + when
+      + '</td></tr></table>'
+      + '<p style="margin:20px 0 0"><a href="' + SITE + 'admin.html" style="display:inline-block;background:#2E8B66;color:#fff;text-decoration:none;font-weight:700;padding:11px 22px;border-radius:999px">לדף המנהל</a></p>'
+      + '<p style="margin:18px 0 0;font-size:12px;color:#8A8F98">אפשר לכבות את ההודעות האלה בדף המנהל.</p></div></body></html>';
+    MailApp.sendEmail({ to: to, subject: '🎉 נרשם חדש: ' + (u.name || u.email), htmlBody: html, body: 'נרשם חדש לעלה סטודיו: ' + (u.name ? u.name + ', ' : '') + u.email + ' (' + when + ')', name: 'עלה סטודיו' });
+  } catch (err) { /* אין הרשאה או שנגמרה המכסה היומית: לא עוצרים את שמירת הנתונים */ }
 }
 
 /* ---------- עדכונים במייל ---------- */
