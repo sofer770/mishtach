@@ -499,8 +499,10 @@ dialog h2{margin:0 0 6px;font-family:Rubik,"Segoe UI",sans-serif;font-size:20px}
 .pwrap .pm{position:absolute;top:8px;inset-inline-end:8px;display:none;gap:4px}
 .pwrap:hover .pm,.pwrap:focus-within .pm{display:flex}
 @media (hover:none){.pwrap .pm{display:flex}}
+.pwrap .pm:has([aria-expanded=true]){display:flex}
 .pm button{width:32px;height:32px;border:0;border-radius:8px;background:rgba(255,255,255,.95);box-shadow:0 1px 4px rgba(0,0,0,.2);display:flex;align-items:center;justify-content:center}
 .pm button svg{width:17px;height:17px}
+.pm button[data-act=menu] svg{stroke-width:3.6}
 .hcats{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
 .hcat{border:0;border-radius:18px;height:112px;position:relative;overflow:hidden;text-align:start;padding:16px 18px;font-size:17px;font-weight:700;color:var(--ink);display:flex;align-items:flex-start}
 .hcat:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(31,41,51,.12)}
@@ -2050,6 +2052,11 @@ $('#notes').addEventListener('input', (ev) => { const v = ev.target.value; commi
 function mi(act, label, arg, kbd, extra) { return `<button role="menuitem" data-act="${act}"${arg != null ? ` data-arg="${esc(arg)}"` : ''} ${extra || ''}>${label}${kbd ? `<kbd>${kbd}</kbd>` : ''}</button>`; }
 function menuHtml(k) {
   const L = (t) => `<div class="mlabel">${t}</div>`;
+  if (k.startsWith('proj:')) { const ref = k.slice(5), d = H.items.find((x) => x.src + ':' + (x.src === 'f' ? x.idx : x.id) === ref); if (!d) return L('העיצוב לא נמצא');
+    const ic = (p) => hSvg(p);
+    return L(esc(d.name)) + mi('hOpen', ic('M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5') + 'פתיחה', ref) + mi('hDup', ic('M8 8h12v12H8zM4 16V4h12') + 'שכפול', ref) + mi('hRen', ic('M4 20h4L19 9l-4-4L4 16zM13 7l4 4') + 'שינוי שם…', ref)
+      + mi('hDone', ic(d.done ? 'M4 12a8 8 0 1 0 3-6.2M4 4v4h4' : 'M5 12l5 5L20 7') + (d.done ? 'להחזיר לעבודה' : 'סימון כגמור'), ref) + mi('hDown', ic('M12 4v11M7 10l5 5 5-5M5 20h14') + 'הורדה כקובץ (גיבוי)', ref)
+      + '<hr>' + mi('hDel', ic('M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3') + 'מחיקה', ref, null, 'style="color:#B42318"'); }
   const e = selEl(), dis = e ? '' : 'disabled';
   if (k === 'file') return mi('showHome', 'דף הבית') + ((installEvt || (IS_IOS && IS_HTTP)) && !IS_APP ? mi('installApp', IS_IOS ? 'התקנה במסך הבית' : 'התקנה כאפליקציה במחשב') : '') + mi('newDesign', 'עיצוב חדש…') + mi('openFile', 'פתיחת קובץ עיצוב…') + mi('importPptx', 'ייבוא מצגת PowerPoint…') + mi('designs', 'העיצובים שלי') + '<hr>' + L('תיקיית עבודה') + (FS.dir ? (FS.ok ? `<p class="note" style="padding:0 10px;margin:2px 0 4px">שומר אוטומטית ל: <b>${esc(FS.name)}</b></p>` : mi('connectFolder', 'חיבור לתיקייה "' + esc(FS.name) + '"')) + mi('pickFolder', 'החלפת תיקיית העבודה…') + mi('disconnectFolder', 'ניתוק תיקיית העבודה') : mi('pickFolder', 'בחירת תיקיית עבודה…')) + '<hr>' + mi('saveFile', 'שמירה לקובץ', null, 'Ctrl+S') + mi('help', 'עזרה ומדריכים') + mi('verOpen', 'היסטוריית גרסאות…') + mi('plOpen', 'לוח תכנון תוכן…') + mi('plAddCur', 'הוספת העיצוב ללוח התוכן…') + mi('saveAs', 'שמירה בשם…') + '<hr>' + mi('openExport', 'הורדה (PNG, JPEG, PDF)…') + mi('printAll', 'הדפסה…') + '<hr>' + mi('openResize', 'שינוי גודל…') + mi('bkOpen', 'יצירה מרובה מטבלה…') + mi('mkOpen', 'הדמיות (Mockup)…') + '<hr>' + (window.CV && CV.user() ? `<p class="note" style="padding:0 10px;margin:2px 0 4px">מחובר כ: <b dir="ltr">${esc(CV.user().email)}</b></p>` + mi('mailToggle', CV.st.get('mailOk') === 1 ? 'עדכונים במייל: פעיל (להסרה)' : 'קבלת עדכונים במייל על כלים חדשים') + mi('signOut', 'התנתקות') : '') + mi('adminOpen', 'כניסת מנהל') + `<hr><div class="ver">עלה סטודיו · גרסה ${APP_VERSION}</div>`;
   if (k === 'edit') return mi('spellOpen', 'בדיקת איות…') + mi('cmOpen', 'הערות על העיצוב…') + '<hr>' + mi('undo', 'ביטול', null, 'Ctrl+Z', S.past.length ? '' : 'disabled') + mi('redo', 'חידוש', null, 'Ctrl+Shift+Z', S.future.length ? '' : 'disabled') + '<hr>' + mi('copySel', 'העתקה', null, 'Ctrl+C', dis) + mi('pasteClip', 'הדבקה', null, 'Ctrl+V', S.clip ? '' : 'disabled') + mi('dup', 'שכפול', null, 'Ctrl+D', selIds().length ? '' : 'disabled') + mi('del', 'מחיקה', null, 'Delete', selIds().length ? '' : 'disabled') + '<hr>' + mi('selectAll', 'בחירת הכול', null, 'Ctrl+A') + (isPic(e) ? '<hr>' + mi('openImgEdit', 'עריכת תמונה…') + mi('openMagic', 'שכבות קסם…') : '') + mi('groupSel', 'קיבוץ', null, 'Ctrl+G', S.ms.length > 1 ? '' : 'disabled') + mi('ungroup', 'פירוק קבוצה', null, 'Ctrl+Shift+G', e && e.t === 'group' ? '' : 'disabled') + '<hr>' + viewMenuHtml(L) + '<hr>' + mi(S.propsOpen ? 'closeProps' : 'openProps', S.propsOpen ? 'הסתרת חלונית המאפיינים' : 'הצגת חלונית המאפיינים') + mi('help', 'עזרה ומדריכים');
@@ -2901,7 +2908,7 @@ function pcard(d) {
   const kind = d.kind || (d.w + '×' + d.h);
   const ref = d.src + ':' + (d.src === 'f' ? d.idx : d.id);
   return `<div class="pwrap"><button class="pcard" data-act="hOpen" data-arg="${ref}" title="${esc(d.name)}"><span class="th">${d.thumb ? `<img src="${d.thumb}" alt="">` : ''}${d.done ? '<span class="tag">גמור</span>' : ''}</span><b>${esc(d.name)}</b><small>${ltrNum(kind)} · ${ago(d.updated || 0)}${d.id === S.doc.id ? ' · פתוח' : ''}</small></button>
-    <div class="pm"><button data-act="hDup" data-arg="${ref}" title="שכפול: עותק חדש לעבודה, המקור נשאר כמו שהוא" aria-label="שכפול ${esc(d.name)}">${hSvg('M8 8h12v12H8zM4 16V4h12')}</button><button data-act="hDone" data-arg="${ref}" title="${d.done ? 'להחזיר לעבודה' : 'סימון כגמור'}" aria-label="${d.done ? 'להחזיר לעבודה' : 'סימון כגמור'}: ${esc(d.name)}">${hSvg(d.done ? 'M4 12a8 8 0 1 0 3-6.2M4 4v4h4' : 'M5 12l5 5L20 7')}</button><button data-act="hDel" data-arg="${ref}" title="מחיקה" aria-label="מחיקת ${esc(d.name)}">${hSvg('M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3')}</button></div></div>`;
+    <div class="pm"><button data-act="menu" data-arg="proj:${ref}" aria-haspopup="menu" aria-expanded="false" title="אפשרויות נוספות" aria-label="אפשרויות עבור ${esc(d.name)}">${hSvg('M12 5.5v.01M12 12v.01M12 18.5v.01')}</button></div></div>`;
 }
 function folderCard() {
   const st = FS.ok ? `כל שינוי נשמר אוטומטית גם כקובץ בתיקייה <b>${esc(FS.name)}</b>.` : FS.dir ? `התיקייה <b>${esc(FS.name)}</b> לא מחוברת כרגע, ולכן השמירה נעשית רק בתוך האפליקציה.` : 'העיצובים נשמרים בתוך האפליקציה. אפשר לבחור תיקייה במחשב שבה יישמר גם עותק של כל עיצוב כקובץ, לגיבוי ולהעברה בין מחשבים.';
@@ -3018,6 +3025,21 @@ Object.assign(A, {
       H.items = await homeItems(); renderHomeLists(); renderSearch();
       toast('נוצר "' + name + '". המקור לא השתנה.');
     } catch (e) { toast('השכפול נכשל: ' + e.message); }
+  },
+  hRen: async (ref) => {
+    try { const r = await homeRef(ref); if (!r) return; const nm = (prompt('שם חדש לעיצוב:', r.d.name) || '').trim(); if (!nm || nm === r.d.name) return;
+      if (r.d.id === S.doc.id) { S.doc.name = nm; await saveNow(); render(); }
+      else { const d = { ...r.d, name: nm, updated: Date.now() };
+        if (r.src === 'f') { await writeFile(r.en.name, JSON.stringify(d)); if (dbOk) { const o = await DB.get(d.id).catch(() => null); if (o) await DB.put({ ...o, name: nm }); } }
+        else if (r.src === 'db') await DB.put(d); }
+      H.items = await homeItems(); renderHomeLists(); renderSearch(); toast('השם שונה ל"' + nm + '".');
+    } catch (e) { toast('שינוי השם נכשל: ' + e.message); }
+  },
+  hDown: async (ref) => {
+    try { const r = await homeRef(ref); if (!r) return; const d = r.d.id === S.doc.id ? S.doc : r.d;
+      download(new Blob([JSON.stringify({ ...d, thumb: undefined, media: await docMedia(d) })], { type: 'application/json' }), (String(d.name || 'עיצוב').replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'עיצוב') + '.mishtach.json');
+      toast('הקובץ הורד. אפשר לפתוח אותו בכל מחשב דרך קובץ ← פתיחת קובץ.');
+    } catch (e) { toast('ההורדה נכשלה: ' + e.message); }
   },
   hDel: async (ref) => {
     try { const r = await homeRef(ref); if (!r) return;
@@ -8129,7 +8151,7 @@ const GUIDES = [
   { id: 'tplsty', c: 'start', t: 'תבניות לפי סגנון עיצובי', k: 'סגנון סגנונות מודרני מינימליסטי אלגנטי עסקי וינטג רטרו קלאסי אסתטי בוהו כפרי צבעי מים בולט צבעוני ניאון גרדיאנט תלת מימד', d: '15 סגנונות עיצוב לכל סוגי התבניות: מודרני, אלגנטי, וינטג׳, צבעי מים, ניאון, גרדיאנט, תלת־ממד ועוד.',
     s: ['פותחים את לשונית <b>תבניות</b>.', 'בתיבה <b>סגנון</b> בוחרים סגנון, למשל <b>צבעי מים</b> או <b>ניאון</b>.', 'אפשר לשלב עם קטגוריה או חיפוש: רואים רק תבניות בנושא ובסגנון שבחרתם.', 'כדי לחזור לכל התבניות בוחרים <b>כל הסגנונות</b>.'], tip: 'לעסק רגוע ומקצועי מתאימים מודרני, אלגנטי וצבעי מים. לאירוע או מבצע מתאימים בולט, צבעוני וניאון.', show: { tab: 'templates' } },
   { id: 'save', c: 'start', t: 'שמירה, פרויקטים וגיבוי', k: 'שמירה שמור פרויקטים העיצובים שלי תיקייה גיבוי קובץ פתיחה', d: 'כל שינוי נשמר אוטומטית במחשב שלכם. אין צורך ללחוץ "שמירה".',
-    s: ['כל העיצובים נמצאים בדף הבית תחת <b>הפרויקטים שלי</b>, או בתפריט <b>קובץ</b> ← <b>העיצובים שלי</b>.', 'רוצים גרסה נוספת בלי לפגוע בעיצוב הקיים? מעבירים את העכבר מעל העיצוב (בטלפון הכפתורים מוצגים תמיד) ולוחצים על <b>שכפול</b>. נוצר עותק חדש לעבודה, והמקור נשאר כמו שהוא.', 'לגיבוי ולהעברה בין מחשבים: <b>קובץ</b> ← <b>בחירת תיקיית עבודה…</b> מעכשיו כל עיצוב נשמר גם כקובץ בתיקייה (למשל בתיקייה של Google Drive במחשב).', 'לשמירת עותק בודד: <b>קובץ</b> ← <b>שמירה לקובץ</b> (Ctrl+S), ולפתיחה: <b>פתיחת קובץ עיצוב…</b>'], tip: 'אל תמחקו את "נתוני האתר" של הדפדפן: שם נשמרים העיצובים.', show: { menu: 'file' } },
+    s: ['כל העיצובים נמצאים בדף הבית תחת <b>הפרויקטים שלי</b>, או בתפריט <b>קובץ</b> ← <b>העיצובים שלי</b>.', 'רוצים גרסה נוספת בלי לפגוע בעיצוב הקיים? מעבירים את העכבר מעל העיצוב (בטלפון הכפתורים מוצגים תמיד) לוחצים על <b>⋮</b> ← <b>שכפול</b>. באותו תפריט גם שינוי שם, סימון כגמור, הורדה כקובץ ומחיקה. נוצר עותק חדש לעבודה, והמקור נשאר כמו שהוא.', 'לגיבוי ולהעברה בין מחשבים: <b>קובץ</b> ← <b>בחירת תיקיית עבודה…</b> מעכשיו כל עיצוב נשמר גם כקובץ בתיקייה (למשל בתיקייה של Google Drive במחשב).', 'לשמירת עותק בודד: <b>קובץ</b> ← <b>שמירה לקובץ</b> (Ctrl+S), ולפתיחה: <b>פתיחת קובץ עיצוב…</b>'], tip: 'אל תמחקו את "נתוני האתר" של הדפדפן: שם נשמרים העיצובים.', show: { menu: 'file' } },
   { id: 'undo', c: 'start', t: 'ביטול פעולה והיסטוריית גרסאות', k: 'ביטול חזרה טעות undo גרסה גרסאות שחזור היסטוריה', d: 'כל פעולה אפשר לבטל, וכל 10 דקות של עבודה נשמרת גרסה שאפשר לחזור אליה.',
     s: ['ביטול הפעולה האחרונה: Ctrl+Z, או החץ המעוגל בכותרת העליונה.', 'לחזרה לגרסה ישנה יותר: <b>קובץ</b> ← <b>היסטוריית גרסאות…</b>', 'ליד כל גרסה: <b>שחזור</b> מחזיר את העיצוב אליה, ו<b>כעותק</b> פותח אותה כעיצוב חדש.', 'לפני שינוי גדול כדאי ללחוץ <b>שמירת גרסה עכשיו</b>.'], show: { act: 'verOpen' } },
   { id: 'planner', c: 'arrange', t: 'לוח תכנון תוכן', k: 'לוח תוכן תכנון לוח שנה פוסטים תזמון פרסום תאריך חג רשימה מה מוכן', d: 'לוח שנה שבו משבצים פוסטים לימים ועוקבים מה מוכן ומה לא. הלוח לא מפרסם בעצמו.',
@@ -8431,7 +8453,7 @@ async function vidToFolder(mid) {
 }
 const docVids = (d) => { const s = new Set(); const walk = (els) => els.forEach((e) => { if (e.t === 'video' && e.mid) s.add(e.mid); if (e.parts) walk(e.parts); }); (d || S.doc).pages.forEach((p) => walk(p.els)); return [...s]; };
 const blobToUrl = (b) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsDataURL(b); });
-async function docMedia() { const out = {}; for (const mid of docVids()) { try { const b = await DB.mGet(mid); if (b) out[mid] = await blobToUrl(b); } catch (e) {} } return Object.keys(out).length ? out : undefined; }
+async function docMedia(d) { const out = {}; for (const mid of docVids(d)) { try { const b = await DB.mGet(mid); if (b) out[mid] = await blobToUrl(b); } catch (e) {} } return Object.keys(out).length ? out : undefined; }
 async function mediaIn(d) { if (!d || !d.media) return; for (const [mid, u] of Object.entries(d.media)) { try { if (await DB.mGet(mid)) continue; const b = await (await fetch(u)).blob(); await DB.mPut(mid, b); } catch (e) {} } delete d.media; }
 /* צומת הסרטון בעורך ובמצגת: מתנגן בלולאה בין נקודת ההתחלה לסוף */
 function vidNode(e, d, live, sound) {
@@ -8857,7 +8879,7 @@ async function plHome() {
 }
 
 /* ---------- גרסה ועדכונים ---------- */
-const APP_VERSION = '1.71.0';
+const APP_VERSION = '1.72.0';
 const verNum = (v) => String(v).split('.').map((x) => +x || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 const UPD = { ver: null, files: null, dismissed: null, last: 0 };
