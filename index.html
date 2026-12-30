@@ -176,6 +176,9 @@ input[type=range]{width:100%;accent-color:var(--ink)}
 .thumbs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:12px}
 .thumbs button{aspect-ratio:1/1;border:1px solid #E4E7EB;border-radius:8px;padding:0;overflow:hidden;background:var(--soft)}
 .thumbs img{width:100%;height:100%;object-fit:cover;display:block}
+.upthumbs .upw{position:relative}.upthumbs .upw>button:first-child{width:100%}
+.upthumbs .upx{position:absolute;top:4px;left:4px;width:24px;height:24px;aspect-ratio:auto;border-radius:50%;border:0;background:rgba(20,24,28,.72);color:#fff;font:700 16px/24px sans-serif;cursor:pointer;opacity:0;transition:opacity .15s}
+.upthumbs .upw:hover .upx,.upthumbs .upx:focus-visible{opacity:1}@media (hover:none){.upthumbs .upx{opacity:.9}}
 .layer{width:100%;min-height:42px;display:flex;align-items:center;gap:8px;border:1px solid #E4E7EB;border-radius:10px;background:#fff;padding:5px 8px;text-align:right;margin-bottom:5px}
 .layer[aria-current=true]{border:2px solid var(--blue);background:#DCE7FB}
 .layer .chip{width:24px;height:24px;border-radius:6px;border:1px solid #CBD2D9;flex:0 0 24px;background-size:cover}
@@ -1352,7 +1355,7 @@ function loadImg(src) {
 }
 function cnv(w, h) { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; }
 async function importImage(file) { if (isVidFile(file)) return importVideo(file); const r = await readImage(file); if (r) addEl({ t: 'image', ...r }); }
-async function readImage(file) {
+async function readImage(file, keep) {
   if (!file.type.startsWith('image/')) { toast('הקובץ "' + file.name + '" אינו תמונה.'); return null; }
   if (file.size > 40 * 1024 * 1024) { toast('הקובץ "' + file.name + '" גדול מ־40MB.'); return null; }
   const url = URL.createObjectURL(file);
@@ -1364,8 +1367,66 @@ async function readImage(file) {
     const src = c.toDataURL(png ? 'image/png' : 'image/jpeg', 0.9);
     const ratio = c.height / c.width, W = S.doc.w * 0.6;
     let w = W, h = W * ratio; if (h > S.doc.h * 0.8) { h = S.doc.h * 0.8; w = h / ratio; }
-    return { src, x: r1((S.doc.w - w) / 2), y: r1((S.doc.h - h) / 2), w: r1(w), h: r1(h), nm: file.name.replace(/\.[^.]+$/, '') };
+    const nm = file.name.replace(/\.[^.]+$/, ''); if (keep !== false) upKeep(src, nm);
+    return { src, x: r1((S.doc.w - w) / 2), y: r1((S.doc.h - h) / 2), w: r1(w), h: r1(h), nm };
   } catch (e) { toast(e.message); return null; } finally { URL.revokeObjectURL(url); }
+}
+
+/* ---------- ארכיון ההעלאות: כל תמונה שהועלתה נשמרת כאן לתמיד, גם אם נמחקה מהעיצוב ---------- */
+const UP = { list: null, busy: null, mig: false };
+async function upList() {
+  if (UP.list) return UP.list; if (!dbOk) return (UP.list = []);
+  if (!UP.busy) UP.busy = (async () => { let l = null; try { l = await DB.getSetting('uploads'); } catch (e) {} UP.list = Array.isArray(l) ? l : []; return UP.list; })();
+  return UP.busy;
+}
+const upSave = () => DB.setSetting('uploads', UP.list).catch(() => {});
+async function upHash(src) { const b = await crypto.subtle.digest('SHA-1', new TextEncoder().encode(src)); return [...new Uint8Array(b)].slice(0, 12).map((x) => x.toString(16).padStart(2, '0')).join(''); }
+async function upThumb(src) {
+  const img = await loadImg(src), k = Math.min(1, 240 / Math.max(img.naturalWidth, img.naturalHeight)), c = cnv(Math.max(1, img.naturalWidth * k), Math.max(1, img.naturalHeight * k));
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); return /^data:image\/(png|gif|webp|svg)/.test(src) ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', 0.8);
+}
+async function upKeep(src, nm, quiet) {
+  if (!dbOk || !src || !/^data:image\//.test(src)) return false;
+  try {
+    const l = await upList(), h = await upHash(src), i = l.findIndex((x) => x.h === h);
+    if (i >= 0) { if (!quiet) { l.unshift(l.splice(i, 1)[0]); await upSave(); } return false; }
+    const id = 'up' + uid(); await DB.mPut(id, src);
+    l.unshift({ id, h, nm: nm || '', th: await upThumb(src), at: Date.now() }); if (!quiet) { await upSave(); if (S.tab === 'uploads') render(); } return true;
+  } catch (e) { return false; }
+}
+/* פעם אחת: אוספים לארכיון את כל התמונות שהועלו בעבר לכל העיצובים השמורים */
+async function upMigrate() {
+  if (UP.mig || !dbOk) return; UP.mig = true;
+  try {
+    if (await DB.getSetting('uploadsMig')) return; await upList();
+    const docs = await DB.all(); let n = 0;
+    for (const d of docs) for (const p of (d.pages || [])) for (const e of (p.els || [])) if ((e.t === 'image' || e.t === 'frame') && e.src && /^data:image\//.test(e.src)) { if (await upKeep(e.src, e.nm, true)) n++; }
+    await upSave(); await DB.setSetting('uploadsMig', 1); if (n && S.tab === 'uploads') render();
+  } catch (e) { UP.mig = false; }
+}
+async function upUse(id) {
+  const src = await DB.mGet(id); if (!src) { toast('התמונה לא נמצאה בארכיון.'); return; }
+  const it = (UP.list || []).find((x) => x.id === id); if (it) { UP.list.unshift(UP.list.splice(UP.list.indexOf(it), 1)[0]); upSave(); }
+  useImgSrc(src, it && it.nm);
+}
+function useImgSrc(src, nm) {
+  const fe = selEl(); if (fe && fe.t === 'frame') { loadImg(src).then((img) => fillFrame(fe.id, src, img.naturalWidth, img.naturalHeight, nm)); return; }
+  loadImg(src).then((img) => { const w = S.doc.w * 0.5, h = w * img.naturalHeight / img.naturalWidth; addEl({ t: 'image', src, nm, x: r1((S.doc.w - w) / 2), y: r1((S.doc.h - h) / 2), w: r1(w), h: r1(h) }); });
+}
+async function upDel(id) {
+  if (!confirm('להסיר את התמונה מארכיון ההעלאות?\nהיא לא תימחק מעיצובים שבהם כבר השתמשתם בה.')) return;
+  await upList(); UP.list = UP.list.filter((x) => x.id !== id); await upSave(); try { await DB.req(DB.db.transaction('media', 'readwrite').objectStore('media').delete(id)); } catch (e) {}
+  toast('התמונה הוסרה מהארכיון'); render();
+}
+function uploadsArchiveHtml() {
+  if (!dbOk) return '<p class="note">הארכיון לא זמין בדפדפן הזה (אין גישה לאחסון המקומי).</p>';
+  if (!UP.list) { upList().then(() => { render(); upMigrate(); }); return '<p class="note">טוען את ההעלאות שלך…</p>'; }
+  if (!UP.mig) upMigrate();
+  const l = UP.list;
+  if (!l.length) return '<h3>כל ההעלאות שלך</h3><p class="note">עוד לא הועלו תמונות. כל תמונה שתעלו תישמר כאן, ותוכלו להשתמש בה שוב בכל עיצוב.</p>';
+  return `<h3>כל ההעלאות שלך <span class="note" style="font-weight:400">(${l.length})</span></h3>
+    <p class="note" style="margin-top:0">כל תמונה שהעליתם אי פעם, מכל העיצובים. לחיצה מוסיפה אותה לעיצוב. מחיקה מהעיצוב לא מוחקת אותה מכאן.</p>
+    <div class="thumbs upthumbs">${l.map((x) => `<div class="upw"><button data-act="upUse" data-arg="${x.id}" aria-label="הוספת ${esc(x.nm || 'התמונה')} לעיצוב" title="${esc(x.nm || '')}"><img src="${x.th}" alt="" loading="lazy"></button><button class="upx" data-act="upDel" data-arg="${x.id}" aria-label="הסרה מהארכיון" title="הסרה מהארכיון">×</button></div>`).join('')}</div>`;
 }
 
 /* ---------- ציור לקנבס (ייצוא PNG / JPEG) ---------- */
@@ -1705,13 +1766,12 @@ function sideHtml() {
   if (t === 'photos') return photosHtml();
   if (t === 'draw') return drawHtml();
   if (t === 'uploads') {
-    const srcs = [...new Set(S.doc.pages.flatMap((p) => p.els.filter((x) => x.t === 'image' && x.src).map((x) => x.src)))];
     return `<h2>העלאות</h2>
     <button class="drop" id="drop" data-act="pickImg">${svg(ICONS.uploads)}בחירת תמונות מהמחשב<small class="note" style="font-weight:400">או גררו לכאן, או הדביקו עם Ctrl+V</small></button>
     <p class="note">JPEG, PNG, WebP, GIF, SVG. תמונות גדולות מוקטנות ל־2400 פיקסלים בצד הארוך. הכול נשאר במחשב שלך.</p>
     <button class="btn wide" data-act="pickVid" style="margin-top:4px">${svg('M4 6h11a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM16 10l5-3v10l-5-3')}הוספת סרטון מהמחשב</button>
     <p class="note">MP4, WebM או MOV, עד 150MB. הסרטון מתנגן בעיצוב, ובהורדה כסרטון הוא נכנס עם הקול.</p>
-    ${srcs.length ? `<h3>תמונות בעיצוב הזה</h3><div class="thumbs">${srcs.map((s, i) => `<button data-act="reuseImg" data-arg="${i}" aria-label="הוספת התמונה שוב"><img src="${s}" alt=""></button>`).join('')}</div>` : ''}`;
+    ${uploadsArchiveHtml()}`;
   }
   if (t === 'bg') return `<h2>רקע לעמוד</h2><h3>צבע</h3><div class="grid5">${BGS.map((c) => `<button class="sw sq" style="background:${c}" data-act="bg" data-arg="${c}" aria-label="רקע ${c}" aria-pressed="${page().bg.c === c}"></button>`).join('')}</div>
     <button class="btn wide" style="margin-top:8px" data-act="openColor" data-arg="bg"><span class="cdot" style="background:${esc(bgCss(page().bg))}"></span>עוד צבעים, טפטפת וצבעי המסמך</button>
@@ -1907,6 +1967,8 @@ const A = {
     addEl(scaleEl(m, k, dx, dy));
   },
   pickImg: () => { S.replaceId = null; $('#fileImg').click(); },
+  upUse: (id) => upUse(id),
+  upDel: (id) => upDel(id),
   replaceImg: () => { S.replaceId = S.sel; $('#fileImg').click(); },
   reuseImg: (i) => { const srcs = [...new Set(S.doc.pages.flatMap((p) => p.els.filter((x) => x.t === 'image' && x.src).map((x) => x.src)))]; const src = srcs[+i]; const fe = selEl(); if (fe && fe.t === 'frame') { loadImg(src).then((img) => fillFrame(fe.id, src, img.naturalWidth, img.naturalHeight)); return; } loadImg(src).then((img) => { const w = S.doc.w * 0.5, h = w * img.naturalHeight / img.naturalWidth; addEl({ t: 'image', src, x: r1((S.doc.w - w) / 2), y: r1((S.doc.h - h) / 2), w: r1(w), h: r1(h) }); }); },
   bg: (c) => commit((pg) => { pg.bg = { c }; }),
@@ -4542,7 +4604,7 @@ async function pxAdd(i) {
   PX.busy = String(i); pxRefresh();
   try {
     let blob; try { blob = await pxFetchBlob(p.full); } catch (e) { blob = await pxFetchBlob(p.thumb); toast('התמונה המלאה לא זמינה להורדה, ולכן נוספה בגודל מוקטן.'); }
-    const res = await readImage(new File([blob], 'photo.' + (blob.type.split('/')[1] || 'jpg'), { type: blob.type }));
+    const res = await readImage(new File([blob], 'photo.' + (blob.type.split('/')[1] || 'jpg'), { type: blob.type }), false);
     if (!res) return;
     res.nm = (p.alt ? p.alt.slice(0, 40) + ' · ' : '') + p.by;
     const fe = selEl();
@@ -8343,7 +8405,7 @@ const GUIDES = [
     s: ['לשונית <b>העלאות</b> ← <b>הוספת סרטון מהמחשב</b>. אפשר גם לגרור קובץ סרטון ישר לעיצוב.', 'בוחרים את הסרטון, ובחלונית ההגדרות קובעים <b>התחלה</b> ו<b>סוף</b> כדי לחתוך את הקטע.', 'אפשר להשתיק את הקול או לשנות את עוצמתו, ולעגל פינות כמו בתמונה.', 'כדי לקבל סרטון: <b>הורדה</b> ← <b>סרטון</b>. אורך הדף מתאים את עצמו לאורך הקטע.', 'ב-PNG, JPEG, PDF ו-GIF מופיעה תמונת השער, כלומר הפריים של נקודת ההתחלה.'],
     tip: 'הסרטון נשמר רק במחשב הזה. "שמירה לקובץ" מכניסה אותו לתוך הקובץ, אז הקובץ יהיה גדול.', show: { act: 'pickVid' } },
   { id: 'uploads', c: 'media', t: 'העלאת תמונות משלכם', k: 'העלאה העלאות תמונה שלי לוגו קובץ גרירה הדבקה', d: 'שלוש דרכים להכניס תמונה מהמחשב או מהטלפון.',
-    s: ['לשונית <b>העלאות</b> ← בוחרים קבצים.', 'או גוררים תמונה מהמחשב ישר לעיצוב.', 'או מעתיקים תמונה ומדביקים עם Ctrl+V.'], tip: 'התמונות נשמרות רק אצלכם, לא בשום שרת.', show: { tab: 'uploads' } },
+    s: ['לשונית <b>העלאות</b> ← בוחרים קבצים.', 'או גוררים תמונה מהמחשב ישר לעיצוב.', 'או מעתיקים תמונה ומדביקים עם Ctrl+V.', 'כל תמונה שמעלים נשמרת לתמיד ב<b>כל ההעלאות שלך</b>, באותה לשונית. אפשר להשתמש בה שוב בכל עיצוב, גם אם נמחקה מהעיצוב שבו הועלתה. ה־× על התמונה מסיר אותה מהארכיון בלבד.'], tip: 'התמונות נשמרות רק אצלכם, לא בשום שרת.', show: { tab: 'uploads' } },
   { id: 'elements', c: 'media', t: 'אלמנטים, אייקונים ואיורים', k: 'אלמנט צורה צורות אייקון איור קו חץ מדבקה פתק תלת מימד אימוג׳י', d: 'צורות, קווים וחיצים, אלפי אייקונים, איורי בריאות טבעית ואימוג׳י בתלת מימד.',
     s: ['לשונית <b>אלמנטים</b>.', 'מחפשים במילים, למשל "עלה" או "לב", או פותחים קטגוריה.', 'לחיצה מוסיפה את האלמנט. את הצבע משנים בעיגול הצבע שבסרגל.'], show: { tab: 'elements' } },
   { id: 'frames', c: 'media', t: 'מסגרות ורשתות לתמונות (למשל תמונה עגולה)', k: 'מסגרת עיגול עגולה רשת קולאז׳ תמונה בצורה', d: 'מסגרת היא צורה שהתמונה נכנסת לתוכה: עיגול, לב, טלפון, פולארויד ועוד.',
@@ -9035,7 +9097,7 @@ async function plHome() {
 }
 
 /* ---------- גרסה ועדכונים ---------- */
-const APP_VERSION = '1.74.1';
+const APP_VERSION = '1.75.0';
 const verNum = (v) => String(v).split('.').map((x) => +x || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 const UPD = { ver: null, files: null, dismissed: null, last: 0 };
