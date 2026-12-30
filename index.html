@@ -177,8 +177,15 @@ input[type=range]{width:100%;accent-color:var(--ink)}
 .thumbs button{aspect-ratio:1/1;border:1px solid #E4E7EB;border-radius:8px;padding:0;overflow:hidden;background:var(--soft)}
 .thumbs img{width:100%;height:100%;object-fit:cover;display:block}
 .upthumbs .upw{position:relative}.upthumbs .upw>button:first-child{width:100%}
-.upthumbs .upx{position:absolute;top:4px;left:4px;width:24px;height:24px;aspect-ratio:auto;border-radius:50%;border:0;background:rgba(20,24,28,.72);color:#fff;font:700 16px/24px sans-serif;cursor:pointer;opacity:0;transition:opacity .15s}
-.upthumbs .upw:hover .upx,.upthumbs .upx:focus-visible{opacity:1}@media (hover:none){.upthumbs .upx{opacity:.9}}
+.upthumbs .upx{position:absolute;top:4px;left:4px;width:26px;height:26px;aspect-ratio:auto;border-radius:50%;border:0;background:rgba(20,24,28,.72);color:#fff;font:700 17px/26px sans-serif;cursor:pointer;opacity:0;transition:opacity .15s}
+.upthumbs .upw:hover .upx,.upthumbs .upx:focus-visible,.upthumbs .upx[aria-expanded=true]{opacity:1}@media (hover:none){.upthumbs .upx{opacity:.9}}
+.upf{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 8px}
+.upf button{display:inline-flex;align-items:center;gap:5px;border:1px solid #E4E7EB;background:#fff;border-radius:99px;padding:6px 11px;font:600 13px Heebo,sans-serif;color:var(--ink);cursor:pointer;max-width:100%}
+.upf button svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;flex:none}
+.upf button small{color:#B4651E;font-weight:700}
+.upf button[aria-pressed=true]{background:#1F2933;color:#fff;border-color:#1F2933}.upf button[aria-pressed=true] small{color:#F2C48A}
+.upf .upnew{border-style:dashed;color:#2F6B52;background:transparent}
+.upfbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:2px 0 4px;font-size:14px}.upfbar span{display:inline-flex;align-items:center;gap:5px}.upfbar svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2}
 .layer{width:100%;min-height:42px;display:flex;align-items:center;gap:8px;border:1px solid #E4E7EB;border-radius:10px;background:#fff;padding:5px 8px;text-align:right;margin-bottom:5px}
 .layer[aria-current=true]{border:2px solid var(--blue);background:#DCE7FB}
 .layer .chip{width:24px;height:24px;border-radius:6px;border:1px solid #CBD2D9;flex:0 0 24px;background-size:cover}
@@ -1373,13 +1380,13 @@ async function readImage(file, keep) {
 }
 
 /* ---------- ארכיון ההעלאות: כל תמונה שהועלתה נשמרת כאן לתמיד, גם אם נמחקה מהעיצוב ---------- */
-const UP = { list: null, busy: null, mig: false };
+const UP = { list: null, busy: null, mig: false, fold: [], cur: 'all' };
 async function upList() {
   if (UP.list) return UP.list; if (!dbOk) return (UP.list = []);
-  if (!UP.busy) UP.busy = (async () => { let l = null; try { l = await DB.getSetting('uploads'); } catch (e) {} UP.list = Array.isArray(l) ? l : []; return UP.list; })();
+  if (!UP.busy) UP.busy = (async () => { let l = null, f = null; try { l = await DB.getSetting('uploads'); f = await DB.getSetting('uploadFolders'); } catch (e) {} UP.fold = Array.isArray(f) ? f : []; UP.list = Array.isArray(l) ? l : []; return UP.list; })();
   return UP.busy;
 }
-const upSave = () => DB.setSetting('uploads', UP.list).catch(() => {});
+const upSave = () => Promise.all([DB.setSetting('uploads', UP.list), DB.setSetting('uploadFolders', UP.fold)]).catch(() => {});
 async function upHash(src) { const b = await crypto.subtle.digest('SHA-1', new TextEncoder().encode(src)); return [...new Uint8Array(b)].slice(0, 12).map((x) => x.toString(16).padStart(2, '0')).join(''); }
 async function upThumb(src) {
   const img = await loadImg(src), k = Math.min(1, 240 / Math.max(img.naturalWidth, img.naturalHeight)), c = cnv(Math.max(1, img.naturalWidth * k), Math.max(1, img.naturalHeight * k));
@@ -1391,7 +1398,7 @@ async function upKeep(src, nm, quiet) {
     const l = await upList(), h = await upHash(src), i = l.findIndex((x) => x.h === h);
     if (i >= 0) { if (!quiet) { l.unshift(l.splice(i, 1)[0]); await upSave(); } return false; }
     const id = 'up' + uid(); await DB.mPut(id, src);
-    l.unshift({ id, h, nm: nm || '', th: await upThumb(src), at: Date.now() }); if (!quiet) { await upSave(); if (S.tab === 'uploads') render(); } return true;
+    const it = { id, h, nm: nm || '', th: await upThumb(src), at: Date.now() }; if (!quiet && UP.fold.some((f) => f.id === UP.cur)) it.f = UP.cur; l.unshift(it); if (!quiet) { await upSave(); if (S.tab === 'uploads') render(); } return true;
   } catch (e) { return false; }
 }
 /* פעם אחת: אוספים לארכיון את כל התמונות שהועלו בעבר לכל העיצובים השמורים */
@@ -1418,15 +1425,59 @@ async function upDel(id) {
   await upList(); UP.list = UP.list.filter((x) => x.id !== id); await upSave(); try { await DB.req(DB.db.transaction('media', 'readwrite').objectStore('media').delete(id)); } catch (e) {}
   toast('התמונה הוסרה מהארכיון'); render();
 }
+const upFoldName = (id) => (UP.fold.find((f) => f.id === id) || {}).name || '';
+async function upNewFold(moveId) {
+  const name = (prompt('שם התיקייה החדשה:', '') || '').trim(); if (!name) return;
+  if (UP.fold.some((f) => f.name === name)) { toast('כבר יש תיקייה בשם הזה'); return; }
+  const f = { id: 'uf' + uid(), name: name.slice(0, 40) }; UP.fold.push(f);
+  if (moveId) { const it = UP.list.find((x) => x.id === moveId); if (it) it.f = f.id; toast('התמונה הועברה לתיקייה "' + f.name + '"'); } else { UP.cur = f.id; toast('התיקייה "' + f.name + '" נוצרה. תמונות שתעלו עכשיו ייכנסו אליה.'); }
+  await upSave(); render();
+}
+async function upRenFold(id) {
+  const f = UP.fold.find((x) => x.id === id); if (!f) return;
+  const name = (prompt('שם חדש לתיקייה:', f.name) || '').trim(); if (!name || name === f.name) return;
+  f.name = name.slice(0, 40); await upSave(); render();
+}
+async function upDelFold(id) {
+  const f = UP.fold.find((x) => x.id === id); if (!f) return;
+  if (!confirm('למחוק את התיקייה "' + f.name + '"?\nהתמונות שבה לא יימחקו. הן יעברו ל"ללא תיקייה".')) return;
+  UP.fold = UP.fold.filter((x) => x.id !== id); UP.list.forEach((x) => { if (x.f === id) delete x.f; }); UP.cur = 'all'; await upSave(); toast('התיקייה נמחקה'); render();
+}
+async function upMove(arg) {
+  const [id, fid] = String(arg).split('|'); if (fid === '+new') return upNewFold(id);
+  const it = UP.list.find((x) => x.id === id); if (!it) return;
+  if (fid) it.f = fid; else delete it.f; await upSave(); toast(fid ? 'הועבר לתיקייה "' + upFoldName(fid) + '"' : 'הוצא מהתיקייה'); render();
+}
+async function upRen(id) {
+  const it = UP.list.find((x) => x.id === id); if (!it) return;
+  const nm = prompt('שם לתמונה:', it.nm || ''); if (nm == null) return; it.nm = nm.trim().slice(0, 60); await upSave(); render();
+}
+function upMenuHtml(id) {
+  const L = (t) => `<div class="mlabel">${t}</div>`;
+  const it = (UP.list || []).find((x) => x.id === id); if (!it) return L('התמונה לא נמצאה');
+  const ic = (p) => hSvg(p), on = (f) => ((it.f || '') === f ? ' ✓' : '');
+  return L(esc(it.nm || 'תמונה')) + mi('upUse', ic('M12 5v14M5 12h14') + 'הוספה לעיצוב', id)
+    + L('העברה לתיקייה') + UP.fold.map((f) => mi('upMove', ic('M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z') + esc(f.name) + on(f.id), id + '|' + f.id)).join('')
+    + (UP.fold.length ? mi('upMove', ic('M5 12h14') + 'ללא תיקייה' + on(''), id + '|') : '') + mi('upMove', ic('M12 5v14M5 12h14') + 'תיקייה חדשה…', id + '|+new')
+    + '<hr>' + mi('upRen', ic('M4 20h4L19 9l-4-4L4 16zM13 7l4 4') + 'שינוי שם…', id) + mi('upDel', ic('M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13') + '<span style="color:#C2261F">הסרה מהארכיון</span>', id);
+}
 function uploadsArchiveHtml() {
   if (!dbOk) return '<p class="note">הארכיון לא זמין בדפדפן הזה (אין גישה לאחסון המקומי).</p>';
   if (!UP.list) { upList().then(() => { render(); upMigrate(); }); return '<p class="note">טוען את ההעלאות שלך…</p>'; }
   if (!UP.mig) upMigrate();
-  const l = UP.list;
-  if (!l.length) return '<h3>כל ההעלאות שלך</h3><p class="note">עוד לא הועלו תמונות. כל תמונה שתעלו תישמר כאן, ותוכלו להשתמש בה שוב בכל עיצוב.</p>';
+  const l = UP.list; if (UP.cur !== 'all' && UP.cur !== 'none' && !UP.fold.some((f) => f.id === UP.cur)) UP.cur = 'all';
+  const cnt = (fid) => l.filter((x) => (fid === 'none' ? !x.f || !UP.fold.some((f) => f.id === x.f) : x.f === fid)).length;
+  const chip = (fid, label, n) => `<button data-act="upFold" data-arg="${fid}" aria-pressed="${UP.cur === fid}">${label}<small>${n}</small></button>`;
+  const fic = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
+  const shown = UP.cur === 'all' ? l : l.filter((x) => (UP.cur === 'none' ? !x.f || !UP.fold.some((f) => f.id === x.f) : x.f === UP.cur));
+  const inF = UP.fold.find((f) => f.id === UP.cur);
   return `<h3>כל ההעלאות שלך <span class="note" style="font-weight:400">(${l.length})</span></h3>
     <p class="note" style="margin-top:0">כל תמונה שהעליתם אי פעם, מכל העיצובים. לחיצה מוסיפה אותה לעיצוב. מחיקה מהעיצוב לא מוחקת אותה מכאן.</p>
-    <div class="thumbs upthumbs">${l.map((x) => `<div class="upw"><button data-act="upUse" data-arg="${x.id}" aria-label="הוספת ${esc(x.nm || 'התמונה')} לעיצוב" title="${esc(x.nm || '')}"><img src="${x.th}" alt="" loading="lazy"></button><button class="upx" data-act="upDel" data-arg="${x.id}" aria-label="הסרה מהארכיון" title="הסרה מהארכיון">×</button></div>`).join('')}</div>`;
+    <div class="upf" role="group" aria-label="תיקיות בארכיון">${chip('all', 'הכול', l.length)}${UP.fold.map((f) => chip(f.id, fic + esc(f.name), cnt(f.id))).join('')}${UP.fold.length ? chip('none', 'ללא תיקייה', cnt('none')) : ''}<button class="upnew" data-act="upNewFold">+ תיקייה חדשה</button></div>
+    ${inF ? `<div class="upfbar"><span>${fic}<b>${esc(inF.name)}</b></span><button class="linkbtn small" data-act="upRenFold" data-arg="${inF.id}">שינוי שם</button><button class="linkbtn small" data-act="upDelFold" data-arg="${inF.id}" style="color:#C2261F">מחיקת התיקייה</button></div><p class="note" style="margin:0">תמונות שתעלו עכשיו ייכנסו לתיקייה הזו.</p>` : ''}
+    ${!l.length ? '<p class="note">עוד לא הועלו תמונות. כל תמונה שתעלו תישמר כאן, ותוכלו להשתמש בה שוב בכל עיצוב.</p>'
+      : !shown.length ? `<p class="note">${inF ? 'התיקייה ריקה. כדי להעביר אליה תמונה, לוחצים על ⋮ שעל התמונה ובוחרים את התיקייה.' : 'אין כאן תמונות.'}</p>`
+      : `<div class="thumbs upthumbs">${shown.map((x) => `<div class="upw"><button data-act="upUse" data-arg="${x.id}" aria-label="הוספת ${esc(x.nm || 'התמונה')} לעיצוב" title="${esc(x.nm || '')}${x.f && UP.cur === 'all' && upFoldName(x.f) ? ' · ' + esc(upFoldName(x.f)) : ''}"><img src="${x.th}" alt="" loading="lazy"></button><button class="upx" data-act="menu" data-arg="up:${x.id}" aria-haspopup="menu" aria-expanded="false" aria-label="אפשרויות לתמונה" title="העברה לתיקייה, שינוי שם, הסרה">⋮</button></div>`).join('')}</div>`}`;
 }
 
 /* ---------- ציור לקנבס (ייצוא PNG / JPEG) ---------- */
@@ -1967,8 +2018,14 @@ const A = {
     addEl(scaleEl(m, k, dx, dy));
   },
   pickImg: () => { S.replaceId = null; $('#fileImg').click(); },
-  upUse: (id) => upUse(id),
-  upDel: (id) => upDel(id),
+  upUse: (id) => { closeMenu(); upUse(id); },
+  upDel: (id) => { closeMenu(); upDel(id); },
+  upFold: (id) => { UP.cur = id; render(); },
+  upNewFold: () => upNewFold(),
+  upRenFold: (id) => upRenFold(id),
+  upDelFold: (id) => upDelFold(id),
+  upMove: (a) => { closeMenu(); upMove(a); },
+  upRen: (id) => { closeMenu(); upRen(id); },
   replaceImg: () => { S.replaceId = S.sel; $('#fileImg').click(); },
   reuseImg: (i) => { const srcs = [...new Set(S.doc.pages.flatMap((p) => p.els.filter((x) => x.t === 'image' && x.src).map((x) => x.src)))]; const src = srcs[+i]; const fe = selEl(); if (fe && fe.t === 'frame') { loadImg(src).then((img) => fillFrame(fe.id, src, img.naturalWidth, img.naturalHeight)); return; } loadImg(src).then((img) => { const w = S.doc.w * 0.5, h = w * img.naturalHeight / img.naturalWidth; addEl({ t: 'image', src, x: r1((S.doc.w - w) / 2), y: r1((S.doc.h - h) / 2), w: r1(w), h: r1(h) }); }); },
   bg: (c) => commit((pg) => { pg.bg = { c }; }),
@@ -2129,6 +2186,7 @@ $('#notes').addEventListener('input', (ev) => { const v = ev.target.value; commi
 function mi(act, label, arg, kbd, extra) { return `<button role="menuitem" data-act="${act}"${arg != null ? ` data-arg="${esc(arg)}"` : ''} ${extra || ''}>${label}${kbd ? `<kbd>${kbd}</kbd>` : ''}</button>`; }
 function menuHtml(k) {
   const L = (t) => `<div class="mlabel">${t}</div>`;
+  if (k.startsWith('up:')) return upMenuHtml(k.slice(3));
   if (k.startsWith('proj:')) { const ref = k.slice(5), d = H.items.find((x) => x.src + ':' + (x.src === 'f' ? x.idx : x.id) === ref); if (!d) return L('העיצוב לא נמצא');
     const ic = (p) => hSvg(p);
     return L(esc(d.name)) + mi('hOpen', ic('M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5') + 'פתיחה', ref) + mi('hDup', ic('M8 8h12v12H8zM4 16V4h12') + 'שכפול', ref) + mi('hRen', ic('M4 20h4L19 9l-4-4L4 16zM13 7l4 4') + 'שינוי שם…', ref)
@@ -8405,7 +8463,7 @@ const GUIDES = [
     s: ['לשונית <b>העלאות</b> ← <b>הוספת סרטון מהמחשב</b>. אפשר גם לגרור קובץ סרטון ישר לעיצוב.', 'בוחרים את הסרטון, ובחלונית ההגדרות קובעים <b>התחלה</b> ו<b>סוף</b> כדי לחתוך את הקטע.', 'אפשר להשתיק את הקול או לשנות את עוצמתו, ולעגל פינות כמו בתמונה.', 'כדי לקבל סרטון: <b>הורדה</b> ← <b>סרטון</b>. אורך הדף מתאים את עצמו לאורך הקטע.', 'ב-PNG, JPEG, PDF ו-GIF מופיעה תמונת השער, כלומר הפריים של נקודת ההתחלה.'],
     tip: 'הסרטון נשמר רק במחשב הזה. "שמירה לקובץ" מכניסה אותו לתוך הקובץ, אז הקובץ יהיה גדול.', show: { act: 'pickVid' } },
   { id: 'uploads', c: 'media', t: 'העלאת תמונות משלכם', k: 'העלאה העלאות תמונה שלי לוגו קובץ גרירה הדבקה', d: 'שלוש דרכים להכניס תמונה מהמחשב או מהטלפון.',
-    s: ['לשונית <b>העלאות</b> ← בוחרים קבצים.', 'או גוררים תמונה מהמחשב ישר לעיצוב.', 'או מעתיקים תמונה ומדביקים עם Ctrl+V.', 'כל תמונה שמעלים נשמרת לתמיד ב<b>כל ההעלאות שלך</b>, באותה לשונית. אפשר להשתמש בה שוב בכל עיצוב, גם אם נמחקה מהעיצוב שבו הועלתה. ה־× על התמונה מסיר אותה מהארכיון בלבד.'], tip: 'התמונות נשמרות רק אצלכם, לא בשום שרת.', show: { tab: 'uploads' } },
+    s: ['לשונית <b>העלאות</b> ← בוחרים קבצים.', 'או גוררים תמונה מהמחשב ישר לעיצוב.', 'או מעתיקים תמונה ומדביקים עם Ctrl+V.', 'כל תמונה שמעלים נשמרת לתמיד ב<b>כל ההעלאות שלך</b>, באותה לשונית. אפשר להשתמש בה שוב בכל עיצוב, גם אם נמחקה מהעיצוב שבו הועלתה. אפשר לסדר את התמונות בתיקיות: <b>+ תיקייה חדשה</b>, ואז ⋮ על תמונה ← העברה לתיקייה. כשתיקייה פתוחה, תמונות חדשות נכנסות אליה. דרך ⋮ אפשר גם לשנות שם ולהסיר מהארכיון בלבד.'], tip: 'התמונות נשמרות רק אצלכם, לא בשום שרת.', show: { tab: 'uploads' } },
   { id: 'elements', c: 'media', t: 'אלמנטים, אייקונים ואיורים', k: 'אלמנט צורה צורות אייקון איור קו חץ מדבקה פתק תלת מימד אימוג׳י', d: 'צורות, קווים וחיצים, אלפי אייקונים, איורי בריאות טבעית ואימוג׳י בתלת מימד.',
     s: ['לשונית <b>אלמנטים</b>.', 'מחפשים במילים, למשל "עלה" או "לב", או פותחים קטגוריה.', 'לחיצה מוסיפה את האלמנט. את הצבע משנים בעיגול הצבע שבסרגל.'], show: { tab: 'elements' } },
   { id: 'frames', c: 'media', t: 'מסגרות ורשתות לתמונות (למשל תמונה עגולה)', k: 'מסגרת עיגול עגולה רשת קולאז׳ תמונה בצורה', d: 'מסגרת היא צורה שהתמונה נכנסת לתוכה: עיגול, לב, טלפון, פולארויד ועוד.',
@@ -9097,7 +9155,7 @@ async function plHome() {
 }
 
 /* ---------- גרסה ועדכונים ---------- */
-const APP_VERSION = '1.75.0';
+const APP_VERSION = '1.76.0';
 const verNum = (v) => String(v).split('.').map((x) => +x || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 const UPD = { ver: null, files: null, dismissed: null, last: 0 };
